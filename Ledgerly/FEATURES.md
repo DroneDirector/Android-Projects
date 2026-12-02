@@ -18,6 +18,26 @@ Ledgerly is an invoicing and bookkeeping app for Android, built so the same core
 - Multi-page documents with repeated table headers and "Page X of Y"
 - Live preview of the real PDF in the app
 
+## Expenses
+- Expenses tab with supplier, date, total, MVG (25 % / 12.5 % / none / custom), net, payment method, notes
+- Your own categories; filter by period (this month, last month, this year, all) and category; search
+- Receipt photos from the camera or gallery (several per expense), encrypted on the phone and in the cloud
+- On-device receipt reading (supplier, date, total, MVG) for Faroese, Danish, Nordic, German and English receipts
+
+## Products & services
+- Saved items with price, unit, tax rate and item number; pick them on any document; save new lines as products
+
+## Recurring invoices
+- Weekly to yearly schedules with end date, payment terms, draft or ready-to-send, pause, "Create one now"
+- Created automatically when the app opens (catches up), with a notification on the day
+
+## Deposits
+- Request a deposit (any %) on a quote or proposal; deposit invoices are subtracted from the final invoice
+
+## Payment reminders
+- Notifications before the due date and repeatedly when overdue (your choice of timing)
+- One-tap reminder e-mail with your own subject and message
+
 ## Customers
 - Name, contact person, e-mail, phone, address, tax ID, private notes
 - History, invoiced total and outstanding balance per customer; one-tap e-mail and call

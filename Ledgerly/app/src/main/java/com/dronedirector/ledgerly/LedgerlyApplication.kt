@@ -22,6 +22,9 @@ class LedgerlyApplication : Application() {
     /** True while the app-lock screen is showing. */
     var locked by mutableStateOf(false)
 
+    /** An invoice to open (from a reminder notification). */
+    var pendingDoc by mutableStateOf<String?>(null)
+
     /** When the app last went to the background (elapsedRealtime), 0 = never. */
     var stoppedAt = 0L
 

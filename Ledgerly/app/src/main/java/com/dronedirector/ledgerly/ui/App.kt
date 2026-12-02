@@ -1,6 +1,11 @@
 package com.dronedirector.ledgerly.ui
 
+import android.Manifest
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
@@ -29,6 +34,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -53,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.dronedirector.ledgerly.MainActivity
 import com.dronedirector.ledgerly.android.Prefs
+import com.dronedirector.ledgerly.android.Reminders
 import com.dronedirector.ledgerly.android.Updater
 import com.dronedirector.ledgerly.android.Vault
 import com.dronedirector.ledgerly.core.DocType
@@ -78,12 +85,19 @@ sealed interface Route {
     data object Updates : Route
     data object Recovery : Route
     data object TwoStep : Route
+    data object Expenses : Route
+    data class ExpenseEdit(val id: String?, val scan: Boolean = false) : Route
+    data object Products : Route
+    data class RecurringEdit(val id: String?) : Route
 
     companion object {
         fun encode(r: Route): String = when (r) {
             Home -> "home"; Customers -> "customers"; More -> "more"; Company -> "company"
             InvoiceSettings -> "invset"; Templates -> "templates"; Backup -> "backup"; Account -> "account"
             Security -> "security"; Updates -> "updates"; Recovery -> "recovery"; TwoStep -> "twostep"
+            Expenses -> "expenses"; Products -> "products"
+            is ExpenseEdit -> "expedit|${r.id ?: "-"}"
+            is RecurringEdit -> "recedit|${r.id ?: "-"}"
             is Sales -> "sales|${r.type.name}"
             is DocView -> "docview|${r.id}"
             is DocEdit -> "docedit|${r.id ?: "-"}|${r.type.name}|${r.customerId.ifBlank { "-" }}"
@@ -98,6 +112,9 @@ sealed interface Route {
                 "home" -> Home; "customers" -> Customers; "more" -> More; "company" -> Company
                 "invset" -> InvoiceSettings; "templates" -> Templates; "backup" -> Backup; "account" -> Account
                 "security" -> Security; "updates" -> Updates; "recovery" -> Recovery; "twostep" -> TwoStep
+                "expenses" -> Expenses; "products" -> Products
+                "expedit" -> ExpenseEdit(opt(1))
+                "recedit" -> RecurringEdit(opt(1))
                 "sales" -> Sales(DocType.valueOf(p[1]))
                 "docview" -> DocView(p[1])
                 "docedit" -> DocEdit(opt(1), DocType.valueOf(p[2]), opt(3) ?: "")
@@ -159,7 +176,7 @@ fun LedgerlyApp(activity: MainActivity, vault: Vault, prefs: Prefs) {
                         }
                     }
                 val nav = Nav(saved) { st -> prefs.putNavStack(st.joinToString("\n") { Route.encode(it) }) }
-                Ctx(activity, vault, prefs, s, nav) { vault.signOut(); prefs.putNavStack(""); app.store = null }
+                Ctx(activity, vault, prefs, s, nav) { vault.signOut(); prefs.putNavStack(""); Reminders.clear(activity); app.store = null }
             }
             MainShell(ctx)
         }
@@ -196,6 +213,34 @@ private fun LockScreen(activity: MainActivity) {
 private fun MainShell(ctx: Ctx) {
     val nav = ctx.nav
     BackHandler(enabled = nav.depth > 1) { nav.back() }
+    val st = ctx.store
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) Reminders.check(ctx.activity)
+    }
+    LaunchedEffect(Unit) {
+        // Recurring invoices that are due.
+        val made = st.runRecurring()
+        if (made.isNotEmpty()) Toast.makeText(ctx.activity,
+            if (made.size == 1) "Recurring invoice ${made[0].number} created" else "${made.size} recurring invoices created", Toast.LENGTH_LONG).show()
+        // Daily payment reminders.
+        Reminders.schedule(ctx.activity)
+        val sp = ctx.activity.getSharedPreferences("ledgerly_prefs", android.content.Context.MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx.activity) && !sp.getBoolean("askedNotify", false)) {
+            sp.edit().putBoolean("askedNotify", true).apply()
+            askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    LaunchedEffect(st.docs, st.recurring) {
+        Reminders.saveSchedule(ctx.activity, st)
+        Reminders.check(ctx.activity)
+    }
+    val pending = ctx.activity.app.pendingDoc
+    LaunchedEffect(pending) {
+        if (pending != null) {
+            ctx.activity.app.pendingDoc = null
+            if (st.doc(pending) != null) nav.go(Route.DocView(pending))
+        }
+    }
     LaunchedEffect(Unit) {
         if (ctx.prefs.autoUpdateCheck) {
             val r = withContext(Dispatchers.IO) { Updater.latest(Updater.currentVersionCode(ctx.activity)) }
@@ -205,6 +250,7 @@ private fun MainShell(ctx: Ctx) {
     val tabs = listOf(
         Tab(Route.Home, "Home", Icons.Filled.Home),
         Tab(Route.Sales(), "Sales", Icons.AutoMirrored.Filled.List),
+        Tab(Route.Expenses, "Expenses", Icons.Filled.ShoppingCart),
         Tab(Route.Customers, "Customers", Icons.Filled.Person),
         Tab(Route.More, "Settings", Icons.Filled.Settings),
     )
@@ -280,5 +326,9 @@ private fun Screen(r: Route, ctx: Ctx) {
         Route.Updates -> UpdatesScreen(ctx)
         Route.Recovery -> RecoveryScreen(ctx)
         Route.TwoStep -> TwoStepScreen(ctx)
+        Route.Expenses -> ExpensesScreen(ctx)
+        is Route.ExpenseEdit -> ExpenseEditScreen(ctx, r)
+        Route.Products -> ProductsScreen(ctx)
+        is Route.RecurringEdit -> RecurringEditScreen(ctx, r.id)
     }
 }

@@ -1,5 +1,6 @@
 package com.dronedirector.ledgerly
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -7,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.fragment.app.FragmentActivity
+import com.dronedirector.ledgerly.android.Reminders
 import com.dronedirector.ledgerly.ui.LedgerlyApp
 import com.dronedirector.ledgerly.ui.LedgerlyTheme
 
@@ -20,6 +22,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        intent?.getStringExtra(Reminders.EXTRA_DOC)?.let { app.pendingDoc = it }
         val prefs = app.prefs
         setContent {
             LaunchedEffect(prefs.blockScreenshots) {
@@ -30,6 +33,11 @@ class MainActivity : FragmentActivity() {
                 LedgerlyApp(this, app.vault, prefs)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(Reminders.EXTRA_DOC)?.let { app.pendingDoc = it }
     }
 
     override fun onStop() {

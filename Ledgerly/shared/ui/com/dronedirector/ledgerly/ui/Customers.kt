@@ -2,8 +2,6 @@ package com.dronedirector.ledgerly.ui
 
 import com.dronedirector.ledgerly.core.tr
 import com.dronedirector.ledgerly.core.trf
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -125,7 +123,6 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
     val invoices = docs.filter { it.type == DocType.INVOICE && it.status != DocStatus.CANCELLED && it.status != DocStatus.DRAFT }
     val cur = st.company.currency
     var confirmDelete by remember { mutableStateOf(false) }
-    val context = ctx.activity
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader(c.name, c.contact, onBack = { ctx.nav.back() }, actions = {
@@ -134,10 +131,10 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (c.email.isNotBlank()) OutlinedButton(onClick = {
-                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + c.email)))
+                    ctx.platform.openUri("mailto:" + c.email)
                 }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text("E-mail") }
                 if (c.phone.isNotBlank()) OutlinedButton(onClick = {
-                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + c.phone)))
+                    ctx.platform.openUri("tel:" + c.phone)
                 }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Icon(Icons.Filled.Phone, null); Spacer(Modifier.width(6.dp)); Text(tr("Call")) }
             }
         }

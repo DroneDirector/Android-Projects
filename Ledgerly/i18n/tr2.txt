@@ -273,3 +273,9 @@ App language | Appens sprog | Mál í appini
 Automatic (phone language) | Automatisk (telefonens sprog) | Sjálvvirkið (mál telefonarinnar)
 PDF report | PDF-rapport | PDF-frágreiðing
 Placeholders: {type} {number} {customer} {company} {total} {balance} {due} {date} | Pladsholdere: {type} {number} {customer} {company} {total} {balance} {due} {date} | Pláshaldarar: {type} {number} {customer} {company} {total} {balance} {due} {date}
+Add receipt image | Tilføj kvitteringsbillede | Legg kvittanarmynd afturat
+Saved to {0} — attach it to the e-mail. | Gemt i {0} — vedhæft den i e-mailen. | Goymt í {0} — legg hana við teldupostinum.
+Couldn't print. | Kunne ikke udskrive. | Kundi ikki prenta.
+Open | Åbn | Lat upp
+Choose image | Vælg billede | Vel mynd
+Couldn't start the installer. | Kunne ikke starte installationen. | Kundi ikki byrja installeringina.

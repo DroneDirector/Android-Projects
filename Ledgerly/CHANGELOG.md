@@ -1,6 +1,9 @@
 # Ledgerly changelog
 
 ## Unreleased
+- Ledgerly for Windows: the same app on your PC — same screens, invoices, reports, languages and encryption; sign in with Ledgerly Cloud to work on the same data as your phone
+- Windows: save, print and e-mail PDFs, file dialogs for backups, exports, logo and receipt images, and in-app updates via the Windows installer
+- Phone and PC now share one code base, so new features come to both
 - Reports: MVG return (output and input MVG, amount to pay or get back), profit & loss by category with month-by-month chart, cash in/out, unpaid invoices by age and customer, sales by customer
 - Periods: this/last month, this/last MVG period (2 months by default, adjustable), quarter, this/last year or any dates
 - Send reports to your accountant as a PDF or spreadsheet (CSV)

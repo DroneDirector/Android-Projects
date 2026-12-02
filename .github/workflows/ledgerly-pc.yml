@@ -1,0 +1,76 @@
+name: Build Ledgerly for Windows
+
+# Builds the Windows installer (MSI) of Ledgerly. Pushes to main publish it on the Releases page
+# as "ledgerly-pc-1.0.N"; the app's Updates page finds it there.
+on:
+  push:
+    branches: [main, ledgerly-pc]
+    paths:
+      - "Ledgerly/shared/**"
+      - "Ledgerly/desktop/**"
+      - "Ledgerly/i18n/**"
+      - ".github/workflows/ledgerly-pc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: Ledgerly/desktop
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the Windows installer
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew packageMsi --no-daemon --stacktrace 2>&1 | tee build.log
+          ls -R build/compose/binaries/main/msi
+          cp build/compose/binaries/main/msi/*.msi "Ledgerly-PC-1.0.${{ github.run_number }}.msi"
+          sha256sum "Ledgerly-PC-1.0.${{ github.run_number }}.msi" | cut -d' ' -f1 > "Ledgerly-PC-1.0.${{ github.run_number }}.msi.sha256"
+
+      - name: Report compile errors
+        if: failure()
+        run: |
+          grep -E "^e: |What went wrong|^   > |rror:|Exception" build.log | head -80 > problems.txt || true
+          msg=$(sed -e 's/%/%25/g' problems.txt | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Compile problems::${msg}"
+          mkdir -p /tmp/bl && cp build.log /tmp/bl/
+          cd /tmp/bl && git init -q -b ledgerly-pc-build-log && git add -A
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Build log ${GITHUB_SHA::7}"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ledgerly-pc-build-log
+
+      - name: Publish on the Releases page
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="1.0.${{ github.run_number }}"
+          awk '/^## Unreleased/{f=1;next} /^## /{if(f)exit} f' ../CHANGELOG.md | sed '/^[[:space:]]*$/d' > notes.txt || true
+          {
+            echo "## Ledgerly for Windows $VER"
+            echo
+            echo "**Install:** download **Ledgerly-PC-$VER.msi** below and open it. It installs for your Windows user (no admin needed) and adds Ledgerly to the Start menu."
+            echo "Sign in with your Ledgerly Cloud account to get everything from your phone, or restore a backup file."
+            echo
+            cat notes.txt
+          } > release-notes.md
+          gh release create "ledgerly-pc-$VER" "Ledgerly-PC-$VER.msi" "Ledgerly-PC-$VER.msi.sha256" \
+            -R "${{ github.repository }}" \
+            --title "Ledgerly for Windows $VER" \
+            --notes-file release-notes.md \
+            --latest=false

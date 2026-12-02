@@ -1,8 +1,6 @@
 package com.dronedirector.ledgerly.ui
 
 import com.dronedirector.ledgerly.core.tr
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -59,14 +57,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.dronedirector.ledgerly.android.Platform
-import com.dronedirector.ledgerly.android.Vault
 import com.dronedirector.ledgerly.core.Backup
+import com.dronedirector.ledgerly.core.Vault
 import com.dronedirector.ledgerly.core.Store
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -77,7 +73,8 @@ import kotlin.math.sin
 private enum class AuthMode { WELCOME, CREATE, CLOUD, RESTORE, SIGNIN, FORGOT }
 
 @Composable
-fun AuthScreen(vault: Vault, onReady: (Store) -> Unit) {
+fun AuthScreen(platform: PlatformApi, onReady: (Store) -> Unit) {
+    val vault = platform.vault
     var mode by remember { mutableStateOf(if (vault.hasAccount()) AuthMode.SIGNIN else AuthMode.WELCOME) }
     Box(Modifier.fillMaxSize().background(HeroGradient)) {
         FloatingOrbs()
@@ -100,7 +97,7 @@ fun AuthScreen(vault: Vault, onReady: (Store) -> Unit) {
                         AuthMode.WELCOME -> Welcome { mode = it }
                         AuthMode.CREATE -> CreateAccount(vault, onReady) { mode = AuthMode.WELCOME }
                         AuthMode.CLOUD -> CloudSignIn(vault, onReady) { mode = AuthMode.WELCOME }
-                        AuthMode.RESTORE -> RestoreBackup(vault, onReady) { mode = AuthMode.WELCOME }
+                        AuthMode.RESTORE -> RestoreBackup(platform, onReady) { mode = AuthMode.WELCOME }
                         AuthMode.SIGNIN -> SignIn(vault, onReady, forgot = { mode = AuthMode.FORGOT }) { mode = AuthMode.WELCOME }
                         AuthMode.FORGOT -> ForgotPassword(vault, onReady) {
                             mode = if (vault.hasAccount()) AuthMode.SIGNIN else AuthMode.WELCOME
@@ -306,25 +303,24 @@ private fun CloudSignIn(vault: Vault, onReady: (Store) -> Unit, back: () -> Unit
 }
 
 @Composable
-private fun RestoreBackup(vault: Vault, onReady: (Store) -> Unit, back: () -> Unit) {
-    val context = LocalContext.current
+private fun RestoreBackup(platform: PlatformApi, onReady: (Store) -> Unit, back: () -> Unit) {
+    val vault = platform.vault
     var bytes by remember { mutableStateOf<ByteArray?>(null) }
     var pw by remember { mutableStateOf("") }
     var stay by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val b = Platform.readBytes(context, uri)
-            if (b == null || !Backup.isBackup(b)) { err = tr("That isn't a Ledgerly backup file."); bytes = null } else { bytes = b; err = "" }
+    val pick = platform.rememberOpenFile { b ->
+        if (b != null) {
+            if (!Backup.isBackup(b)) { err = tr("That isn't a Ledgerly backup file."); bytes = null } else { bytes = b; err = "" }
         }
     }
     GlassCard {
         Text(tr("Restore from backup"), style = MaterialTheme.typography.titleLarge)
         Text(tr("Pick a .ledgerly backup from this phone, Google Drive, OneDrive, Dropbox or any other storage."), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = { pick.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+        OutlinedButton(onClick = { pick() }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
             Text(if (bytes == null) tr("Choose backup file") else tr("Backup file selected ✓"))
         }
         if (bytes != null) {

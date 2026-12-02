@@ -1,12 +1,5 @@
-package com.dronedirector.ledgerly.android
+package com.dronedirector.ledgerly.core.pdf
 
-import android.content.Context
-import android.graphics.BitmapFactory
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
-import android.graphics.pdf.PdfDocument
 import com.dronedirector.ledgerly.core.Reports
 import com.dronedirector.ledgerly.core.Store
 import com.dronedirector.ledgerly.core.fmtDate
@@ -16,42 +9,39 @@ import com.dronedirector.ledgerly.core.today
 import java.io.File
 
 /** A4 bookkeeping report (MVG return, profit & loss, unpaid invoices, sales by customer) — white, ink-friendly. */
-object ReportPdf {
+object ReportLayout {
     private const val W = 595f
     private const val H = 842f
     private const val M = 42f
 
-    fun write(context: Context, st: Store, p: Reports.Period): File {
+    fun write(f: PdfFactory, dir: File, st: Store, p: Reports.Period): File {
         val co = st.company
         val cur = co.currency
         val accent = co.accent.toInt()
-        val ink = Color.rgb(28, 30, 34)
-        val muted = Color.rgb(110, 116, 125)
-        val rule = Color.rgb(214, 219, 225)
-        val pdf = PdfDocument()
+        val ink = rgb(28, 30, 34)
+        val muted = rgb(110, 116, 125)
+        val rule = rgb(214, 219, 225)
+        val pdf = f.create()
         var pageNo = 0
-        var page: PdfDocument.Page? = null
+        var page: Cnv? = null
         var y = 0f
-        fun paint(size: Float, color: Int = ink, bold: Boolean = false, right: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = size; this.color = color; typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
-            textAlign = if (right) Paint.Align.RIGHT else Paint.Align.LEFT
-        }
-        fun c() = page!!.canvas
-        fun line(yy: Float, color: Int = rule, w: Float = 0.6f) = c().drawLine(M, yy, W - M, yy, Paint().apply { this.color = color; strokeWidth = w })
+        fun paint(size: Float, color: Int = ink, bold: Boolean = false, right: Boolean = false) =
+            Pnt(size = size, color = color, bold = bold, align = if (right) Align.RIGHT else Align.LEFT)
+        fun c() = page!!
+        fun line(yy: Float, color: Int = rule, w: Float = 0.6f) = c().drawLine(M, yy, W - M, yy, Pnt(color = color, stroke = true, strokeWidth = w))
 
         fun finishPage() {
             page?.let { pg ->
-                pg.canvas.drawText("${co.name} · ${p.label}", M, H - 30f, paint(7.5f, muted))
-                pg.canvas.drawText("Page $pageNo", W - M, H - 30f, paint(7.5f, muted, right = true))
-                pdf.finishPage(pg)
+                pg.drawText("${co.name} · ${p.label}", M, H - 30f, paint(7.5f, muted))
+                pg.drawText("Page $pageNo", W - M, H - 30f, paint(7.5f, muted, right = true))
+                pdf.finishPage()
             }
             page = null
         }
         fun newPage() {
             finishPage()
             pageNo++
-            page = pdf.startPage(PdfDocument.PageInfo.Builder(W.toInt(), H.toInt(), pageNo).create())
-            c().drawColor(Color.WHITE)
+            page = pdf.startPage(W, H)
             y = M + 10f
         }
         fun ensure(h: Float) { if (y + h > H - 60f) newPage() }
@@ -74,11 +64,11 @@ object ReportPdf {
 
         newPage()
         // Header
-        val logo = st.logoFile()?.let { runCatching { BitmapFactory.decodeFile(it.absolutePath) }.getOrNull() }
+        val logo = st.logoFile()?.let { runCatching { f.image(it.readBytes()) }.getOrNull() }
         var top = y
         if (logo != null) {
             val s = minOf(130f / logo.width, 50f / logo.height)
-            c().drawBitmap(logo, null, RectF(M, top, M + logo.width * s, top + logo.height * s), Paint(Paint.FILTER_BITMAP_FLAG))
+            c().drawImage(logo, Rect(M, top, M + logo.width * s, top + logo.height * s))
             top += logo.height * s + 8f
         } else {
             c().drawText(co.name, M, top + 16f, paint(15f, ink, true)); top += 26f
@@ -143,7 +133,7 @@ object ReportPdf {
         }
 
         finishPage()
-        val out = File(context.cacheDir, "pdf/Ledgerly-report-${fmtDate(p.from)}-${fmtDate(p.to)}.pdf".replace(".pdf", "").replace(".", "-") + ".pdf")
+        val out = File(dir, "Ledgerly-report-${fmtDate(p.from)}-${fmtDate(p.to)}".replace(".", "-") + ".pdf")
         out.parentFile?.mkdirs()
         out.outputStream().use { pdf.writeTo(it) }
         pdf.close()

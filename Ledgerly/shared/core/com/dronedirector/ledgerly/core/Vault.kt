@@ -1,30 +1,17 @@
-package com.dronedirector.ledgerly.android
+package com.dronedirector.ledgerly.core
 
-import android.content.Context
-import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.dronedirector.ledgerly.core.Cloud
 import com.dronedirector.ledgerly.core.Cloud.Companion.b64
 import com.dronedirector.ledgerly.core.Cloud.Companion.unb64
-import com.dronedirector.ledgerly.core.Crypto
-import com.dronedirector.ledgerly.core.RecoveryKeys
-import com.dronedirector.ledgerly.core.Store
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.security.KeyStore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
 
 /**
  * The account, the encrypted data file and Ledgerly Cloud sync.
@@ -32,18 +19,31 @@ import javax.crypto.SecretKey
  * - Creating an account makes a random 256-bit data key, stored only wrapped (encrypted)
  *   with a key derived from the password. All business data is kept in data.enc,
  *   encrypted with the data key (AES-256-GCM); attachments are encrypted in the cloud.
- * - "Stay signed in" keeps a copy of the data key wrapped by the phone's hardware keystore.
+ * - "Stay signed in" keeps a copy of the data key protected by the device ([KeyProtector]:
+ *   the phone's hardware keystore on Android, Windows' own data protection on a PC).
  * - With the cloud switched on, the same wrapped key and encrypted data are mirrored to
  *   Supabase, so signing in on a new phone (or the PC version) brings everything back.
  */
-class Vault(private val context: Context) {
-    private val acctFile = File(context.filesDir, "account.json")
-    private val dataFile = File(context.filesDir, "data.enc")
-    private val rememberFile = File(context.filesDir, "remember.bin")
-    // Short-lived copy so the app reopens where you left it if Android closed it in the background.
-    private val sessionFile = File(context.filesDir, "session.bin")
-    private val sessionTime = File(context.filesDir, "session.time")
-    val attachDir: File = File(context.filesDir, "attachments").apply { mkdirs() }
+/** Protects small secrets with a key the device keeps (never leaves this device). */
+interface KeyProtector {
+    fun protect(data: ByteArray): ByteArray
+    fun unprotect(data: ByteArray): ByteArray
+}
+
+class Vault(
+    private val baseDir: File,
+    private val deviceName: String,
+    private val protector: KeyProtector?,
+    /** Runs a task on the UI thread after [delayMs]. */
+    private val postUi: (delayMs: Long, task: () -> Unit) -> Unit,
+) {
+    private val acctFile = File(baseDir, "account.json")
+    private val dataFile = File(baseDir, "data.enc")
+    private val rememberFile = File(baseDir, "remember.bin")
+    // Short-lived copy so the app reopens where you left it if the system closed it in the background.
+    private val sessionFile = File(baseDir, "session.bin")
+    private val sessionTime = File(baseDir, "session.time")
+    val attachDir: File = File(baseDir, "attachments").apply { mkdirs() }
     val cloud = Cloud()
 
     private var dk: ByteArray? = null
@@ -51,7 +51,6 @@ class Vault(private val context: Context) {
     private var session: Cloud.Session? = null
     private var applyingRemote = false
     private val io = Executors.newSingleThreadExecutor()
-    private val main = Handler(Looper.getMainLooper())
     private var pushScheduled = false
 
     var syncStatus by mutableStateOf("")
@@ -103,8 +102,8 @@ class Vault(private val context: Context) {
     fun resume(): Store? = runCatching {
         if (!hasAccount()) return null
         val key = when {
-            rememberFile.exists() -> Crypto.decrypt(keystoreKey(), rememberFile.readBytes())
-            sessionFile.exists() && sessionAgeMs() < SESSION_MINUTES * 60_000L -> Crypto.decrypt(keystoreKey(), sessionFile.readBytes())
+            rememberFile.exists() && protector != null -> protector.unprotect(rememberFile.readBytes())
+            sessionFile.exists() && protector != null && sessionAgeMs() < SESSION_MINUTES * 60_000L -> protector.unprotect(sessionFile.readBytes())
             else -> { sessionFile.delete(); return null }
         }
         open(key).also { syncNow() }
@@ -383,7 +382,7 @@ class Vault(private val context: Context) {
         if (account()?.cloud != true || applyingRemote) return
         if (pushScheduled) return
         pushScheduled = true
-        main.postDelayed({ pushScheduled = false; io.execute { syncBlocking() } }, if (immediate) 0L else 2500L)
+        postUi(if (immediate) 0L else 2500L) { pushScheduled = false; io.execute { syncBlocking() } }
     }
 
     private fun pushBlocking(s: Cloud.Session, key: ByteArray) {
@@ -401,7 +400,7 @@ class Vault(private val context: Context) {
         val data = b64(Crypto.encrypt(Crypto.keyOf(key), st.exportJson().toByteArray()))
         cloud.putVault(s, Cloud.RemoteVault(
             o.optString("name"), o.optString("salt"), o.optInt("iterations", Crypto.ITERATIONS),
-            o.optString("wrapped"), data, ver, Build.MODEL ?: "Android", "",
+            o.optString("wrapped"), data, ver, deviceName, "",
         ))
         if (!o.optBoolean("recoveryUploaded")) {
             val entries = recoveryEntries()
@@ -451,7 +450,7 @@ class Vault(private val context: Context) {
         saveAcct(o)
     }
 
-    private fun setSyncing(on: Boolean, status: String) = main.post { syncing = on; syncStatus = status }
+    private fun setSyncing(on: Boolean, status: String) = postUi(0L) { syncing = on; syncStatus = status }
 
     // ---------------- internals ----------------
 
@@ -463,7 +462,7 @@ class Vault(private val context: Context) {
 
     private fun open(key: ByteArray): Store {
         dk = key
-        runCatching { atomicWrite(sessionFile, Crypto.encrypt(keystoreKey(), key)); touchSession() }
+        runCatching { protector?.let { atomicWrite(sessionFile, it.protect(key)); touchSession() } }
         val k = Crypto.keyOf(key)
         val st = Store(
             dir = attachDir,
@@ -474,23 +473,9 @@ class Vault(private val context: Context) {
         return st
     }
 
-    private fun remember(key: ByteArray) = runCatching { atomicWrite(rememberFile, Crypto.encrypt(keystoreKey(), key)) }
+    private fun remember(key: ByteArray) = runCatching { protector?.let { atomicWrite(rememberFile, it.protect(key)) } }
 
     private fun forget() { rememberFile.delete() }
-
-    private fun keystoreKey(): SecretKey {
-        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        gen.init(
-            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build()
-        )
-        return gen.generateKey()
-    }
 
     private fun atomicWrite(f: File, bytes: ByteArray) {
         val tmp = File(f.parentFile, f.name + ".tmp")
@@ -501,8 +486,10 @@ class Vault(private val context: Context) {
     private fun JSONArray?.toSet(): Set<String> =
         if (this == null) emptySet() else (0 until length()).map { optString(it) }.toSet()
 
+    /** "Stay signed in" is possible on this device. */
+    val canRemember: Boolean get() = protector != null
+
     companion object {
-        private const val ALIAS = "ledgerly_remember"
         const val NEEDS_CODE = "#needs-code"
         const val SESSION_MINUTES = 30
     }

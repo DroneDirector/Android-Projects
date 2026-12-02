@@ -1,12 +1,14 @@
 package com.dronedirector.ledgerly
 
 import android.app.Application
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.dronedirector.ledgerly.android.Prefs
-import com.dronedirector.ledgerly.android.Vault
-import com.dronedirector.ledgerly.core.Store
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import com.dronedirector.ledgerly.android.AndroidPlatform
+import com.dronedirector.ledgerly.core.I18n
+import com.dronedirector.ledgerly.core.Prefs
+import com.dronedirector.ledgerly.core.Vault
+import com.dronedirector.ledgerly.ui.AppSession
 
 /**
  * Holds the signed-in session for as long as the app process lives, so switching apps,
@@ -15,24 +17,14 @@ import com.dronedirector.ledgerly.core.Store
 class LedgerlyApplication : Application() {
     lateinit var vault: Vault
     lateinit var prefs: Prefs
-
-    /** The open (decrypted) data, or null when signed out. */
-    var store by mutableStateOf<Store?>(null)
-
-    /** True while the app-lock screen is showing. */
-    var locked by mutableStateOf(false)
-
-    /** An invoice to open (from a reminder notification). */
-    var pendingDoc by mutableStateOf<String?>(null)
-
-    /** When the app last went to the background (elapsedRealtime), 0 = never. */
-    var stoppedAt = 0L
+    val session = AppSession()
 
     override fun onCreate() {
         super.onCreate()
-        vault = Vault(this)
-        prefs = Prefs(this)
-        com.dronedirector.ledgerly.core.I18n.setLanguage(prefs.appLanguage)
-        locked = prefs.appLock
+        val main = Handler(Looper.getMainLooper())
+        vault = Vault(filesDir, Build.MODEL ?: "Android", AndroidPlatform.keyProtector) { delay, task -> main.postDelayed({ task() }, delay) }
+        prefs = Prefs(AndroidPlatform.keyValue(this, "ledgerly_prefs"))
+        I18n.setLanguage(prefs.appLanguage)
+        session.locked = prefs.appLock
     }
 }

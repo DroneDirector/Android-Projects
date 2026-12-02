@@ -74,6 +74,15 @@ Ledgerly is an invoicing and bookkeeping app for Android, built so the same core
 - Full restore, also when setting up a new phone
 - CSV export (documents, payments, customers, expenses) and all documents as PDFs
 
+## Windows version
+- Installer (MSI) for Windows 10/11, per-user (no admin needed), Start-menu shortcut
+- Same screens and features as the phone app, with a side navigation bar and resizable window
+- Same encrypted data format; Ledgerly Cloud keeps phone and PC in sync; backup files work on both
+- "Stay signed in" protected by Windows' own data protection (DPAPI)
+- PDFs with embedded Windows fonts (Faroese and Danish letters print correctly); print via the Windows print dialog
+- In-app updates download and run the new installer
+- Not on PC: camera, receipt reading, app lock and payment-reminder notifications (phone features)
+
 ## App
 - Keeps its exact screen and unsaved edits when switching apps, rotating or in split screen; reopens where you left off even if Android closed it
 - Split-screen and pop-up window support

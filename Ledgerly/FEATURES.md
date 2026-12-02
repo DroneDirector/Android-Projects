@@ -42,5 +42,5 @@ Ledgerly is an invoicing and bookkeeping app for Android, built so the same core
 - CSV export (documents, payments, customers, expenses) and all documents as PDFs
 
 ## App
-- In-app updates from the GitHub releases
+- In-app updates from the GitHub releases, with delta patching (bsdiff patches from the last 3 versions, SHA-256 verified, full-download fallback)
 - Light, dark or automatic theme; phone and tablet layouts

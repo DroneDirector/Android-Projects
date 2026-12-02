@@ -151,7 +151,7 @@ private fun MainShell(ctx: Ctx) {
     BackHandler(enabled = nav.depth > 1) { nav.back() }
     LaunchedEffect(Unit) {
         if (ctx.prefs.autoUpdateCheck) {
-            val r = withContext(Dispatchers.IO) { Updater.latest() }
+            val r = withContext(Dispatchers.IO) { Updater.latest(Updater.currentVersionCode(ctx.activity)) }
             if (r != null && r.versionCode > Updater.currentVersionCode(ctx.activity)) ctx.update = r
         }
     }

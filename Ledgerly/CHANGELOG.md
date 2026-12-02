@@ -10,5 +10,5 @@
 - Account with encrypted storage (AES-256); optional Ledgerly Cloud with end-to-end encrypted sync
 - App lock with fingerprint, face or phone PIN; hide amounts; block screenshots
 - Encrypted backup files to Google Drive, OneDrive, Dropbox or the phone; full restore; CSV and PDF export
-- In-app updates
+- In-app updates with delta patching: only the changed bytes are downloaded, rebuilt and checksum-verified on the phone (falls back to the full download)
 - Light and dark mode; tablet layout with a side navigation rail

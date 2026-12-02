@@ -48,10 +48,27 @@ jobs:
           git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "Build log ${GITHUB_SHA::7}"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ledgerly-build-log
 
+      - name: Make delta patches from the last 3 releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="1.0.${{ github.run_number }}"
+          NEW="Ledgerly-$VER.apk"
+          sha256sum "$NEW" | cut -d' ' -f1 > "$NEW.sha256"
+          pip install -q bsdiff4
+          mkdir -p prev deltas
+          for tag in $(gh release list -R "${{ github.repository }}" --limit 60 --json tagName -q '.[].tagName' | grep '^ledgerly-' | head -3); do
+            OLDVER="${tag#ledgerly-}"
+            gh release download "$tag" -R "${{ github.repository }}" -p "Ledgerly-$OLDVER.apk" -D prev --clobber || continue
+            python3 "$GITHUB_WORKSPACE/.github/scripts/make_delta.py" "prev/Ledgerly-$OLDVER.apk" "$NEW" "deltas/Ledgerly-$OLDVER-to-$VER.delta" || true
+          done
+          ls -l deltas
+
       - name: Publish on the Releases page
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          shopt -s nullglob
           VER="1.0.${{ github.run_number }}"
           awk '/^## Unreleased/{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md | sed '/^[[:space:]]*$/d' > notes.txt || true
           [ -s notes.txt ] || echo "- Maintenance and stability improvements." > notes.txt
@@ -61,8 +78,9 @@ jobs:
             cat notes.txt
             echo
             echo "**Install:** tap **Ledgerly-$VER.apk** below to download, then open it to install."
+            echo "Already have Ledgerly? Update from inside the app (Settings → Updates) — it downloads only what changed."
           } > release-notes.md
-          gh release create "ledgerly-$VER" "Ledgerly-$VER.apk" \
+          gh release create "ledgerly-$VER" "Ledgerly-$VER.apk" "Ledgerly-$VER.apk.sha256" deltas/*.delta \
             -R "${{ github.repository }}" \
             --title "Ledgerly $VER" \
             --notes-file release-notes.md \

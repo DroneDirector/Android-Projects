@@ -738,7 +738,7 @@ fun UpdatesScreen(ctx: Ctx) {
     fun check() {
         checking = true; msg = ""
         scope.launch {
-            val r = withContext(Dispatchers.IO) { Updater.latest() }
+            val r = withContext(Dispatchers.IO) { Updater.latest(current) }
             checking = false
             when {
                 r == null -> msg = "Couldn't check right now. Try again when you're online."
@@ -758,6 +758,12 @@ fun UpdatesScreen(ctx: Ctx) {
                         Icon(Icons.Filled.Star, null, tint = Teal); Spacer(Modifier.width(8.dp))
                         Text(u.name, style = MaterialTheme.typography.titleLarge)
                     }
+                    val mb = { b: Long -> String.format(java.util.Locale.US, "%.1f MB", b / 1_048_576.0) }
+                    Text(
+                        if (u.hasDelta) "Download: ${mb(u.downloadSize)} — delta update (only what changed; full app ${mb(u.sizeBytes)})"
+                        else "Download: ${mb(u.sizeBytes)}",
+                        color = Teal, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp),
+                    )
                     if (u.notes.isNotBlank()) Text(u.notes.replace("**", "").replace("## ", ""), modifier = Modifier.padding(vertical = 8.dp))
                     progress?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth().padding(vertical = 8.dp), color = Teal); Text("Downloading… ${(it * 100).toInt()}%") }
                     Button(onClick = {

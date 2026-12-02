@@ -57,6 +57,25 @@ class Vault(
         private set
     var syncing by mutableStateOf(false)
         private set
+    /** Cloud space: bytes used and the account's limit (null = unlimited); -1 = not known yet. */
+    var cloudUsed by mutableStateOf(-1L)
+        private set
+    var cloudQuota by mutableStateOf<Long?>(null)
+        private set
+    /** True when the account's cloud space is full: new receipts then stay on this device only. */
+    var cloudFull by mutableStateOf(false)
+        private set
+
+    fun refreshUsage() {
+        if (account()?.cloud != true) return
+        io.execute {
+            runCatching {
+                val s = ensureSession() ?: return@runCatching
+                val (u, q) = cloud.usage(s)
+                postUi(0L) { cloudUsed = u; cloudQuota = q; cloudFull = q != null && u >= q }
+            }
+        }
+    }
 
     data class Account(val name: String, val email: String, val created: Long, val cloud: Boolean)
 
@@ -371,6 +390,7 @@ class Vault(
                 pushBlocking(s, key)
             }
             setSyncing(false, "Synced " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()))
+            runCatching { val (u, q) = cloud.usage(s); postUi(0L) { cloudUsed = u; cloudQuota = q; if (q != null && u >= q) cloudFull = true } }
         } catch (e: Exception) {
             setSyncing(false, "Offline — will sync later")
         }
@@ -409,11 +429,19 @@ class Vault(
         // Attachments first, so the data never points at a file the cloud doesn't have.
         val uploaded = o.optJSONArray("uploaded").toSet().toMutableSet()
         val local = attachDir.listFiles()?.filter { it.isFile }?.map { it.name }?.toSet() ?: emptySet()
+        var full = false
         (local - uploaded).forEach { n ->
+            if (full) return@forEach
             val plain = st.attachmentBytes(n) ?: return@forEach
-            cloud.uploadFile(s, n, Crypto.encrypt(Crypto.keyOf(key), plain))
-            uploaded += n
+            try {
+                cloud.uploadFile(s, n, Crypto.encrypt(Crypto.keyOf(key), plain))
+                uploaded += n
+            } catch (e: Cloud.CloudException) {
+                // 400/403/413: the account's cloud space is full (or the file is too big) — keep it on this device.
+                if (e.code in setOf(400, 403, 413)) full = true else throw e
+            }
         }
+        postUi(0L) { cloudFull = full }
         (uploaded - local).forEach { n -> runCatching { cloud.deleteFile(s, n) }; uploaded -= n }
         val data = b64(Crypto.encrypt(Crypto.keyOf(key), st.exportJson().toByteArray()))
         cloud.putVault(s, Cloud.RemoteVault(

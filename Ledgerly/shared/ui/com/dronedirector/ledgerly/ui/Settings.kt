@@ -620,6 +620,24 @@ fun AccountScreen(ctx: Ctx) {
                         OutlinedButton(onClick = { vault.disconnectCloud(); acct = vault.account() }, shape = RoundedCornerShape(12.dp)) { Text(tr("Turn off")) }
                     }
                     if (vault.syncStatus.contains("sign-in")) TextButton(onClick = { dialog = "connect" }) { Text(tr("Sign in to the cloud again")) }
+                    LaunchedEffect(Unit) { vault.refreshUsage() }
+                    Spacer(Modifier.height(12.dp))
+                    Text(tr("Cloud space"), style = MaterialTheme.typography.titleMedium)
+                    val used = vault.cloudUsed
+                    val quota = vault.cloudQuota
+                    fun mb(b: Long) = if (b >= 1_000_000_000L) String.format(java.util.Locale.US, "%.1f GB", b / 1e9) else String.format(java.util.Locale.US, "%.1f MB", b / 1e6)
+                    when {
+                        used < 0 -> Text(tr("Checking…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        quota == null -> Text(trf("{0} used · no limit", mb(used)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else -> {
+                            val share = (used.toDouble() / quota).toFloat().coerceIn(0f, 1f)
+                            LinearProgressIndicator(progress = { share }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)),
+                                color = if (share > 0.9f) Rose else Teal)
+                            Text(trf("{0} of {1} used", mb(used), mb(quota)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (vault.cloudFull) Text(tr("Your cloud space is full. Invoices and other data still sync, but new receipt photos stay on this device only."), color = Rose)
+                            else if (share > 0.8f) Text(tr("Your cloud space is almost full."), color = Amber)
+                        }
+                    }
                 } else {
                     Button(onClick = { dialog = "connect" }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Turn on Ledgerly Cloud")) }
                 }

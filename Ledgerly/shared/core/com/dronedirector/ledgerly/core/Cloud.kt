@@ -182,6 +182,13 @@ class Cloud(private val baseUrl: String = URL_DEFAULT, private val apiKey: Strin
     }
 
     // ---------- HTTP ----------
+    /** Cloud space used by this account and its limit in bytes (limit null = unlimited). */
+    fun usage(s: Session): Pair<Long, Long?> {
+        val arr = JSONArray(call("POST", "/rest/v1/rpc/ledgerly_usage", "{}", s.access))
+        val o = arr.optJSONObject(0) ?: return 0L to null
+        return o.optLong("used") to (if (o.isNull("quota")) null else o.optLong("quota"))
+    }
+
     // ---------- e-mail "seen" tracking (works without an account) ----------
     /** Address of the 1×1 picture that tells Ledgerly when an e-mail was opened. */
     fun trackUrl(token: String) = "$baseUrl/functions/v1/ledgerly-track?t=$token"

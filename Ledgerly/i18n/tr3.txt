@@ -298,3 +298,9 @@ The app lock keeps using the other unlock methods — your password always works
 Unlock with password | Lås op med adgangskode | Lat upp við loyniorði
 Use your password | Brug din adgangskode | Brúka loyniorðið
 Wrong password. | Forkert adgangskode. | Skeivt loyniorð.
+Cloud space | Plads i skyen | Pláss í skýnum
+Checking… | Tjekker… | Kannar…
+{0} used · no limit | {0} brugt · ingen grænse | {0} brúkt · einki mark
+{0} of {1} used | {0} af {1} brugt | {0} av {1} brúkt
+Your cloud space is full. Invoices and other data still sync, but new receipt photos stay on this device only. | Din plads i skyen er fuld. Fakturaer og andre data synkroniseres stadig, men nye kvitteringsbilleder bliver kun på denne enhed. | Plássið í skýnum er fult. Rokningar og aðrar dátur verða framvegis samstillaðar, men nýggjar kvittanarmyndir verða bara á hesi eindini.
+Your cloud space is almost full. | Din plads i skyen er næsten fuld. | Plássið í skýnum er næstan fult.

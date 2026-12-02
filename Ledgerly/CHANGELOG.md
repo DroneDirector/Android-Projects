@@ -20,6 +20,8 @@
 - App lock: your own app PIN, fingerprint or face (only where the device has it) and the device's screen lock; 5 wrong PINs signs you out
 - Receipt photos and your logo are now encrypted on the device too
 - Optional: delete temporary PDFs and exports after an hour and when you sign out
+- Cloud space per account: see how much you use in Settings → Account & cloud; when an account is full, data still syncs and new receipt photos stay on the device
+- Ledgerly Cloud keeps your devices in step automatically while the app is open
 
 ## Earlier
 - Ledgerly for Windows: the same app on your PC — same screens, invoices, reports, languages and encryption; sign in with Ledgerly Cloud to work on the same data as your phone

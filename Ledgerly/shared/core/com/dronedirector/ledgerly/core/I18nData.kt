@@ -683,6 +683,11 @@ internal object I18nData {
         m["Couldn't start the installer."] = "Kunne ikke starte installationen."
     }
     private fun da6(m: HashMap<String, String>) {
+        m["Cloud space"] = "Plads i skyen"
+        m["{0} used · no limit"] = "{0} brugt · ingen grænse"
+        m["{0} of {1} used"] = "{0} af {1} brugt"
+        m["Your cloud space is full. Invoices and other data still sync, but new receipt photos stay on this device only."] = "Din plads i skyen er fuld. Fakturaer og andre data synkroniseres stadig, men nye kvitteringsbilleder bliver kun på denne enhed."
+        m["Your cloud space is almost full."] = "Din plads i skyen er næsten fuld."
         m["Also keeps the window out of screen recordings and screen sharing"] = "Holder også vinduet ude af skærmoptagelser og skærmdeling"
         m["When minimized"] = "Når den minimeres"
         m["Your Ledgerly password always unlocks too. Typing a wrong PIN 5 times signs you out — then only your password opens the data."] = "Din Ledgerly-adgangskode låser også altid op. Skriver du en forkert pinkode 5 gange, logges du ud — så kan kun din adgangskode åbne dataene."
@@ -1661,6 +1666,11 @@ internal object I18nData {
         m["Couldn't start the installer."] = "Kundi ikki byrja installeringina."
     }
     private fun fo6(m: HashMap<String, String>) {
+        m["Cloud space"] = "Pláss í skýnum"
+        m["{0} used · no limit"] = "{0} brúkt · einki mark"
+        m["{0} of {1} used"] = "{0} av {1} brúkt"
+        m["Your cloud space is full. Invoices and other data still sync, but new receipt photos stay on this device only."] = "Plássið í skýnum er fult. Rokningar og aðrar dátur verða framvegis samstillaðar, men nýggjar kvittanarmyndir verða bara á hesi eindini."
+        m["Your cloud space is almost full."] = "Plássið í skýnum er næstan fult."
         m["Also keeps the window out of screen recordings and screen sharing"] = "Heldur eisini vindeygað burtur úr skíggjaupptøkum og skíggjadeiling"
         m["When minimized"] = "Tá ið hon verður minkað"
         m["Your Ledgerly password always unlocks too. Typing a wrong PIN 5 times signs you out — then only your password opens the data."] = "Ledgerly-loyniorðið letur altíð eisini upp. Skrivar tú skeiva PIN-kotu 5 ferðir, verður tú ritað/ur út — tá kann bara loyniorðið lata dáturnar upp."

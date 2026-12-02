@@ -1,5 +1,7 @@
 package com.dronedirector.ledgerly.ui
 
+import com.dronedirector.ledgerly.core.tr
+import com.dronedirector.ledgerly.core.trf
 import android.Manifest
 import android.os.Build
 import android.widget.Toast
@@ -88,6 +90,7 @@ sealed interface Route {
     data object Expenses : Route
     data class ExpenseEdit(val id: String?, val scan: Boolean = false) : Route
     data object Products : Route
+    data object Reports : Route
     data class RecurringEdit(val id: String?) : Route
 
     companion object {
@@ -95,7 +98,7 @@ sealed interface Route {
             Home -> "home"; Customers -> "customers"; More -> "more"; Company -> "company"
             InvoiceSettings -> "invset"; Templates -> "templates"; Backup -> "backup"; Account -> "account"
             Security -> "security"; Updates -> "updates"; Recovery -> "recovery"; TwoStep -> "twostep"
-            Expenses -> "expenses"; Products -> "products"
+            Expenses -> "expenses"; Products -> "products"; Reports -> "reports"
             is ExpenseEdit -> "expedit|${r.id ?: "-"}"
             is RecurringEdit -> "recedit|${r.id ?: "-"}"
             is Sales -> "sales|${r.type.name}"
@@ -112,7 +115,7 @@ sealed interface Route {
                 "home" -> Home; "customers" -> Customers; "more" -> More; "company" -> Company
                 "invset" -> InvoiceSettings; "templates" -> Templates; "backup" -> Backup; "account" -> Account
                 "security" -> Security; "updates" -> Updates; "recovery" -> Recovery; "twostep" -> TwoStep
-                "expenses" -> Expenses; "products" -> Products
+                "expenses" -> Expenses; "products" -> Products; "reports" -> Reports
                 "expedit" -> ExpenseEdit(opt(1))
                 "recedit" -> RecurringEdit(opt(1))
                 "sales" -> Sales(DocType.valueOf(p[1]))
@@ -191,8 +194,8 @@ private fun LockScreen(activity: MainActivity) {
         })
         p.authenticate(
             BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Unlock Ledgerly")
-                .setSubtitle("Use your fingerprint, face or phone PIN")
+                .setTitle(tr("Unlock Ledgerly"))
+                .setSubtitle(tr("Use your fingerprint, face or phone PIN"))
                 .setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
                 .build()
         )
@@ -201,9 +204,9 @@ private fun LockScreen(activity: MainActivity) {
     Box(Modifier.fillMaxSize().background(HeroGradient), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(64.dp))
-            Text("Ledgerly is locked", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            Text(tr("Ledgerly is locked"), style = MaterialTheme.typography.headlineMedium, color = Color.White)
             Button(onClick = { prompt() }, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) {
-                Text("Unlock")
+                Text(tr("Unlock"))
             }
         }
     }
@@ -221,7 +224,7 @@ private fun MainShell(ctx: Ctx) {
         // Recurring invoices that are due.
         val made = st.runRecurring()
         if (made.isNotEmpty()) Toast.makeText(ctx.activity,
-            if (made.size == 1) "Recurring invoice ${made[0].number} created" else "${made.size} recurring invoices created", Toast.LENGTH_LONG).show()
+            if (made.size == 1) trf("Recurring invoice {0} created", made[0].number) else trf("{0} recurring invoices created", made.size), Toast.LENGTH_LONG).show()
         // Daily payment reminders.
         Reminders.schedule(ctx.activity)
         val sp = ctx.activity.getSharedPreferences("ledgerly_prefs", android.content.Context.MODE_PRIVATE)
@@ -248,11 +251,11 @@ private fun MainShell(ctx: Ctx) {
         }
     }
     val tabs = listOf(
-        Tab(Route.Home, "Home", Icons.Filled.Home),
-        Tab(Route.Sales(), "Sales", Icons.AutoMirrored.Filled.List),
-        Tab(Route.Expenses, "Expenses", Icons.Filled.ShoppingCart),
-        Tab(Route.Customers, "Customers", Icons.Filled.Person),
-        Tab(Route.More, "Settings", Icons.Filled.Settings),
+        Tab(Route.Home, tr("Home"), Icons.Filled.Home),
+        Tab(Route.Sales(), tr("Sales"), Icons.AutoMirrored.Filled.List),
+        Tab(Route.Expenses, tr("Expenses"), Icons.Filled.ShoppingCart),
+        Tab(Route.Customers, tr("Customers"), Icons.Filled.Person),
+        Tab(Route.More, tr("Settings"), Icons.Filled.Settings),
     )
     fun selected(t: Tab) = nav.tabRoot::class == t.route::class
 
@@ -329,6 +332,7 @@ private fun Screen(r: Route, ctx: Ctx) {
         Route.Expenses -> ExpensesScreen(ctx)
         is Route.ExpenseEdit -> ExpenseEditScreen(ctx, r)
         Route.Products -> ProductsScreen(ctx)
+        Route.Reports -> ReportsScreen(ctx)
         is Route.RecurringEdit -> RecurringEditScreen(ctx, r.id)
     }
 }

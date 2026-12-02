@@ -32,6 +32,7 @@ class LedgerlyApplication : Application() {
         super.onCreate()
         vault = Vault(this)
         prefs = Prefs(this)
+        com.dronedirector.ledgerly.core.I18n.setLanguage(prefs.appLanguage)
         locked = prefs.appLock
     }
 }

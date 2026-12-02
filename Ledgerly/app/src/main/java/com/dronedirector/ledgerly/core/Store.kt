@@ -283,6 +283,7 @@ class Store(
         put("emailSubject", c.emailSubject); put("emailBody", c.emailBody); put("showDeliveryDate", c.showDeliveryDate)
         put("reminderSubject", c.reminderSubject); put("reminderBody", c.reminderBody)
         put("expenseCategories", JSONArray(c.expenseCategories))
+        put("mvgPeriodMonths", c.mvgPeriodMonths); put("docLanguage", c.docLanguage)
     }
 
     private fun parseCompany(o: JSONObject): Company {
@@ -314,19 +315,21 @@ class Store(
             reminderSubject = o.optString("reminderSubject", d.reminderSubject),
             reminderBody = o.optString("reminderBody", d.reminderBody),
             expenseCategories = o.optJSONArray("expenseCategories").strings().ifEmpty { d.expenseCategories },
+            mvgPeriodMonths = o.optInt("mvgPeriodMonths", d.mvgPeriodMonths), docLanguage = o.optString("docLanguage", d.docLanguage),
         )
     }
 
     private fun customerJson(c: Customer) = JSONObject().apply {
         put("id", c.id); put("name", c.name); put("contact", c.contact); put("email", c.email)
         put("phone", c.phone); put("address", c.address); put("taxId", c.taxId); put("notes", c.notes)
-        put("created", c.created)
+        put("created", c.created); put("language", c.language)
     }
 
     private fun parseCustomer(o: JSONObject) = Customer(
         id = o.optString("id", newId()), name = o.optString("name"), contact = o.optString("contact"),
         email = o.optString("email"), phone = o.optString("phone"), address = o.optString("address"),
         taxId = o.optString("taxId"), notes = o.optString("notes"), created = o.optLong("created", today()),
+        language = o.optString("language"),
     )
 
     private fun docJson(d: Doc) = JSONObject().apply {

@@ -38,6 +38,17 @@ Ledgerly is an invoicing and bookkeeping app for Android, built so the same core
 - Notifications before the due date and repeatedly when overdue (your choice of timing)
 - One-tap reminder e-mail with your own subject and message
 
+## Reports & bookkeeping
+- MVG return per period: sales and output MVG per rate, purchases and input MVG, amount to pay or get back
+- Profit & loss (excl. MVG): sales, credit notes, revenue, expenses by category, result and margin; month-by-month chart; cash in and out
+- Unpaid invoices by age (not due, 1–30, 31–60, 61–90, 90+ days) and by customer; sales by customer
+- Periods: month, MVG period (length adjustable), quarter, year, last year, custom dates
+- PDF report and CSV spreadsheet for the accountant
+
+## Languages
+- App in English, Danish and Faroese (follows the phone or chosen in Settings)
+- Documents in English, Danish or Faroese — company default plus a choice per customer
+
 ## Customers
 - Name, contact person, e-mail, phone, address, tax ID, private notes
 - History, invoiced total and outstanding balance per customer; one-tap e-mail and call

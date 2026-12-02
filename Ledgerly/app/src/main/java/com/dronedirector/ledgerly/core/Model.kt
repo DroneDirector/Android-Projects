@@ -63,6 +63,10 @@ data class Company(
     val reminderSubject: String = "Reminder: {type} {number} from {company}",
     val reminderBody: String = "Hello {customer},\n\nThis is a friendly reminder that {type_lower} {number} of {balance} was due on {due}. If you have already paid, please disregard this message.\n\nKind regards,\n{company}",
     val expenseCategories: List<String> = DefaultExpenseCategories,
+    /** Length of one MVG reporting period in months (2 in the Faroe Islands). */
+    val mvgPeriodMonths: Int = 2,
+    /** Language of invoices, quotes etc.: "en", "da" or "fo" (customers can override). */
+    val docLanguage: String = "en",
     val template: String = TemplateId.CLASSIC.name,
     val accent: Long = Accents.first().argb,
 )
@@ -77,13 +81,19 @@ data class Customer(
     val taxId: String = "",
     val notes: String = "",
     val created: Long = today(),
+    /** Document language for this customer; blank = the company default. */
+    val language: String = "",
 )
 
 enum class DocType(val title: String, val plural: String) {
     INVOICE("Invoice", "Invoices"),
     QUOTE("Quote", "Quotes"),
     PROPOSAL("Proposal", "Proposals"),
-    CREDIT_NOTE("Credit note", "Credit notes"),
+    CREDIT_NOTE("Credit note", "Credit notes");
+
+    /** In the app's language ([title] stays English for internal use). */
+    val label: String get() = tr(title)
+    val pluralLabel: String get() = tr(plural)
 }
 
 enum class DocStatus(val label: String) {

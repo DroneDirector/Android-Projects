@@ -13,6 +13,7 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.dronedirector.ledgerly.core.Company
 import com.dronedirector.ledgerly.core.Customer
+import com.dronedirector.ledgerly.core.DocLabels
 import com.dronedirector.ledgerly.core.Doc
 import com.dronedirector.ledgerly.core.DocType
 import com.dronedirector.ledgerly.core.TemplateId
@@ -90,6 +91,8 @@ object InvoicePdf {
         val left = if (tpl == TemplateId.EXECUTIVE) M + 10f else M
         val right = W - M
         val cur = doc.currency
+        val lang = DocLabels.docLang(co, cu)
+        fun L(s: String) = DocLabels.tr(lang, s)
 
         lateinit var pdf: PdfDocument
         var page: PdfDocument.Page? = null
@@ -119,10 +122,10 @@ object InvoicePdf {
             return out
         }
 
-        fun title(): String = when (doc.type) {
+        fun title(): String = L(when (doc.type) {
             DocType.INVOICE -> "INVOICE"; DocType.QUOTE -> "QUOTE"
             DocType.PROPOSAL -> "PROPOSAL"; DocType.CREDIT_NOTE -> "CREDIT NOTE"
-        }
+        })
 
         fun render(p: PdfDocument): Pair<Int, PdfDocument> {
             pdf = p
@@ -200,7 +203,7 @@ object InvoicePdf {
                     val bw = 170f
                     val r = RectF(right - bw, boxTop, right, boxTop + 40f)
                     c.drawRect(r, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = accent; strokeWidth = 1f })
-                    val lbl = if (doc.type == DocType.INVOICE) "Amount due" else "Total"
+                    val lbl = L(if (doc.type == DocType.INVOICE) "Amount due" else "Total")
                     c.drawText(lbl, r.left + 10f, r.top + 14f, paint(8.5f, muted))
                     c.drawText(fmtMoney(if (doc.type == DocType.INVOICE) doc.balance else doc.total, cur), r.right - 10f, r.top + 32f, paint(14f, ink, true, Paint.Align.RIGHT))
                     return maxOf(top + lh, boxTop + 40f) + 24f
@@ -209,7 +212,7 @@ object InvoicePdf {
         }
 
         fun continuationHeader(): Float {
-            c.drawText("${title()} ${doc.number} (continued)", left, M + 12f, paint(10f, muted))
+            c.drawText("${title()} ${doc.number} (${L("continued")})", left, M + 12f, paint(10f, muted))
             line(left, M + 20f, right, M + 20f)
             return M + 40f
         }
@@ -224,7 +227,7 @@ object InvoicePdf {
                 co.website.takeIf { it.isNotBlank() },
             )
             c.drawText(parts.joinToString("  ·  "), left, fy, paint(7.5f, muted))
-            val pg = if (totalPages > 0) "Page $pageNo of $totalPages" else "Page $pageNo"
+            val pg = if (totalPages > 0) "${L("Page")} $pageNo ${L("of")} $totalPages" else "${L("Page")} $pageNo"
             c.drawText(pg, right, fy, paint(7.5f, muted, align = Paint.Align.RIGHT))
         }
 
@@ -245,25 +248,25 @@ object InvoicePdf {
             val from = listOf(co.name) + co.address.split("\n") +
                 listOfNotNull(co.phone.takeIf { it.isNotBlank() }, co.email.takeIf { it.isNotBlank() },
                     co.taxId.takeIf { it.isNotBlank() }?.let { "${co.taxIdLabel}: $it" },
-                    co.regNo.takeIf { it.isNotBlank() }?.let { "Reg. no.: $it" })
+                    co.regNo.takeIf { it.isNotBlank() }?.let { "${L("Reg. no.:")} $it" })
             val to = if (cu == null) listOf("—") else listOf(cu.name) +
-                listOfNotNull(cu.contact.takeIf { it.isNotBlank() }?.let { "Att.: $it" }) +
+                listOfNotNull(cu.contact.takeIf { it.isNotBlank() }?.let { "${L("Att.:")} $it" }) +
                 cu.address.split("\n") + listOfNotNull(cu.email.takeIf { it.isNotBlank() },
                     cu.taxId.takeIf { it.isNotBlank() }?.let { "${co.taxIdLabel}: $it" })
-            val y1 = block("From", from, left, y, colW - 12f)
-            val y2 = block(if (doc.type == DocType.QUOTE || doc.type == DocType.PROPOSAL) "Prepared for" else "Bill to", to, left + colW, y, colW - 12f)
+            val y1 = block(L("From"), from, left, y, colW - 12f)
+            val y2 = block(L(if (doc.type == DocType.QUOTE || doc.type == DocType.PROPOSAL) "Prepared for" else "Bill to"), to, left + colW, y, colW - 12f)
             // Details column
             val meta = mutableListOf<Pair<String, String>>()
-            meta += "${doc.type.title} no." to doc.number
-            meta += "Date" to fmtDate(doc.issueDate)
+            meta += L("${doc.type.title} no.") to doc.number
+            meta += L("Date") to fmtDate(doc.issueDate)
             when (doc.type) {
-                DocType.INVOICE -> meta += "Due date" to fmtDate(doc.dueDate)
-                DocType.QUOTE, DocType.PROPOSAL -> meta += "Valid until" to fmtDate(doc.dueDate)
+                DocType.INVOICE -> meta += L("Due date") to fmtDate(doc.dueDate)
+                DocType.QUOTE, DocType.PROPOSAL -> meta += L("Valid until") to fmtDate(doc.dueDate)
                 DocType.CREDIT_NOTE -> {}
             }
-            doc.deliveryDate?.let { meta += "Delivery date" to fmtDate(it) }
-            if (doc.reference.isNotBlank()) meta += "Reference" to doc.reference
-            c.drawText("DETAILS", right, y, paint(7.5f, accent, true, Paint.Align.RIGHT).apply { letterSpacing = 0.15f })
+            doc.deliveryDate?.let { meta += L("Delivery date") to fmtDate(it) }
+            if (doc.reference.isNotBlank()) meta += L("Reference") to doc.reference
+            c.drawText(L("Details").uppercase(), right, y, paint(7.5f, accent, true, Paint.Align.RIGHT).apply { letterSpacing = 0.15f })
             var yy = y + 15f
             meta.forEach { (k, v) ->
                 c.drawText(k, right - 92f, yy, paint(9f, muted, align = Paint.Align.RIGHT))
@@ -293,11 +296,11 @@ object InvoicePdf {
                 TemplateId.CLASSIC, TemplateId.EXECUTIVE -> { line(left, y - 12f, right, y - 12f, accent, 0.9f); line(left, y + 7f, right, y + 7f, accent, 0.9f) }
                 TemplateId.MINIMAL -> line(left, y + 7f, right, y + 7f, ink, 0.6f)
             }
-            c.drawText("DESCRIPTION", left + 4f, y, hp)
-            c.drawText("QTY", xQty, y, hpR)
-            c.drawText("UNIT PRICE", xPrice, y, hpR)
+            c.drawText(L("DESCRIPTION"), left + 4f, y, hp)
+            c.drawText(L("QTY"), xQty, y, hpR)
+            c.drawText(L("UNIT PRICE"), xPrice, y, hpR)
             c.drawText(co.taxName.uppercase(), xTax, y, hpR)
-            c.drawText("AMOUNT", right - 4f, y, hpR)
+            c.drawText(L("AMOUNT"), right - 4f, y, hpR)
             y += 24f
         }
 
@@ -315,7 +318,7 @@ object InvoicePdf {
             doc.items.forEach { item ->
                 val dl = wrap(item.description.ifBlank { "—" }, dp, descW)
                 val sl = if (item.details.isBlank()) emptyList() else wrap(item.details, sp, descW)
-                val disc = if (item.discountPct > 0) listOf("Discount ${fmtNum(item.discountPct)}%") else emptyList()
+                val disc = if (item.discountPct > 0) listOf("${L("Discount")} ${fmtNum(item.discountPct)}%") else emptyList()
                 val h = dl.size * 13f + (sl.size + disc.size) * 11.5f + 12f
                 ensure(h, repeatHeader = true)
                 val top = y
@@ -334,9 +337,9 @@ object InvoicePdf {
 
         fun totals() {
             val rows = mutableListOf<Triple<String, String, Boolean>>()
-            rows += Triple("Subtotal", fmtMoney(doc.subtotal, cur), false)
-            if (doc.discountPct > 0) rows += Triple("Discount ${fmtNum(doc.discountPct)}%", "−" + fmtMoney(doc.discountAmount, cur), false)
-            if (doc.discountPct > 0) rows += Triple("Net", fmtMoney(doc.net, cur), false)
+            rows += Triple(L("Subtotal"), fmtMoney(doc.subtotal, cur), false)
+            if (doc.discountPct > 0) rows += Triple("${L("Discount")} ${fmtNum(doc.discountPct)}%", "−" + fmtMoney(doc.discountAmount, cur), false)
+            if (doc.discountPct > 0) rows += Triple(L("Net"), fmtMoney(doc.net, cur), false)
             doc.taxByRate.forEach { (rate, amt) -> rows += Triple("${co.taxName} ${fmtQty(rate)}%", fmtMoney(amt, cur), false) }
             if (doc.taxByRate.isEmpty()) rows += Triple(co.taxName, fmtMoney(0.0, cur), false)
             ensure(rows.size * 15f + 70f)
@@ -348,7 +351,7 @@ object InvoicePdf {
             }
             y += 4f
             // Grand total
-            val totalLabel = if (doc.type == DocType.CREDIT_NOTE) "Total credit" else "Total"
+            val totalLabel = L(if (doc.type == DocType.CREDIT_NOTE) "Total credit" else "Total")
             when (tpl) {
                 TemplateId.CLASSIC -> {
                     val r = RectF(lx - 8f, y - 6f, right, y + 22f)
@@ -372,14 +375,14 @@ object InvoicePdf {
                 }
             }
             if (doc.type == DocType.INVOICE && doc.paid > 0.005) {
-                c.drawText("Paid", lx, y, paint(9.5f, muted))
+                c.drawText(L("Paid"), lx, y, paint(9.5f, muted))
                 c.drawText("−" + fmtMoney(doc.paid, cur), right - 4f, y, paint(9.5f, ink, align = Paint.Align.RIGHT))
                 y += 15f
-                c.drawText("Amount due", lx, y, paint(10.5f, ink, true))
+                c.drawText(L("Amount due"), lx, y, paint(10.5f, ink, true))
                 c.drawText(fmtMoney(doc.balance, cur), right - 4f, y, paint(11f, ink, true, Paint.Align.RIGHT))
                 y += 18f
             }
-            if (doc.type == DocType.INVOICE && doc.total > 0 && doc.balance <= 0.005) stamp("PAID", Color.rgb(22, 128, 61))
+            if (doc.type == DocType.INVOICE && doc.total > 0 && doc.balance <= 0.005) stamp(L("PAID"), Color.rgb(22, 128, 61))
         }
 
         /** Outline-only stamp, rotated slightly — no ink-heavy fill. */
@@ -399,15 +402,15 @@ object InvoicePdf {
             val showPay = doc.type == DocType.INVOICE && (co.iban.isNotBlank() || co.accountNo.isNotBlank() || co.bankName.isNotBlank())
             if (showPay) {
                 val lines = listOfNotNull(
-                    co.bankName.takeIf { it.isNotBlank() }?.let { "Bank" to it },
-                    co.accountNo.takeIf { it.isNotBlank() }?.let { "Account" to it },
+                    co.bankName.takeIf { it.isNotBlank() }?.let { L("Bank") to it },
+                    co.accountNo.takeIf { it.isNotBlank() }?.let { L("Account") to it },
                     co.iban.takeIf { it.isNotBlank() }?.let { "IBAN" to it },
                     co.swift.takeIf { it.isNotBlank() }?.let { "SWIFT/BIC" to it },
-                    "Payment reference" to doc.number,
-                    "Due date" to fmtDate(doc.dueDate),
+                    L("Payment reference") to doc.number,
+                    L("Due date") to fmtDate(doc.dueDate),
                 )
                 ensure(lines.size * 13f + 34f)
-                c.drawText("PAYMENT DETAILS", left, y, paint(7.5f, accent, true).apply { letterSpacing = 0.15f })
+                c.drawText(L("PAYMENT DETAILS"), left, y, paint(7.5f, accent, true).apply { letterSpacing = 0.15f })
                 y += 15f
                 lines.forEach { (k, v) ->
                     c.drawText(k, left, y, paint(9f, muted))
@@ -416,7 +419,7 @@ object InvoicePdf {
                 }
                 y += 12f
             }
-            listOf("Notes" to doc.notes, "Terms & conditions" to doc.terms).forEach { (label, txt) ->
+            listOf(L("Notes") to doc.notes, L("Terms & conditions") to doc.terms).forEach { (label, txt) ->
                 if (txt.isBlank()) return@forEach
                 ensure(34f)
                 c.drawText(label.uppercase(), left, y, paint(7.5f, accent, true).apply { letterSpacing = 0.15f })
@@ -431,8 +434,8 @@ object InvoicePdf {
                 val half = (right - left) / 2f
                 line(left, y + 24f, left + half - 30f, y + 24f, ink, 0.6f)
                 line(left + half, y + 24f, right, y + 24f, ink, 0.6f)
-                c.drawText("Accepted by (name & signature)", left, y + 36f, paint(8f, muted))
-                c.drawText("Date", left + half, y + 36f, paint(8f, muted))
+                c.drawText(L("Accepted by (name & signature)"), left, y + 36f, paint(8f, muted))
+                c.drawText(L("Date"), left + half, y + 36f, paint(8f, muted))
                 y += 46f
             }
         }

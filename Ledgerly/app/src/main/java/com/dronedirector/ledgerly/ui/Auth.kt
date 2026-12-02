@@ -1,5 +1,6 @@
 package com.dronedirector.ledgerly.ui
 
+import com.dronedirector.ledgerly.core.tr
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -88,8 +89,8 @@ fun AuthScreen(vault: Vault, onReady: (Store) -> Unit) {
             Spacer(Modifier.height(36.dp))
             LogoMark()
             Spacer(Modifier.height(14.dp))
-            Text("Ledgerly", style = MaterialTheme.typography.headlineLarge, color = Color.White)
-            Text("Invoices · Quotes · Bookkeeping", color = Color.White.copy(alpha = 0.75f))
+            Text(tr("Ledgerly"), style = MaterialTheme.typography.headlineLarge, color = Color.White)
+            Text(tr("Invoices · Quotes · Bookkeeping"), color = Color.White.copy(alpha = 0.75f))
             Spacer(Modifier.height(28.dp))
             Box(Modifier.widthIn(max = 480.dp)) {
                 AnimatedContent(mode, transitionSpec = {
@@ -157,19 +158,19 @@ private fun PrimaryButton(text: String, busy: Boolean = false, onClick: () -> Un
 @Composable
 private fun Welcome(go: (AuthMode) -> Unit) {
     GlassCard {
-        Text("Welcome", style = MaterialTheme.typography.headlineMedium)
+        Text(tr("Welcome"), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Professional invoices, quotes and bookkeeping for your company — encrypted on your phone, with optional cloud sync.",
+            tr("Professional invoices, quotes and bookkeeping for your company — encrypted on your phone, with optional cloud sync."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(20.dp))
-        PrimaryButton("Create account") { go(AuthMode.CREATE) }
+        PrimaryButton(tr("Create account")) { go(AuthMode.CREATE) }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick = { go(AuthMode.CLOUD) }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp)) {
-            Text("Sign in with Ledgerly Cloud")
+            Text(tr("Sign in with Ledgerly Cloud"))
         }
-        TextButton(onClick = { go(AuthMode.RESTORE) }, Modifier.fillMaxWidth()) { Text("Restore from a backup file") }
-        TextButton(onClick = { go(AuthMode.FORGOT) }, Modifier.fillMaxWidth()) { Text("Forgot your cloud password?") }
+        TextButton(onClick = { go(AuthMode.RESTORE) }, Modifier.fillMaxWidth()) { Text(tr("Restore from a backup file")) }
+        TextButton(onClick = { go(AuthMode.FORGOT) }, Modifier.fillMaxWidth()) { Text(tr("Forgot your cloud password?")) }
     }
 }
 
@@ -186,7 +187,7 @@ private fun ToggleRow(title: String, sub: String, checked: Boolean, onChange: (B
 
 @Composable
 private fun ErrorText(msg: String) {
-    if (msg.isNotBlank()) Text(msg, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 6.dp))
+    if (msg.isNotBlank()) Text(tr(msg), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 6.dp))
 }
 
 @Composable
@@ -206,43 +207,43 @@ private fun CreateAccount(vault: Vault, onReady: (Store) -> Unit, back: () -> Un
     created?.let { st ->
         var saving by remember { mutableStateOf(false) }
         GlassCard {
-            Text("Password recovery", style = MaterialTheme.typography.titleLarge)
-            Text("Choose 3 security questions. If you ever forget your password, answering one of them lets you set a new one.",
+            Text(tr("Password recovery"), style = MaterialTheme.typography.titleLarge)
+            Text(tr("Choose 3 security questions. If you ever forget your password, answering one of them lets you set a new one."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            QuestionsEditor(saving, "Save and continue", onSave = { qa ->
+            QuestionsEditor(saving, tr("Save and continue"), onSave = { qa ->
                 saving = true
                 scope.launch { withContext(Dispatchers.IO) { vault.setRecovery(qa) }; onReady(st) }
             }) {
-                TextButton(onClick = { onReady(st) }, Modifier.fillMaxWidth()) { Text("Skip — no password recovery (maximum privacy)") }
+                TextButton(onClick = { onReady(st) }, Modifier.fillMaxWidth()) { Text(tr("Skip — no password recovery (maximum privacy)")) }
             }
         }
         return
     }
 
     GlassCard {
-        Text("Create your account", style = MaterialTheme.typography.titleLarge)
+        Text(tr("Create your account"), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
-        Field("Your name", name, { name = it })
+        Field(tr("Your name"), name, { name = it })
         Field("E-mail", email, { email = it.trim() }, keyboard = KeyboardType.Email)
-        Field("Password", pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password, supporting = "At least 8 characters")
-        Field("Repeat password", pw2, { pw2 = it }, isPassword = true, keyboard = KeyboardType.Password)
-        ToggleRow("Save in Ledgerly Cloud", "Sign in and sync on other phones and the PC version. End-to-end encrypted.", cloud) { cloud = it }
-        ToggleRow("Stay signed in", "Open without typing the password on this phone", stay) { stay = it }
+        Field(tr("Password"), pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password, supporting = tr("At least 8 characters"))
+        Field(tr("Repeat password"), pw2, { pw2 = it }, isPassword = true, keyboard = KeyboardType.Password)
+        ToggleRow(tr("Save in Ledgerly Cloud"), tr("Sign in and sync on other phones and the PC version. End-to-end encrypted."), cloud) { cloud = it }
+        ToggleRow(tr("Stay signed in"), tr("Open without typing the password on this phone"), stay) { stay = it }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
             Icon(Icons.Filled.Lock, null, tint = Teal, modifier = Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
             Text(
-                "Your password encrypts all your data. It can't be reset by anyone — keep it safe and make backups.",
+                tr("Your password encrypts all your data. It can't be reset by anyone — keep it safe and make backups."),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         ErrorText(err)
-        PrimaryButton("Create account", busy) {
+        PrimaryButton(tr("Create account"), busy) {
             err = when {
-                name.isBlank() -> "Please enter your name."
+                name.isBlank() -> tr("Please enter your name.")
                 cloud && !email.contains("@") -> "Please enter a valid e-mail address."
-                pw.length < 8 -> "The password must be at least 8 characters."
-                pw != pw2 -> "The passwords don't match."
+                pw.length < 8 -> tr("The password must be at least 8 characters.")
+                pw != pw2 -> tr("The passwords don't match.")
                 else -> ""
             }
             if (err.isNotBlank()) return@PrimaryButton
@@ -260,7 +261,7 @@ private fun CreateAccount(vault: Vault, onReady: (Store) -> Unit, back: () -> Un
                 busy = false
             }
         }
-        TextButton(onClick = back, Modifier.fillMaxWidth()) { Text("Back") }
+        TextButton(onClick = back, Modifier.fillMaxWidth()) { Text(tr("Back")) }
     }
 
 }
@@ -276,20 +277,20 @@ private fun CloudSignIn(vault: Vault, onReady: (Store) -> Unit, back: () -> Unit
     var code by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     GlassCard {
-        Text("Sign in with Ledgerly Cloud", style = MaterialTheme.typography.titleLarge)
-        Text("Brings back all your customers, invoices and settings on this phone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr("Sign in with Ledgerly Cloud"), style = MaterialTheme.typography.titleLarge)
+        Text(tr("Brings back all your customers, invoices and settings on this phone."), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         Field("E-mail", email, { email = it.trim() }, keyboard = KeyboardType.Email)
-        Field("Password", pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
-        ToggleRow("Stay signed in", "", stay) { stay = it }
+        Field(tr("Password"), pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
+        ToggleRow(tr("Stay signed in"), "", stay) { stay = it }
         if (needCode) {
-            Text("Two-step verification is on.", fontWeight = FontWeight.SemiBold)
+            Text(tr("Two-step verification is on."), fontWeight = FontWeight.SemiBold)
             CodeField(code) { code = it }
         }
         ErrorText(err)
-        PrimaryButton(if (needCode) "Verify" else "Sign in", busy) {
+        PrimaryButton(if (needCode) tr("Verify") else tr("Sign in"), busy) {
             if (!email.contains("@") || pw.isBlank()) { err = "Enter your e-mail and password."; return@PrimaryButton }
-            if (needCode && code.length != 6) { err = "Enter the 6-digit code."; return@PrimaryButton }
+            if (needCode && code.length != 6) { err = tr("Enter the 6-digit code."); return@PrimaryButton }
             busy = true; err = ""
             scope.launch {
                 when (val r = withContext(Dispatchers.IO) { vault.signInFromCloud(email, pw.toCharArray(), stay, code.takeIf { needCode }) }) {
@@ -300,7 +301,7 @@ private fun CloudSignIn(vault: Vault, onReady: (Store) -> Unit, back: () -> Unit
                 busy = false
             }
         }
-        TextButton(onClick = back, Modifier.fillMaxWidth()) { Text("Back") }
+        TextButton(onClick = back, Modifier.fillMaxWidth()) { Text(tr("Back")) }
     }
 }
 
@@ -316,36 +317,36 @@ private fun RestoreBackup(vault: Vault, onReady: (Store) -> Unit, back: () -> Un
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val b = Platform.readBytes(context, uri)
-            if (b == null || !Backup.isBackup(b)) { err = "That isn't a Ledgerly backup file."; bytes = null } else { bytes = b; err = "" }
+            if (b == null || !Backup.isBackup(b)) { err = tr("That isn't a Ledgerly backup file."); bytes = null } else { bytes = b; err = "" }
         }
     }
     GlassCard {
-        Text("Restore from backup", style = MaterialTheme.typography.titleLarge)
-        Text("Pick a .ledgerly backup from this phone, Google Drive, OneDrive, Dropbox or any other storage.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr("Restore from backup"), style = MaterialTheme.typography.titleLarge)
+        Text(tr("Pick a .ledgerly backup from this phone, Google Drive, OneDrive, Dropbox or any other storage."), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = { pick.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-            Text(if (bytes == null) "Choose backup file" else "Backup file selected ✓")
+            Text(if (bytes == null) tr("Choose backup file") else tr("Backup file selected ✓"))
         }
         if (bytes != null) {
-            Field("Backup password", pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password,
-                supporting = "The password the backup was made with. It becomes your password on this phone.")
-            ToggleRow("Stay signed in", "", stay) { stay = it }
+            Field(tr("Backup password"), pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password,
+                supporting = tr("The password the backup was made with. It becomes your password on this phone."))
+            ToggleRow(tr("Stay signed in"), "", stay) { stay = it }
         }
         ErrorText(err)
-        PrimaryButton("Restore", busy) {
-            val b = bytes ?: run { err = "Choose a backup file first."; return@PrimaryButton }
+        PrimaryButton(tr("Restore"), busy) {
+            val b = bytes ?: run { err = tr("Choose a backup file first."); return@PrimaryButton }
             busy = true; err = ""
             scope.launch {
                 val st = withContext(Dispatchers.IO) {
                     val c = Backup.read(b, pw.toCharArray()) ?: return@withContext null
-                    val s = vault.createAccount(c.accountName.ifBlank { "Me" }, c.accountEmail, pw.toCharArray(), stay)
+                    val s = vault.createAccount(c.accountName.ifBlank { tr("Me") }, c.accountEmail, pw.toCharArray(), stay)
                     Backup.restore(s, c); s
                 }
                 busy = false
-                if (st == null) err = "Wrong password for this backup." else onReady(st)
+                if (st == null) err = tr("Wrong password for this backup.") else onReady(st)
             }
         }
-        TextButton(onClick = back, Modifier.fillMaxWidth()) { Text("Back") }
+        TextButton(onClick = back, Modifier.fillMaxWidth()) { Text(tr("Back")) }
     }
 }
 
@@ -363,38 +364,38 @@ private fun SignIn(vault: Vault, onReady: (Store) -> Unit, forgot: () -> Unit, s
             Avatar(acct?.name ?: "?", 48.dp)
             Spacer(Modifier.size(12.dp))
             Column {
-                Text("Welcome back", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Welcome back"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(acct?.name ?: "", style = MaterialTheme.typography.titleLarge)
                 if (acct?.email?.isNotBlank() == true) Text(acct.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(12.dp))
-        Field("Password", pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
-        ToggleRow("Stay signed in", "", stay) { stay = it }
+        Field(tr("Password"), pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
+        ToggleRow(tr("Stay signed in"), "", stay) { stay = it }
         ErrorText(err)
-        PrimaryButton("Sign in", busy) {
+        PrimaryButton(tr("Sign in"), busy) {
             busy = true; err = ""
             scope.launch {
                 val st = withContext(Dispatchers.IO) { vault.signIn(pw.toCharArray(), stay) }
                 busy = false
-                if (st == null) err = "Wrong password." else onReady(st)
+                if (st == null) err = tr("Wrong password.") else onReady(st)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = forgot) { Text("Forgot password?") }
-            TextButton(onClick = { wipe = true }) { Text("Other account") }
+            TextButton(onClick = forgot) { Text(tr("Forgot password?")) }
+            TextButton(onClick = { wipe = true }) { Text(tr("Other account")) }
         }
     }
     if (wipe) AlertDialog(
         onDismissRequest = { wipe = false },
-        title = { Text("Use another account?") },
-        text = { Text("This removes the current account and its data from this phone. Your cloud data and backup files are not touched. This can't be undone.") },
+        title = { Text(tr("Use another account?")) },
+        text = { Text(tr("This removes the current account and its data from this phone. Your cloud data and backup files are not touched. This can't be undone.")) },
         confirmButton = {
             TextButton(onClick = {
                 wipe = false
                 scope.launch { withContext(Dispatchers.IO) { vault.deleteEverything(cloudToo = false) }; startOver() }
-            }) { Text("Remove from this phone", color = MaterialTheme.colorScheme.error) }
+            }) { Text(tr("Remove from this phone"), color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onClick = { wipe = false }) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { wipe = false }) { Text(tr("Cancel")) } },
     )
 }

@@ -22,6 +22,8 @@ import com.dronedirector.ledgerly.core.DocStatus
 import com.dronedirector.ledgerly.core.DocType
 import com.dronedirector.ledgerly.core.Store
 import com.dronedirector.ledgerly.core.today
+import com.dronedirector.ledgerly.core.tr
+import com.dronedirector.ledgerly.core.trf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -84,12 +86,12 @@ object Reminders {
             val key = "$id@$now"
             if (sent.has(key)) continue
             val text = when {
-                before > 0 && due - now == before.toLong() -> "Invoice $n is due in $before days"
-                due == now -> "Invoice $n is due today"
-                now > due && (now - due) % every == 0L -> "Invoice $n is ${now - due} days overdue — tap to send a reminder"
+                before > 0 && due - now == before.toLong() -> trf("Invoice {0} is due in {1} days", n, before)
+                due == now -> trf("Invoice {0} is due today", n)
+                now > due && (now - due) % every == 0L -> trf("Invoice {0} is {1} days overdue — tap to send a reminder", n, now - due)
                 else -> null
             } ?: continue
-            notify(c, id.hashCode(), "Payment reminder", text, id)
+            notify(c, id.hashCode(), tr("Payment reminder"), text, id)
             sent.put(key, true)
         }
         val rec = runCatching { JSONArray(p.getString("recurring", "[]")) }.getOrDefault(JSONArray())
@@ -97,7 +99,7 @@ object Reminders {
             val o = rec.getJSONObject(i)
             val key = "rec-${o.getString("id")}@$now"
             if (o.getLong("next") == now && !sent.has(key)) {
-                notify(c, key.hashCode(), "Recurring invoice", "A recurring invoice is due today — open Ledgerly to create it", null)
+                notify(c, key.hashCode(), tr("Recurring invoice"), tr("A recurring invoice is due today — open Ledgerly to create it"), null)
                 sent.put(key, true)
             }
         }
@@ -111,7 +113,7 @@ object Reminders {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = c.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CHANNEL) == null) {
-                nm.createNotificationChannel(NotificationChannel(CHANNEL, "Payment reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("Payment reminders"), NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "Invoices that are due or overdue, and recurring invoices"
                 })
             }

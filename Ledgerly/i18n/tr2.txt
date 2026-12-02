@@ -1,0 +1,275 @@
+Reference / PO number (optional) | Reference / ordrenr. (valgfrit) | Tilvísing / bíleggingarnr. (valfrítt)
+Reference: {0} | Reference: {0} | Tilvísing: {0}
+Reg. & account no. | Reg.- og kontonr. | Skr.- og kontunr.
+Remind me about unpaid invoices | Mind mig om ubetalte fakturaer | Minn meg á ógoldnar rokningar
+Remind me every 30 days | Mind mig hver 30. dag | Minn meg 30. hvønn dag
+Reminder e-mail | Påmindelses-e-mail | Áminningarteldupostur
+Remove | Fjern | Tak burtur
+Remove from this phone | Fjern fra denne telefon | Tak burtur av hesi telefonini
+Remove payment | Fjern betaling | Tak gjalding burtur
+Repeat new password | Gentag ny adgangskode | Endurtak nýtt loyniorð
+Repeat password | Gentag adgangskode | Endurtak loyniorð
+Replace everything | Erstat alt | Skift alt út
+Replace everything in the app with the contents of a backup file. | Erstat alt i appen med indholdet af en backupfil. | Skift alt í appini út við innihaldinum í eini trygdarritsfílu.
+Reports | Rapporter | Frágreiðingar
+Reports & {0} | Rapporter og {0} | Frágreiðingar og {0}
+Request a deposit | Anmod om depositum | Bið um forgjald
+Request deposit… | Anmod om depositum… | Bið um forgjald…
+Restore | Gendan | Endurskapa
+Restore backup? | Gendan backup? | Endurskapa trygdarrit?
+Restore from a backup file | Gendan fra en backupfil | Endurskapa úr eini trygdarritsfílu
+Restore from backup | Gendan fra backup | Endurskapa úr trygdarriti
+Restore from backup file | Gendan fra backupfil | Endurskapa úr trygdarritsfílu
+Result | Resultat | Úrslit
+Result (excl. {0}) | Resultat (ekskl. {0}) | Úrslit (uttan {0})
+Result {0} | Resultat {0} | Úrslit {0}
+Revenue | Omsætning | Umsetningur
+SPENT | BRUGT | NÝTT
+Sales | Salg | Søla
+Sales by customer (excl. {0}) | Salg pr. kunde (ekskl. {0}) | Søla fyri hvønn kunda (uttan {0})
+Sample Customer Ltd. | Eksempelkunde ApS | Dømiskundi P/F
+Save | Gem | Goym
+Save & preview | Gem og vis | Goym og vís
+Save and continue | Gem og fortsæt | Goym og halt fram
+Save backup to… (Drive, OneDrive, Dropbox, phone) | Gem backup i… (Drive, OneDrive, Dropbox, telefon) | Goym trygdarrit í… (Drive, OneDrive, Dropbox, telefon)
+Save customer | Gem kunde | Goym kunda
+Save expense | Gem udgift | Goym útreiðslu
+Save in Ledgerly Cloud | Gem i Ledgerly Cloud | Goym í Ledgerly Cloud
+Save name | Gem navn | Goym navn
+Save questions | Gem spørgsmål | Goym spurningar
+Save the things you sell with their price and tax, then add them to any invoice or quote with one tap. | Gem det, du sælger, med pris og moms, og tilføj det så til enhver faktura eller ethvert tilbud med ét tryk. | Goym tað, tú selur, við prísi og MVG, og legg tað so afturat hvørjari rokning ella hvørjum tilboði við einum trýsti.
+Saved ✓ | Gemt ✓ | Goymt ✓
+Scan receipt | Scan kvittering | Skanna kvittan
+Schedule | Plan | Ætlan
+Search | Søg | Leita
+Search name, e-mail or phone | Søg navn, e-mail eller telefon | Leita eftir navni, teldupósti ella telefon
+Search number, customer or item | Søg nummer, kunde eller vare | Leita eftir nummari, kunda ella vøru
+Search supplier or description | Søg leverandør eller beskrivelse | Leita eftir veitara ella lýsing
+Security & privacy | Sikkerhed og privatliv | Trygd og privatlív
+Send | Send | Send
+Send backup with another app | Send backup med en anden app | Send trygdarrit við aðrari app
+Send payment reminder | Send betalingspåmindelse | Send gjaldsáminning
+Send payment reminder (overdue) | Send betalingspåmindelse (forfalden) | Send gjaldsáminning (farin um gjalddag)
+Send the report straight to your accountant, or save it to Drive, OneDrive or Dropbox. | Send rapporten direkte til din revisor, eller gem den i Drive, OneDrive eller Dropbox. | Send frágreiðingina beinleiðis til grannskoðaran ella goym hana í Drive, OneDrive ella Dropbox.
+Sent | Sendt | Sent
+Set new password | Vælg ny adgangskode | Set nýtt loyniorð
+Set up a screen lock on your phone first | Opsæt først en skærmlås på din telefon | Set fyrst ein skíggjalás upp á telefonini
+Set up recovery | Opsæt gendannelse | Set endurstovnan upp
+Settings | Indstillinger | Stillingar
+Show delivery date field | Vis felt til leveringsdato | Vís teig til útflýggjanardag
+Shows ••• instead of totals — handy in public | Viser ••• i stedet for beløb — praktisk offentligt | Vísir ••• í staðin fyri upphæddir — hent á almennum støðum
+Sign in | Log ind | Rita inn
+Sign in and sync on other phones and the PC version. End-to-end encrypted. | Log ind og synkronisér på andre telefoner og pc-versionen. End-to-end-krypteret. | Rita inn og samstilla á øðrum telefonum og í PC-útgávuni. Enda-til-enda bronglað.
+Sign in to the cloud again | Log ind i skyen igen | Rita inn í skýggið aftur
+Sign in with Ledgerly Cloud | Log ind med Ledgerly Cloud | Rita inn við Ledgerly Cloud
+Sign out | Log ud | Rita út
+Sign-in protection | Loginbeskyttelse | Innritanarverja
+Skip — no password recovery (maximum privacy) | Spring over — ingen gendannelse af adgangskode (maksimalt privatliv) | Leyp um — eingin endurstovnan av loyniorði (mest møguligt privatlív)
+Spent | Brugt | Nýtt
+Spent {0} | Brugt {0} | Nýtt {0}
+Spreadsheet (CSV) | Regneark (CSV) | Rokniark (CSV)
+Stay signed in | Forbliv logget ind | Ver innritaður
+Stored on this phone only | Kun gemt på denne telefon | Bara goymt á hesi telefonini
+Subject | Emne | Evni
+Subtotal | Subtotal | Millumsamtal
+Supplier / shop | Leverandør / butik | Veitari / handil
+Sync now | Synkronisér nu | Samstilla nú
+Take photo | Tag billede | Tak mynd
+Tap a notification to open the invoice and send the reminder e-mail below. | Tryk på en notifikation for at åbne fakturaen og sende påmindelses-e-mailen herunder. | Trýst á eina fráboðan fyri at lata rokningina upp og senda áminningarteldupostin niðanfyri.
+Tap “New {0}” to make your first one. | Tryk på “Ny {0}” for at lave din første. | Trýst á “Nýtt: {0}” fyri at gera tað fyrsta.
+Tax ID label | Betegnelse for skatte-id | Heiti á skrásetingarnr.
+Tax ID number | Skatte-id/CVR | V-tal / skrásetingarnr.
+Tax name | Momsens navn | Navn á MVG
+Tax rate | Momssats | MVG-satsur
+Template | Skabelon | Snið
+Templates & branding | Skabeloner og branding | Snið og dámur
+Terms | Betingelser | Treytir
+Terms & conditions | Betingelser | Treytir
+Text shown above the items | Tekst vist over linjerne | Tekstur vístur omanfyri linjurnar
+That answer isn't right. | Det svar er ikke rigtigt. | Svarið er ikki rætt.
+That isn't a Ledgerly backup file. | Det er ikke en Ledgerly-backupfil. | Hatta er ikki ein Ledgerly-trygdarritsfíla.
+The backup is encrypted with this password. Use your Ledgerly password to keep it simple — you'll need it to restore. | Backuppen krypteres med denne adgangskode. Brug din Ledgerly-adgangskode for at holde det enkelt — du skal bruge den for at gendanne. | Trygdarritið verður bronglað við hesum loyniorðinum. Nýt Ledgerly-loyniorð títt fyri at gera tað einfalt — tú fært brúk fyri tí at endurskapa.
+The expense and its receipt photos will be removed. This can't be undone. | Udgiften og dens kvitteringsbilleder fjernes. Det kan ikke fortrydes. | Útreiðslan og kvittanarmyndirnar verða tiknar burtur. Tað kann ikki angrast.
+The language printed on invoices, quotes, proposals and credit notes. You can choose a different one for each customer. | Sproget på fakturaer, tilbud, forslag og kreditnotaer. Du kan vælge et andet for hver kunde. | Málið á rokningum, tilboðum, uppskotum og kreditnotum. Tú kanst velja eitt annað fyri hvønn kunda.
+The new password must be at least 8 characters. | Den nye adgangskode skal være mindst 8 tegn. | Nýggja loyniorðið skal vera í minsta lagi 8 tekn.
+The new passwords don't match. | De nye adgangskoder er ikke ens. | Nýggju loyniorðini eru ikki eins.
+The password must be at least 8 characters. | Adgangskoden skal være mindst 8 tegn. | Loyniorðið skal vera í minsta lagi 8 tekn.
+The password the backup was made with. It becomes your password on this phone. | Den adgangskode, backuppen blev lavet med. Den bliver din adgangskode på denne telefon. | Loyniorðið, sum trygdarritið varð gjørt við. Tað verður títt loyniorð á hesi telefonini.
+The passwords don't match. | Adgangskoderne er ikke ens. | Loyniorðini eru ikki eins.
+These are subtracted automatically when you convert this {0} to an invoice. | De trækkes automatisk fra, når du laver dette {0} om til en faktura. | Tey verða sjálvvirkandi drigin frá, tá tú gert hetta {0} um til eina rokning.
+This can't be undone. | Det kan ikke fortrydes. | Tað kann ikki angrast.
+This can't be undone. For invoices that were already sent, it's usually better to cancel them or issue a credit note, so your bookkeeping stays complete. | Det kan ikke fortrydes. For fakturaer, der allerede er sendt, er det normalt bedre at annullere dem eller udstede en kreditnota, så dit regnskab forbliver komplet. | Tað kann ikki angrast. Fyri rokningar, sum longu eru sendar, er vanliga betri at ógilda tær ella senda eina kreditnotu, so bókhaldið verður fullfíggjað.
+This customer has {0} documents. They stay in your records, but will show “No customer”. This can't be undone. | Denne kunde har {0} dokumenter. De bliver i dit regnskab, men viser “Ingen kunde”. Det kan ikke fortrydes. | Hesin kundin hevur {0} skjøl. Tey verða verandi í bókhaldinum, men vísa “Eingin kundi”. Tað kann ikki angrast.
+This month | Denne måned | Hendan mánaðin
+This removes the current account and its data from this phone. Your cloud data and backup files are not touched. This can't be undone. | Dette fjerner den nuværende konto og dens data fra denne telefon. Dine data i skyen og backupfiler berøres ikke. Det kan ikke fortrydes. | Hetta tekur verandi kontu og hennara dátur burtur av hesi telefonini. Dátur tínar í skýnum og trygdarritsfílur verða ikki nertar. Tað kann ikki angrast.
+This year | I år | Í ár
+Tip: a PNG with a transparent or white background prints best. | Tip: En PNG med gennemsigtig eller hvid baggrund udskrives bedst. | Ráð: Ein PNG við gjøgnumskygdari ella hvítari bakgrund verður best prentað.
+To | Til | Til
+To get back | Til gode | At fáa aftur
+To pay | At betale | At gjalda
+To turn it off, enter a current code: | Indtast en aktuel kode for at slå det fra: | Skriva eina galdandi kotu fyri at sløkkja:
+Total | I alt | Íalt
+Total paid (incl. {0}) | Betalt i alt (inkl. {0}) | Goldið íalt (við {0})
+Totals | Totaler | Samtøl
+Travel | Rejser | Ferðing
+Turn off | Slå fra | Sløkk
+Turn off password recovery? | Slå gendannelse af adgangskode fra? | Sløkkja endurstovnan av loyniorði?
+Turn off recovery | Slå gendannelse fra | Sløkk endurstovnan
+Turn on Ledgerly Cloud | Slå Ledgerly Cloud til | Tendra Ledgerly Cloud
+Turn on Ledgerly Cloud first (Settings → Account & cloud). | Slå først Ledgerly Cloud til (Indstillinger → Konto og sky). | Tendra fyrst Ledgerly Cloud (Stillingar → Konta og ský).
+Turn on two-step verification | Slå totrinsbekræftelse til | Tendra tvístigs-váttan
+Two-step verification | Totrinsbekræftelse | Tvístigs-váttan
+Two-step verification is off | Totrinsbekræftelse er slået fra | Tvístigs-váttan er sløkt
+Two-step verification is on for this account. | Totrinsbekræftelse er slået til for denne konto. | Tvístigs-váttan er tendrað fyri hesa kontu.
+Two-step verification is on ✓ | Totrinsbekræftelse er slået til ✓ | Tvístigs-váttan er tendrað ✓
+Two-step verification is on. | Totrinsbekræftelse er slået til. | Tvístigs-váttan er tendrað.
+Two-step, password recovery, app lock, privacy | Totrinsbekræftelse, gendannelse af adgangskode, applås, privatliv | Tvístigs-váttan, endurstovnan av loyniorði, applás, privatlív
+Type your answer. | Skriv dit svar. | Skriva svar títt.
+Unit | Enhed | Eind
+Unit price (excl. {0}) | Stykpris (ekskl. {0}) | Eindarprísur (uttan {0})
+Unlock | Lås op | Lat upp
+Unlock Ledgerly | Lås Ledgerly op | Lat Ledgerly upp
+Unpaid | Ubetalt | Ógoldið
+Unpaid invoices today | Ubetalte fakturaer i dag | Ógoldnar rokningar í dag
+Untitled item | Unavngivet linje | Linja uttan heiti
+Update available | Opdatering tilgængelig | Dagføring tøk
+Updates | Opdateringer | Dagføringar
+Upload logo | Upload logo | Legg merki upp
+Upload your logo | Upload dit logo | Legg merki títt upp
+Use another account? | Brug en anden konto? | Nýta aðra kontu?
+Use my question | Brug mit spørgsmål | Nýt mín spurning
+Use your fingerprint, face or phone PIN | Brug dit fingeraftryk, ansigt eller telefonens pinkode | Nýt fingramerki, andlit ella PIN á telefonini
+Uses your phone's own screen lock | Bruger telefonens egen skærmlås | Nýtir egna skíggjalás telefonarinnar
+V-tal / tax ID | CVR / skatte-id | V-tal / skrásetingarnr.
+Valid until | Gyldig til | Galdandi til
+Verify | Bekræft | Vátta
+Version {0} | Version {0} | Útgáva {0}
+Version {0} (build {1}) | Version {0} (build {1}) | Útgáva {0} (bygging {1})
+Website | Hjemmeside | Heimasíða
+Week | Uge | Viku
+Welcome | Velkommen | Vælkomin
+Welcome back | Velkommen tilbage | Vælkomin aftur
+What was it for? (optional) | Hvad var det til? (valgfrit) | Hvat var tað til? (valfrítt)
+When overdue, remind me every | Når den er forfalden, mind mig hver | Tá hon er farin um gjalddag, minn meg hvønn
+When you sign in to Ledgerly Cloud — for example on a new phone — you'll also need a 6-digit code from an authenticator app  | Når du logger ind på Ledgerly Cloud — for eksempel på en ny telefon — skal du også bruge en 6-cifret kode fra en godkendelsesapp  | Tá tú ritar inn í Ledgerly Cloud — til dømis á eini nýggjari telefon — fært tú eisini brúk fyri eini 6-tal kotu frá eini váttanar-app 
+Wrong password for this backup. | Forkert adgangskode til denne backup. | Skeivt loyniorð til hetta trygdarritið.
+Wrong password. | Forkert adgangskode. | Skeivt loyniorð.
+Yearly | Årligt | Árliga
+You have the latest version ✓ | Du har den nyeste version ✓ | Tú hevur nýggjastu útgávuna ✓
+You haven't made a backup file yet. Tap to make one. | Du har ikke lavet en backupfil endnu. Tryk for at lave en. | Tú hevur ikki gjørt eina trygdarritsfílu enn. Trýst fyri at gera eina.
+Your answer | Dit svar | Svar títt
+Your answers are never stored or sent; only keys made from them are. For the strongest privacy you can turn recovery off — then a forgotten password can't be reset. | Dine svar gemmes eller sendes aldrig; det gør kun nøgler lavet ud fra dem. For det stærkeste privatliv kan du slå gendannelse fra — så kan en glemt adgangskode ikke nulstilles. | Svar tíni verða ongantíð goymd ella send; bara lyklar gjørdir úr teimum. Fyri sterkasta privatlív kanst tú sløkkja endurstovnan — so kann eitt gloymt loyniorð ikki nullstillast.
+Your data is always encrypted on this phone | Dine data er altid krypteret på denne telefon | Dátur tínar eru altíð bronglaðar á hesi telefonini
+Your data stays safe — updates install over the current version. | Dine data er i sikkerhed — opdateringer installeres oven på den nuværende version. | Dátur tínar eru tryggar — dagføringar verða installeraðar omaná verandi útgávu.
+Your last backup file is {0} days old. Tap to make a new one. | Din seneste backupfil er {0} dage gammel. Tryk for at lave en ny. | Seinasta trygdarritsfíla tín er {0} dagar gomul. Trýst fyri at gera eina nýggja.
+Your name | Dit navn | Navn títt
+Your own question | Dit eget spørgsmål | Tín egni spurningur
+Your password encrypts all your data. It can't be reset by anyone — keep it safe and make backups. | Din adgangskode krypterer alle dine data. Den kan ikke nulstilles af nogen — pas godt på den, og lav backupper. | Loyniorð títt bronglar allar dátur tínar. Eingin kann nullstilla tað — goym tað trygt og ger trygdarrit.
+Your questions | Dine spørgsmål | Tínir spurningar
+each time, excl. {0} | hver gang, ekskl. {0} | hvørja ferð, uttan {0}
+incl. {0} {1} you can usually deduct | inkl. {0} {1}, som du normalt kan trække fra | við {0} {1}, sum tú vanliga kanst draga frá
+received − spent | modtaget − brugt | móttikið − nýtt
+{0} / tax ID | {0} / skatte-id | {0} / skrásetingarnr.
+{0} in total | {0} i alt | {0} íalt
+{0} invoices created so far. | {0} fakturaer oprettet indtil nu. | {0} rokningar stovnaðar higartil.
+{0} of {1} done | {0} af {1} gjort | {0} av {1} liðug
+{0} open quotes | {0} åbne tilbud | {0} opin tilboð
+{0} recurring invoices created | {0} gentagende fakturaer oprettet | {0} endurtakandi rokningar stovnaðar
+{0} reporting period | {0}-indberetningsperiode | {0}-uppgerðartíðarskeið
+{0} return, profit & loss, unpaid invoices | {0}-angivelse, resultatopgørelse, ubetalte fakturaer | {0}-uppgerð, úrslitsroknskapur, ógoldnar rokningar
+{0} return, profit & loss, unpaid invoices — PDF or spreadsheet for your accountant | {0}-angivelse, resultatopgørelse, ubetalte fakturaer — PDF eller regneark til din revisor | {0}-uppgerð, úrslitsroknskapur, ógoldnar rokningar — PDF ella rokniark til grannskoðaran
+{0} saved — add to invoices with one tap | {0} gemt — tilføj til fakturaer med ét tryk | {0} goymd — legg afturat rokningum við einum trýsti
+{0} to get back | {0} til gode | {0} at fáa aftur
+{0} to pay | {0} at betale | {0} at gjalda
+{0} · next {1} | {0} · næste {1} | {0} · næsta {1}
+{0} — report {1} | {0} — rapport {1} | {0} — frágreiðing {1}
+{0} — tap to install | {0} — tryk for at installere | {0} — trýst fyri at installera
+‹ Previous | ‹ Forrige | ‹ Undanfarna
+{0} in {1} | {0} i {1} | {0} í {1}
+{0}% deposit for {1} {2} | {0} % depositum for {1} {2} | {0} % forgjald fyri {1} {2}
+open | åben | opið
+Synced {0} | Synkroniseret {0} | Samstillað {0}
+Syncing… | Synkroniserer… | Samstillar…
+Offline — will sync later | Offline — synkroniserer senere | Ikki á netinum — samstillar seinni
+Cloud sign-in needed (Settings → Account) | Login til skyen kræves (Indstillinger → Konto) | Innritan í skýggið krevst (Stillingar → Konta)
+Cloud off | Sky slået fra | Ský sløkt
+Invoices | Fakturaer | Rokningar
+Quotes | Tilbud | Tilboð
+Proposals | Forslag | Uppskot
+Credit note | Kreditnota | Kreditnota
+Cancelled | Annulleret | Ógildað
+Partly paid | Delvist betalt | Partvíst goldið
+Classic | Klassisk | Klassiskt
+Modern | Moderne | Nútímans
+Minimal | Minimal | Einfalt
+Executive | Executive | Stjórnar
+Timeless layout with clean rules and a boxed total | Tidløst layout med rene linjer og indrammet total | Tíðarleyst snið við reinum linjum og innrammaðum samtali
+Thin accent bar, airy sans-serif, tinted table header | Tynd accentlinje, luftig skrift, tonet tabeloverskrift | Tunn dámlinja, loftigur stavur, litað talvuyvirskrift
+Black and grey only, generous white space | Kun sort og grå, masser af luft | Bara svart og grátt, nógv hvítt rúm
+Serif headings, side rule and a framed amount due | Serif-overskrifter, sidelinje og indrammet beløb at betale | Serif-yvirskriftir, síðulinja og innrammað upphædd at gjalda
+Every week | Hver uge | Hvørja viku
+Every month | Hver måned | Hvønn mánað
+Every 3 months | Hver 3. måned | Triðja hvønn mánað
+Every 6 months | Hver 6. måned | Sætta hvønn mánað
+Every year | Hvert år | Hvørt ár
+Last year | Sidste år | Í fjør
+This quarter | Dette kvartal | Hesin ársfjórðingurin
+Custom | Tilpasset | Sjálvvalt
+MVG period | MVG-periode | MVG-tíðarskeið
+Last MVG period | Sidste MVG-periode | Seinasta MVG-tíðarskeið
+Not due yet | Ikke forfalden endnu | Ikki fallið til gjaldingar enn
+1–30 days | 1–30 dage | 1–30 dagar
+31–60 days | 31–60 dage | 31–60 dagar
+61–90 days | 61–90 dage | 61–90 dagar
+Over 90 days | Over 90 dage | Yvir 90 dagar
+Materials | Materialer | Tilfar
+Equipment | Udstyr | Útgerð
+Software & subscriptions | Software og abonnementer | Ritbúnaður og haldaraskipanir
+Fuel & vehicle | Brændstof og køretøj | Brennievni og akfar
+Meals & entertainment | Mad og repræsentation | Matur og umboðan
+Rent & premises | Husleje og lokaler | Húsaleiga og hølir
+Phone & internet | Telefon og internet | Telefon og internet
+Marketing | Markedsføring | Marknaðarføring
+Insurance | Forsikring | Trygging
+Office supplies | Kontorartikler | Skrivstovutilfar
+Professional services | Rådgivning | Ráðgeving
+Bank fees | Bankgebyrer | Bankagjøld
+Training | Uddannelse | Útbúgving
+What was the name of your first pet? | Hvad hed dit første kæledyr? | Hvat æt fyrsta húsdjórið hjá tær?
+In which town or village did you grow up? | I hvilken by eller landsby voksede du op? | Í hvørjum bý ella bygd vaks tú upp?
+What was the name of your first school? | Hvad hed din første skole? | Hvat æt fyrsti skúlin hjá tær?
+What is your mother's maiden name? | Hvad er din mors pigenavn? | Hvat er gentunavnið hjá mammu tíni?
+What was the make of your first car? | Hvilket mærke var din første bil? | Hvat merki var fyrsti bilurin hjá tær?
+What was your childhood nickname? | Hvad var dit kælenavn som barn? | Hvat var eyknevni títt sum barn?
+What is the name of your favourite teacher? | Hvad hed din yndlingslærer? | Hvat æt yndislærarin hjá tær?
+In which city did your parents meet? | I hvilken by mødte dine forældre hinanden? | Í hvørjum bý hittust foreldur tíni?
+What was the first concert you went to? | Hvad var den første koncert, du var til? | Hvør var fyrsti konsertin, tú fórt til?
+What is your oldest sibling's middle name? | Hvad er dit ældste søskendes mellemnavn? | Hvat er millumnavnið hjá elsta systkinið tínum?
+What was the name of the street you grew up on? | Hvad hed gaden, du voksede op på? | Hvat æt gøtan, tú vaks upp á?
+What was your first job? | Hvad var dit første job? | Hvat var fyrsta starvið hjá tær?
+Wrong e-mail or password. | Forkert e-mail eller adgangskode. | Skeivur teldupostur ella loyniorð.
+Please confirm your e-mail first — tap the link we sent you. | Bekræft venligst din e-mail først — tryk på linket, vi sendte dig. | Vátta vinarliga teldupostin fyrst — trýst á leinkjuna, vit sendu tær.
+There is already an account with this e-mail. Sign in instead. | Der findes allerede en konto med denne e-mail. Log ind i stedet. | Tað finst longu ein konta við hesum teldupósti. Rita inn í staðin.
+Too many attempts. Please wait a minute and try again. | For mange forsøg. Vent et minut, og prøv igen. | Ov nógvar royndir. Bíða ein minutt og royn aftur.
+That code isn't right. Check the time on your phone and try again. | Koden er ikke rigtig. Tjek klokken på din telefon, og prøv igen. | Kotan er ikki røtt. Kanna klokkuna á telefonini og royn aftur.
+That code isn't right. | Koden er ikke rigtig. | Kotan er ikki røtt.
+No connection to Ledgerly Cloud. Check your internet and try again. | Ingen forbindelse til Ledgerly Cloud. Tjek din internetforbindelse, og prøv igen. | Einki samband við Ledgerly Cloud. Kanna internetið og royn aftur.
+Couldn't reach Ledgerly Cloud. Try again when you're online. | Kunne ikke få forbindelse til Ledgerly Cloud. Prøv igen, når du er online. | Fekk ikki samband við Ledgerly Cloud. Royn aftur, tá tú ert á netinum.
+The current password is wrong. | Den nuværende adgangskode er forkert. | Núverandi loyniorðið er skeivt.
+This password can't open the cloud data. | Denne adgangskode kan ikke åbne dataene i skyen. | Hetta loyniorðið kann ikki lata dáturnar í skýnum upp.
+Add an e-mail address to your account first. | Tilføj først en e-mailadresse til din konto. | Legg fyrst ein teldupostadressu afturat kontu tíni.
+Turn on Ledgerly Cloud first. | Slå først Ledgerly Cloud til. | Tendra fyrst Ledgerly Cloud.
+Please start again. | Start venligst forfra. | Byrja vinarliga av nýggjum.
+Cloud error | Skyfejl | Skýfeilur
+Password recovery isn't set up for this e-mail. | Gendannelse af adgangskode er ikke sat op for denne e-mail. | Endurstovnan av loyniorði er ikki sett upp fyri hendan teldupostin.
+Too many wrong answers. Please try again in an hour. | For mange forkerte svar. Prøv igen om en time. | Ov nógv skeiv svar. Royn aftur um ein tíma.
+Payment reminder | Betalingspåmindelse | Gjaldsáminning
+Invoice {0} is due in {1} days | Faktura {0} forfalder om {1} dage | Rokning {0} fellur til gjaldingar um {1} dagar
+Invoice {0} is due today | Faktura {0} forfalder i dag | Rokning {0} fellur til gjaldingar í dag
+Invoice {0} is {1} days overdue — tap to send a reminder | Faktura {0} er {1} dage over forfald — tryk for at sende en påmindelse | Rokning {0} er {1} dagar farin um gjalddag — trýst fyri at senda áminning
+A recurring invoice is due today — open Ledgerly to create it | En gentagende faktura skal laves i dag — åbn Ledgerly for at oprette den | Ein endurtakandi rokning skal gerast í dag — lat Ledgerly upp fyri at stovna hana
+Language | Sprog | Mál
+App language | Appens sprog | Mál í appini
+Automatic (phone language) | Automatisk (telefonens sprog) | Sjálvvirkið (mál telefonarinnar)
+PDF report | PDF-rapport | PDF-frágreiðing
+Placeholders: {type} {number} {customer} {company} {total} {balance} {due} {date} | Pladsholdere: {type} {number} {customer} {company} {total} {balance} {due} {date} | Pláshaldarar: {type} {number} {customer} {company} {total} {balance} {due} {date}

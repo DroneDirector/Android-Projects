@@ -1,5 +1,7 @@
 package com.dronedirector.ledgerly.ui
 
+import com.dronedirector.ledgerly.core.tr
+import com.dronedirector.ledgerly.core.trf
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -130,7 +132,7 @@ fun SalesScreen(ctx: Ctx, initial: DocType) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            HeroHeader("Sales", "${list.size} ${type.plural.lowercase()} · ${if (ctx.prefs.hideAmounts) "•••" else fmtMoney(total, st.company.currency)}${if (type == DocType.INVOICE) " open" else ""}") {
+            HeroHeader(tr("Sales"), "${list.size} ${type.pluralLabel.lowercase()} · ${if (ctx.prefs.hideAmounts) "•••" else fmtMoney(total, st.company.currency)}${if (type == DocType.INVOICE) " " + tr("open") else ""}") {
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DocType.entries.forEach { t ->
@@ -138,30 +140,30 @@ fun SalesScreen(ctx: Ctx, initial: DocType) {
                         Box(
                             Modifier.clip(RoundedCornerShape(50)).background(if (sel) Color.White else Color.White.copy(alpha = 0.14f))
                                 .clickable { type = t; showRecurring = false }.padding(horizontal = 16.dp, vertical = 9.dp)
-                        ) { Text(t.plural, color = if (sel) Navy else Color.White, fontWeight = FontWeight.SemiBold) }
+                        ) { Text(t.pluralLabel, color = if (sel) Navy else Color.White, fontWeight = FontWeight.SemiBold) }
                     }
                     Box(
                         Modifier.clip(RoundedCornerShape(50)).background(if (showRecurring) Color.White else Color.White.copy(alpha = 0.14f))
                             .clickable { showRecurring = true }.padding(horizontal = 16.dp, vertical = 9.dp)
-                    ) { Text("Recurring", color = if (showRecurring) Navy else Color.White, fontWeight = FontWeight.SemiBold) }
+                    ) { Text(tr("Recurring"), color = if (showRecurring) Navy else Color.White, fontWeight = FontWeight.SemiBold) }
                 }
             }
             if (showRecurring) RecurringList(ctx) else {
             OutlinedTextField(
-                query, { query = it }, placeholder = { Text("Search number, customer or item") },
+                query, { query = it }, placeholder = { Text(tr("Search number, customer or item")) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 filters.forEach { f ->
                     FilterChip(
-                        selected = filter == f, onClick = { filter = f }, label = { Text(f) },
+                        selected = filter == f, onClick = { filter = f }, label = { Text(tr(f)) },
                         colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Teal.copy(alpha = 0.18f)),
                     )
                 }
             }
             if (list.isEmpty()) {
-                EmptyState(Icons.AutoMirrored.Filled.Send, "No ${type.plural.lowercase()} yet", "Tap “New ${type.title.lowercase()}” to make your first one.")
+                EmptyState(Icons.AutoMirrored.Filled.Send, trf("No {0} yet", type.pluralLabel.lowercase()), trf("Tap “New {0}” to make your first one.", type.label.lowercase()))
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp)) {
                     items(list, key = { it.id }) { d ->
@@ -173,7 +175,7 @@ fun SalesScreen(ctx: Ctx, initial: DocType) {
         }
         ExtendedFloatingActionButton(
             onClick = { if (showRecurring) ctx.nav.go(Route.RecurringEdit(null)) else ctx.nav.go(Route.DocEdit(null, type)) },
-            icon = { Icon(Icons.Filled.Add, null) }, text = { Text(if (showRecurring) "New recurring invoice" else "New ${type.title.lowercase()}") },
+            icon = { Icon(Icons.Filled.Add, null) }, text = { Text(if (showRecurring) tr("New recurring invoice") else trf("New {0}", type.label.lowercase())) },
             containerColor = Navy, contentColor = Color.White,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
         )
@@ -200,7 +202,7 @@ fun DocRow(ctx: Ctx, d: Doc, clickable: Boolean = true) {
         Avatar(c?.name ?: "?")
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(c?.name ?: "No customer", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(c?.name ?: tr("No customer"), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${d.number} · ${fmtDate(d.issueDate)}${if (d.isDeposit) " · Deposit" else ""}${if (d.recurringId.isNotBlank()) " · Recurring" else ""}",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -254,34 +256,34 @@ fun DocViewScreen(ctx: Ctx, id: String) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader(
-            "${d.type.title} ${d.number}", customer?.name ?: "No customer", onBack = { ctx.nav.back() },
+            "${d.type.label} ${d.number}", customer?.name ?: tr("No customer"), onBack = { ctx.nav.back() },
             actions = {
-                IconButton(onClick = { ctx.nav.go(Route.DocEdit(d.id, d.type)) }) { Icon(Icons.Filled.Edit, "Edit", tint = Color.White) }
+                IconButton(onClick = { ctx.nav.go(Route.DocEdit(d.id, d.type)) }) { Icon(Icons.Filled.Edit, tr("Edit"), tint = Color.White) }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More", tint = Color.White) }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, tr("More"), tint = Color.White) }
                     val actions = mutableListOf<Pair<String, () -> Unit>>()
                     fun item(t: String, a: () -> Unit) { actions += t to a }
                     run {
-                        if (d.status == DocStatus.DRAFT) item("Mark as sent") { st.saveDoc(d.copy(status = DocStatus.SENT)) }
+                        if (d.status == DocStatus.DRAFT) item(tr("Mark as sent")) { st.saveDoc(d.copy(status = DocStatus.SENT)) }
                         if (d.type == DocType.QUOTE || d.type == DocType.PROPOSAL) {
-                            item("Convert to invoice") { val inv = st.convertToInvoice(d); ctx.nav.replace(Route.DocView(inv.id)) }
-                            item("Request deposit…") { depositDialog = true }
-                            item("Mark as accepted") { st.saveDoc(d.copy(status = DocStatus.ACCEPTED)) }
-                            item("Mark as declined") { st.saveDoc(d.copy(status = DocStatus.DECLINED)) }
+                            item(tr("Convert to invoice")) { val inv = st.convertToInvoice(d); ctx.nav.replace(Route.DocView(inv.id)) }
+                            item(tr("Request deposit…")) { depositDialog = true }
+                            item(tr("Mark as accepted")) { st.saveDoc(d.copy(status = DocStatus.ACCEPTED)) }
+                            item(tr("Mark as declined")) { st.saveDoc(d.copy(status = DocStatus.DECLINED)) }
                         }
                         if (d.type == DocType.INVOICE) {
-                            item("Create credit note") {
+                            item(tr("Create credit note")) {
                                 val cn = st.newDoc(DocType.CREDIT_NOTE, d.customerId).copy(
                                     items = d.items.map { it.copy(id = newId()) }, reference = d.number, sourceId = d.id, template = d.template,
                                 )
                                 st.saveDoc(cn); ctx.nav.replace(Route.DocEdit(cn.id, DocType.CREDIT_NOTE))
                             }
-                            if (!d.isDeposit) item("Make recurring…") { val r = st.recurringFrom(d); st.saveRecurring(r); ctx.nav.go(Route.RecurringEdit(r.id)) }
-                            if (d.status != DocStatus.CANCELLED) item("Cancel invoice") { st.saveDoc(d.copy(status = DocStatus.CANCELLED)) }
-                            if (d.status == DocStatus.PAID) item("Mark as unpaid") { st.saveDoc(d.copy(status = DocStatus.SENT)) }
+                            if (!d.isDeposit) item(tr("Make recurring…")) { val r = st.recurringFrom(d); st.saveRecurring(r); ctx.nav.go(Route.RecurringEdit(r.id)) }
+                            if (d.status != DocStatus.CANCELLED) item(tr("Cancel invoice")) { st.saveDoc(d.copy(status = DocStatus.CANCELLED)) }
+                            if (d.status == DocStatus.PAID) item(tr("Mark as unpaid")) { st.saveDoc(d.copy(status = DocStatus.SENT)) }
                         }
-                        item("Duplicate") { val c = st.duplicate(d); ctx.nav.replace(Route.DocEdit(c.id, c.type)) }
-                        item("Delete") { confirmDelete = true }
+                        item(tr("Duplicate")) { val c = st.duplicate(d); ctx.nav.replace(Route.DocEdit(c.id, c.type)) }
+                        item(tr("Delete")) { confirmDelete = true }
                     }
                     DropdownMenu(menu, { menu = false }) {
                         actions.forEach { (t, a) -> DropdownMenuItem(text = { Text(t) }, onClick = { menu = false; a() }) }
@@ -302,19 +304,19 @@ fun DocViewScreen(ctx: Ctx, id: String) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { send() }, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Navy)) {
-                    Icon(Icons.AutoMirrored.Filled.Send, null); Spacer(Modifier.width(8.dp)); Text("Send")
+                    Icon(Icons.AutoMirrored.Filled.Send, null); Spacer(Modifier.width(8.dp)); Text(tr("Send"))
                 }
                 if (d.type == DocType.INVOICE && d.status != DocStatus.CANCELLED && d.balance > 0.005) {
                     Button(onClick = { payDialog = true }, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Teal)) {
-                        Icon(Icons.Filled.Check, null); Spacer(Modifier.width(8.dp)); Text("Payment")
+                        Icon(Icons.Filled.Check, null); Spacer(Modifier.width(8.dp)); Text(tr("Payment"))
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { pdf?.let { Platform.print(context, it, "${d.type.title} ${d.number}") } }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("Print") }
-                OutlinedButton(onClick = { pdf?.let { Platform.share(context, it, "application/pdf", subject = "${d.type.title} ${d.number}") } }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
-                    Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("PDF")
+                OutlinedButton(onClick = { pdf?.let { Platform.print(context, it, "${d.type.label} ${d.number}") } }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("Print")) }
+                OutlinedButton(onClick = { pdf?.let { Platform.share(context, it, "application/pdf", subject = "${d.type.label} ${d.number}") } }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                    Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("PDF"))
                 }
             }
 
@@ -324,22 +326,22 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                     .clip(RoundedCornerShape(8.dp)).background(Color.White),
                 contentAlignment = Alignment.Center,
             ) {
-                bmp?.let { Image(it.asImageBitmap(), "Preview", Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+                bmp?.let { Image(it.asImageBitmap(), tr("Preview"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                     ?: androidx.compose.material3.CircularProgressIndicator(color = Teal)
             }
             if (pages > 1) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { if (page > 0) page-- }, enabled = page > 0) { Text("‹ Previous") }
-                    Text("Page ${page + 1} of $pages")
-                    TextButton(onClick = { if (page < pages - 1) page++ }, enabled = page < pages - 1) { Text("Next ›") }
+                    TextButton(onClick = { if (page > 0) page-- }, enabled = page > 0) { Text(tr("‹ Previous")) }
+                    Text(trf("Page {0} of {1}", page + 1, pages))
+                    TextButton(onClick = { if (page < pages - 1) page++ }, enabled = page < pages - 1) { Text(tr("Next ›")) }
                 }
             }
 
             if (d.type == DocType.INVOICE) {
-                SectionCard("Payments") {
-                    Row { Text("Total", Modifier.weight(1f)); Text(fmtMoney(d.total, d.currency)) }
-                    Row { Text("Paid", Modifier.weight(1f)); Text(fmtMoney(d.paid, d.currency), color = Green) }
-                    Row { Text("Balance", Modifier.weight(1f), fontWeight = FontWeight.Bold); Text(fmtMoney(d.balance, d.currency), fontWeight = FontWeight.Bold) }
+                SectionCard(tr("Payments")) {
+                    Row { Text(tr("Total"), Modifier.weight(1f)); Text(fmtMoney(d.total, d.currency)) }
+                    Row { Text(tr("Paid"), Modifier.weight(1f)); Text(fmtMoney(d.paid, d.currency), color = Green) }
+                    Row { Text(tr("Balance"), Modifier.weight(1f), fontWeight = FontWeight.Bold); Text(fmtMoney(d.balance, d.currency), fontWeight = FontWeight.Bold) }
                     if (d.payments.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     d.payments.sortedBy { it.date }.forEach { p ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -351,29 +353,29 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                             IconButton(onClick = {
                                 val left = d.payments.filterNot { it.id == p.id }
                                 st.saveDoc(d.copy(payments = left, status = if (d.status == DocStatus.PAID) DocStatus.SENT else d.status))
-                            }) { Icon(Icons.Filled.Delete, "Remove payment") }
+                            }) { Icon(Icons.Filled.Delete, tr("Remove payment")) }
                         }
                     }
                 }
             }
             if (d.type == DocType.QUOTE || d.type == DocType.PROPOSAL) {
                 val deps = st.depositsFor(d)
-                if (deps.isNotEmpty()) SectionCard("Deposits") {
+                if (deps.isNotEmpty()) SectionCard(tr("Deposits")) {
                     deps.forEach { DocRow(ctx, it) }
-                    Text("These are subtracted automatically when you convert this ${d.type.title.lowercase()} to an invoice.",
+                    Text(trf("These are subtracted automatically when you convert this {0} to an invoice.", d.type.label.lowercase()),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (d.isDeposit) st.doc(d.depositOf)?.let { src ->
-                SectionCard("Deposit") {
-                    Text("${fmtQty(d.depositPct)}% deposit for ${src.type.title.lowercase()} ${src.number}")
-                    TextButton(onClick = { ctx.nav.go(Route.DocView(src.id)) }) { Text("Open ${src.number}") }
+                SectionCard(tr("Deposit")) {
+                    Text(trf("{0}% deposit for {1} {2}", fmtQty(d.depositPct), src.type.label.lowercase(), src.number))
+                    TextButton(onClick = { ctx.nav.go(Route.DocView(src.id)) }) { Text(trf("Open {0}", src.number)) }
                 }
             }
             if (d.recurringId.isNotBlank()) st.recurring.firstOrNull { it.id == d.recurringId }?.let { r ->
-                SectionCard("Recurring") {
-                    Text("Made automatically — ${r.frequency.label.lowercase()}.")
-                    TextButton(onClick = { ctx.nav.go(Route.RecurringEdit(r.id)) }) { Text("Edit schedule") }
+                SectionCard(tr("Recurring")) {
+                    Text(trf("Made automatically — {0}.", r.frequency.label.lowercase()))
+                    TextButton(onClick = { ctx.nav.go(Route.RecurringEdit(r.id)) }) { Text(tr("Edit schedule")) }
                 }
             }
             if (d.type == DocType.INVOICE && d.status == DocStatus.SENT && d.balance > 0.005) {
@@ -386,10 +388,10 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                             email = customer?.email ?: "")
                     }
                 }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                    Text(if (d.isOverdue()) "Send payment reminder (overdue)" else "Send payment reminder")
+                    Text(if (d.isOverdue()) tr("Send payment reminder (overdue)") else tr("Send payment reminder"))
                 }
             }
-            if (d.reference.isNotBlank()) Text("Reference: ${d.reference}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (d.reference.isNotBlank()) Text(trf("Reference: {0}", d.reference), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -403,35 +405,35 @@ fun DocViewScreen(ctx: Ctx, id: String) {
         var pct by remember { mutableStateOf(30.0) }
         AlertDialog(
             onDismissRequest = { depositDialog = false },
-            title = { Text("Request a deposit") },
+            title = { Text(tr("Request a deposit")) },
             text = {
                 Column {
-                    Text("Creates a deposit invoice. It's subtracted automatically when you later convert this ${d.type.title.lowercase()} to the final invoice.")
+                    Text(trf("Creates a deposit invoice. It's subtracted automatically when you later convert this {0} to the final invoice.", d.type.label.lowercase()))
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(10.0, 20.0, 25.0, 30.0, 40.0, 50.0).forEach { v ->
                             FilterChip(selected = pct == v, onClick = { pct = v }, label = { Text("${fmtQty(v)}%") })
                         }
                     }
                     androidx.compose.runtime.key(pct) {
-                        NumField("Deposit", pct, { pct = it.coerceIn(0.0, 100.0) }, Modifier.fillMaxWidth(), suffix = "%")
+                        NumField(tr("Deposit"), pct, { pct = it.coerceIn(0.0, 100.0) }, Modifier.fillMaxWidth(), suffix = "%")
                     }
-                    Text("Deposit: ${fmtMoney(d.total * pct / 100.0, d.currency)} incl. tax", fontWeight = FontWeight.Bold)
+                    Text(trf("Deposit: {0} incl. tax", fmtMoney(d.total * pct / 100.0, d.currency)), fontWeight = FontWeight.Bold)
                 }
             },
             confirmButton = {
                 Button(onClick = {
                     if (pct > 0) { depositDialog = false; val inv = st.createDeposit(d, pct); ctx.nav.go(Route.DocView(inv.id)) }
-                }) { Text("Create deposit invoice") }
+                }) { Text(tr("Create deposit invoice")) }
             },
-            dismissButton = { TextButton(onClick = { depositDialog = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { depositDialog = false }) { Text(tr("Cancel")) } },
         )
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("Delete ${d.type.title.lowercase()} ${d.number}?") },
-        text = { Text("This can't be undone. For invoices that were already sent, it's usually better to cancel them or issue a credit note, so your bookkeeping stays complete.") },
-        confirmButton = { TextButton(onClick = { confirmDelete = false; st.deleteDoc(d.id); ctx.nav.back() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        title = { Text(trf("Delete {0} {1}?", d.type.label.lowercase(), d.number)) },
+        text = { Text(tr("This can't be undone. For invoices that were already sent, it's usually better to cancel them or issue a credit note, so your bookkeeping stays complete.")) },
+        confirmButton = { TextButton(onClick = { confirmDelete = false; st.deleteDoc(d.id); ctx.nav.back() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Cancel")) } },
     )
 }
 
@@ -439,25 +441,25 @@ fun DocViewScreen(ctx: Ctx, id: String) {
 private fun PaymentDialog(balance: Double, currency: String, dismiss: () -> Unit, save: (Payment) -> Unit) {
     var amount by remember { mutableStateOf(balance) }
     var date by remember { mutableStateOf(today()) }
-    var method by remember { mutableStateOf("Bank transfer") }
+    var method by remember { mutableStateOf(tr("Bank transfer")) }
     var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text("Record payment") },
+        title = { Text(tr("Record payment")) },
         text = {
             Column {
-                NumField("Amount", amount, { amount = it }, Modifier.fillMaxWidth(), suffix = currency)
-                DateField("Date received", date, { date = it ?: today() })
+                NumField(tr("Amount"), amount, { amount = it }, Modifier.fillMaxWidth(), suffix = currency)
+                DateField(tr("Date received"), date, { date = it ?: today() })
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Bank transfer", "Card", "Cash", "MobilePay", "PayPal", "Other").forEach { m ->
+                    listOf(tr("Bank transfer"), tr("Card"), tr("Cash"), "MobilePay", "PayPal", tr("Other")).forEach { m ->
                         FilterChip(selected = method == m, onClick = { method = m }, label = { Text(m) })
                     }
                 }
-                Field("Note (optional)", note, { note = it })
+                Field(tr("Note (optional)"), note, { note = it })
             }
         },
-        confirmButton = { Button(onClick = { if (amount > 0) save(Payment(date = date, amount = amount, method = method, note = note)) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
+        confirmButton = { Button(onClick = { if (amount > 0) save(Payment(date = date, amount = amount, method = method, note = note)) }) { Text(tr("Save")) } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -478,8 +480,8 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
     val isNew = existing == null
 
     fun save(view: Boolean) {
-        if (d.customerId.isBlank()) { err = "Choose a customer first."; return }
-        if (d.items.isEmpty()) { err = "Add at least one line item."; return }
+        if (d.customerId.isBlank()) { err = tr("Choose a customer first."); return }
+        if (d.items.isEmpty()) { err = tr("Add at least one line item."); return }
         st.saveDoc(d)
         if (view) ctx.nav.replace(Route.DocView(d.id)) else ctx.nav.back()
     }
@@ -487,16 +489,16 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             HeroHeader(
-                if (isNew) "New ${d.type.title.lowercase()}" else "Edit ${d.number}",
+                if (isNew) trf("New {0}", d.type.label.lowercase()) else trf("Edit {0}", d.number),
                 d.number, onBack = { ctx.nav.back() },
-                actions = { IconButton(onClick = { save(false) }) { Icon(Icons.Filled.Check, "Save", tint = Color.White) } },
+                actions = { IconButton(onClick = { save(false) }) { Icon(Icons.Filled.Check, tr("Save"), tint = Color.White) } },
             ) {
                 Spacer(Modifier.height(8.dp))
                 AnimatedMoney(d.total, d.currency, MaterialTheme.typography.headlineMedium, Color.White)
             }
             Column(Modifier.padding(16.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 // Customer
-                SectionCard(if (d.type == DocType.INVOICE || d.type == DocType.CREDIT_NOTE) "Bill to" else "Prepared for") {
+                SectionCard(if (d.type == DocType.INVOICE || d.type == DocType.CREDIT_NOTE) tr("Bill to") else tr("Prepared for")) {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { pickCustomer = true }
                             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)).padding(12.dp),
@@ -510,21 +512,21 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
                                 Text(listOf(customer.email, customer.address.replace("\n", ", ")).filter { it.isNotBlank() }.joinToString(" · "),
                                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                             }
-                            Text("Change", color = Teal)
+                            Text(tr("Change"), color = Teal)
                         } else {
                             Icon(Icons.Filled.Person, null, tint = Teal)
                             Spacer(Modifier.width(12.dp))
-                            Text("Choose customer", color = Teal, fontWeight = FontWeight.SemiBold)
+                            Text(tr("Choose customer"), color = Teal, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
 
-                SectionCard("Details") {
-                    Field("Number", d.number, { d = d.copy(number = it) })
+                SectionCard(tr("Details")) {
+                    Field(tr("Number"), d.number, { d = d.copy(number = it) })
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DateField("Date", d.issueDate, { v -> v?.let { d = d.copy(issueDate = it) } }, Modifier.weight(1f))
+                        DateField(tr("Date"), d.issueDate, { v -> v?.let { d = d.copy(issueDate = it) } }, Modifier.weight(1f))
                         if (d.type != DocType.CREDIT_NOTE) DateField(
-                            if (d.type == DocType.INVOICE) "Due date" else "Valid until", d.dueDate,
+                            if (d.type == DocType.INVOICE) tr("Due date") else tr("Valid until"), d.dueDate,
                             { v -> v?.let { d = d.copy(dueDate = it) } }, Modifier.weight(1f),
                         )
                     }
@@ -532,22 +534,22 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(0, 7, 14, 30, 60).forEach { n ->
                                 FilterChip(selected = d.dueDate - d.issueDate == n.toLong(), onClick = { d = d.copy(dueDate = d.issueDate + n) },
-                                    label = { Text(if (n == 0) "On receipt" else "$n days") })
+                                    label = { Text(if (n == 0) tr("On receipt") else "$n days") })
                             }
                         }
                     }
                     if (co.showDeliveryDate || d.deliveryDate != null || d.type == DocType.INVOICE)
-                        DateField("Delivery date (optional)", d.deliveryDate, { d = d.copy(deliveryDate = it) }, clearable = true)
-                    Field("Reference / PO number (optional)", d.reference, { d = d.copy(reference = it) })
+                        DateField(tr("Delivery date (optional)"), d.deliveryDate, { d = d.copy(deliveryDate = it) }, clearable = true)
+                    Field(tr("Reference / PO number (optional)"), d.reference, { d = d.copy(reference = it) })
                 }
 
                 if (d.type == DocType.PROPOSAL || d.type == DocType.QUOTE) {
-                    SectionCard(if (d.type == DocType.PROPOSAL) "Proposal introduction" else "Introduction (optional)") {
-                        Field("Text shown above the items", d.intro, { d = d.copy(intro = it) }, singleLine = false, minLines = 3)
+                    SectionCard(if (d.type == DocType.PROPOSAL) tr("Proposal introduction") else tr("Introduction (optional)")) {
+                        Field(tr("Text shown above the items"), d.intro, { d = d.copy(intro = it) }, singleLine = false, minLines = 3)
                     }
                 }
 
-                SectionCard("Items", trailing = { Text("${d.items.size}", color = MaterialTheme.colorScheme.onSurfaceVariant) }) {
+                SectionCard(tr("Items"), trailing = { Text("${d.items.size}", color = MaterialTheme.colorScheme.onSurfaceVariant) }) {
                     d.items.forEachIndexed { i, it ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { editItem = it }.padding(vertical = 10.dp),
@@ -558,7 +560,7 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(it.description.ifBlank { "Untitled item" }, fontWeight = FontWeight.SemiBold)
+                                Text(it.description.ifBlank { tr("Untitled item") }, fontWeight = FontWeight.SemiBold)
                                 Text("${fmtQty(it.qty)}${if (it.unit.isNotBlank()) " ${it.unit}" else ""} × ${fmtNum(it.unitPrice)} · ${co.taxName} ${fmtQty(it.taxRate)}%",
                                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -568,39 +570,39 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
                     OutlinedButton(
                         onClick = { editItem = LineItem(taxRate = co.defaultTaxRate) },
                         Modifier.fillMaxWidth().padding(top = 6.dp), shape = RoundedCornerShape(14.dp),
-                    ) { Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); Text("Add item") }
+                    ) { Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); Text(tr("Add item")) }
                 }
 
-                SectionCard("Totals") {
-                    NumField("Discount on everything", d.discountPct, { d = d.copy(discountPct = it.coerceIn(0.0, 100.0)) }, Modifier.fillMaxWidth(), suffix = "%")
-                    TotalLine("Subtotal", fmtMoney(d.subtotal, d.currency))
-                    if (d.discountPct > 0) TotalLine("Discount", "−" + fmtMoney(d.discountAmount, d.currency))
+                SectionCard(tr("Totals")) {
+                    NumField(tr("Discount on everything"), d.discountPct, { d = d.copy(discountPct = it.coerceIn(0.0, 100.0)) }, Modifier.fillMaxWidth(), suffix = "%")
+                    TotalLine(tr("Subtotal"), fmtMoney(d.subtotal, d.currency))
+                    if (d.discountPct > 0) TotalLine(tr("Discount"), "−" + fmtMoney(d.discountAmount, d.currency))
                     d.taxByRate.forEach { (rate, amt) -> TotalLine("${co.taxName} ${fmtQty(rate)}%", fmtMoney(amt, d.currency)) }
                     HorizontalDivider(Modifier.padding(vertical = 6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Total", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Total"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         AnimatedMoney(d.total, d.currency, MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), Teal)
                     }
                 }
 
-                SectionCard("Notes & terms") {
-                    Field("Notes (shown on the document)", d.notes, { d = d.copy(notes = it) }, singleLine = false, minLines = 2)
-                    Field("Terms & conditions", d.terms, { d = d.copy(terms = it) }, singleLine = false, minLines = 2)
+                SectionCard(tr("Notes & terms")) {
+                    Field(tr("Notes (shown on the document)"), d.notes, { d = d.copy(notes = it) }, singleLine = false, minLines = 2)
+                    Field(tr("Terms & conditions"), d.terms, { d = d.copy(terms = it) }, singleLine = false, minLines = 2)
                 }
 
-                SectionCard("Template") {
+                SectionCard(tr("Template")) {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TemplateId.entries.forEach { t ->
-                            FilterChip(selected = (d.template.ifBlank { co.template }) == t.name, onClick = { d = d.copy(template = t.name) }, label = { Text(t.label) })
+                            FilterChip(selected = (d.template.ifBlank { co.template }) == t.name, onClick = { d = d.copy(template = t.name) }, label = { Text(tr(t.label)) })
                         }
                     }
                 }
 
-                AnimatedVisibility(err.isNotBlank()) { Text(err, color = MaterialTheme.colorScheme.error) }
+                AnimatedVisibility(err.isNotBlank()) { Text(tr(err), color = MaterialTheme.colorScheme.error) }
                 Row(Modifier.fillMaxWidth().navigationBarsPadding(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { save(false) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(16.dp)) { Text("Save") }
+                    OutlinedButton(onClick = { save(false) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(tr("Save")) }
                     Button(onClick = { save(true) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Save & preview") }
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save & preview")) }
                 }
                 Spacer(Modifier.height(20.dp))
             }
@@ -640,33 +642,33 @@ fun ItemDialog(
     val isNew = item.description.isBlank()
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(if (isNew) "Add item" else "Edit item") },
+        title = { Text(if (isNew) tr("Add item") else tr("Edit item")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (products.isNotEmpty()) OutlinedButton(onClick = { picking = true }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                    Icon(Icons.Filled.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Choose from products & services")
+                    Icon(Icons.Filled.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Choose from products & services"))
                 }
                 androidx.compose.runtime.key(version) {
-                    Field("Description", li.description, { v -> li = li.copy(description = v) })
-                    Field("Details (optional)", li.details, { v -> li = li.copy(details = v) }, singleLine = false)
+                    Field(tr("Description"), li.description, { v -> li = li.copy(description = v) })
+                    Field(tr("Details (optional)"), li.details, { v -> li = li.copy(details = v) }, singleLine = false)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NumField("Quantity", li.qty, { v -> li = li.copy(qty = v) }, Modifier.weight(1f))
-                        Field("Unit", li.unit, { v -> li = li.copy(unit = v) }, Modifier.weight(1f))
+                        NumField(tr("Quantity"), li.qty, { v -> li = li.copy(qty = v) }, Modifier.weight(1f))
+                        Field(tr("Unit"), li.unit, { v -> li = li.copy(unit = v) }, Modifier.weight(1f))
                     }
-                    NumField("Unit price (excl. $taxName)", li.unitPrice, { v -> li = li.copy(unitPrice = v) }, Modifier.fillMaxWidth())
+                    NumField(trf("Unit price (excl. {0})", taxName), li.unitPrice, { v -> li = li.copy(unitPrice = v) }, Modifier.fillMaxWidth())
                     Text("$taxName rate", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(0.0, 12.5, 25.0).forEach { r ->
                             FilterChip(selected = li.taxRate == r, onClick = { li = li.copy(taxRate = r); version++ }, label = { Text("${fmtQty(r)}%") })
                         }
                     }
-                    NumField("Custom rate", li.taxRate, { v -> li = li.copy(taxRate = v) }, Modifier.fillMaxWidth(), suffix = "%")
-                    NumField("Line discount", li.discountPct, { v -> li = li.copy(discountPct = v.coerceIn(0.0, 100.0)) }, Modifier.fillMaxWidth(), suffix = "%")
+                    NumField(tr("Custom rate"), li.taxRate, { v -> li = li.copy(taxRate = v) }, Modifier.fillMaxWidth(), suffix = "%")
+                    NumField(tr("Line discount"), li.discountPct, { v -> li = li.copy(discountPct = v.coerceIn(0.0, 100.0)) }, Modifier.fillMaxWidth(), suffix = "%")
                 }
-                Text("Line total: ${fmtNum(li.net)}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                Text(trf("Line total: {0}", fmtNum(li.net)), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                 if (onSaveProduct != null && isNew) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                     androidx.compose.material3.Checkbox(asProduct, { asProduct = it })
-                    Text("Also save to products & services")
+                    Text(tr("Also save to products & services"))
                 }
             }
         },
@@ -677,12 +679,12 @@ fun ItemDialog(
                         name = li.description, details = li.details, unit = li.unit, price = li.unitPrice, taxRate = li.taxRate))
                     save(li)
                 }
-            }) { Text("Save") }
+            }) { Text(tr("Save")) }
         },
         dismissButton = {
             Row {
-                if (!isNew) TextButton(onClick = onDelete) { Text("Remove", color = MaterialTheme.colorScheme.error) }
-                TextButton(onClick = dismiss) { Text("Cancel") }
+                if (!isNew) TextButton(onClick = onDelete) { Text(tr("Remove"), color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = dismiss) { Text(tr("Cancel")) }
             }
         },
     )
@@ -697,10 +699,10 @@ fun ProductPicker(products: List<com.dronedirector.ledgerly.core.Product>, dismi
     val list = products.filter { q.isBlank() || it.name.contains(q, true) || it.sku.contains(q, true) }.sortedBy { it.name.lowercase() }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text("Products & services") },
+        title = { Text(tr("Products & services")) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
-                OutlinedTextField(q, { q = it }, placeholder = { Text("Search") }, leadingIcon = { Icon(Icons.Filled.Search, null) },
+                OutlinedTextField(q, { q = it }, placeholder = { Text(tr("Search")) }, leadingIcon = { Icon(Icons.Filled.Search, null) },
                     singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
                 list.forEach { p ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { pick(p) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -713,7 +715,7 @@ fun ProductPicker(products: List<com.dronedirector.ledgerly.core.Product>, dismi
                 }
             }
         },
-        confirmButton = { TextButton(onClick = dismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = dismiss) { Text(tr("Close")) } },
     )
 }
 
@@ -725,17 +727,17 @@ fun CustomerPicker(ctx: Ctx, dismiss: () -> Unit, pick: (Customer) -> Unit) {
     val list = ctx.store.customers.filter { q.isBlank() || it.name.contains(q, true) || it.email.contains(q, true) }.sortedBy { it.name.lowercase() }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(if (adding) "New customer" else "Choose customer") },
+        title = { Text(if (adding) tr("New customer") else tr("Choose customer")) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 if (adding) {
-                    Field("Company or name", nc.name, { nc = nc.copy(name = it) })
-                    Field("Contact person", nc.contact, { nc = nc.copy(contact = it) })
+                    Field(tr("Company or name"), nc.name, { nc = nc.copy(name = it) })
+                    Field(tr("Contact person"), nc.contact, { nc = nc.copy(contact = it) })
                     Field("E-mail", nc.email, { nc = nc.copy(email = it.trim()) })
-                    Field("Address", nc.address, { nc = nc.copy(address = it) }, singleLine = false, minLines = 2)
-                    Field("V-tal / tax ID", nc.taxId, { nc = nc.copy(taxId = it) })
+                    Field(tr("Address"), nc.address, { nc = nc.copy(address = it) }, singleLine = false, minLines = 2)
+                    Field(tr("V-tal / tax ID"), nc.taxId, { nc = nc.copy(taxId = it) })
                 } else {
-                    OutlinedTextField(q, { q = it }, placeholder = { Text("Search") }, leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    OutlinedTextField(q, { q = it }, placeholder = { Text(tr("Search")) }, leadingIcon = { Icon(Icons.Filled.Search, null) },
                         singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
                     list.forEach { c ->
@@ -744,14 +746,14 @@ fun CustomerPicker(ctx: Ctx, dismiss: () -> Unit, pick: (Customer) -> Unit) {
                             Column { Text(c.name, fontWeight = FontWeight.SemiBold); if (c.email.isNotBlank()) Text(c.email, style = MaterialTheme.typography.bodyMedium) }
                         }
                     }
-                    if (list.isEmpty()) Text("No customers yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (list.isEmpty()) Text(tr("No customers yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },
         confirmButton = {
-            if (adding) Button(onClick = { if (nc.name.isNotBlank()) { ctx.store.saveCustomer(nc); pick(nc) } }) { Text("Add") }
-            else Button(onClick = { adding = true }) { Icon(Icons.Filled.Add, null); Text("New customer") }
+            if (adding) Button(onClick = { if (nc.name.isNotBlank()) { ctx.store.saveCustomer(nc); pick(nc) } }) { Text(tr("Add")) }
+            else Button(onClick = { adding = true }) { Icon(Icons.Filled.Add, null); Text(tr("New customer")) }
         },
-        dismissButton = { TextButton(onClick = { if (adding) adding = false else dismiss() }) { Text(if (adding) "Back" else "Close") } },
+        dismissButton = { TextButton(onClick = { if (adding) adding = false else dismiss() }) { Text(if (adding) tr("Back") else tr("Close")) } },
     )
 }

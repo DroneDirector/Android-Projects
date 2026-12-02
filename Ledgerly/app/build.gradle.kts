@@ -60,8 +60,9 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.fragment:fragment-ktx:1.8.8")
     implementation("androidx.biometric:biometric:1.1.0")
-    // On-device text recognition for receipts (Google ML Kit, bundled Latin model — works offline).
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+    // On-device text recognition for receipts (Google ML Kit via Google Play services: the reading
+    // model is downloaded once by the phone, which keeps the app small; it then works offline).
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     // Daily payment-reminder check in the background.
     implementation("androidx.work:work-runtime-ktx:2.10.1")
 }

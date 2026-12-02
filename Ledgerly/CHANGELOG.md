@@ -1,6 +1,12 @@
 # Ledgerly changelog
 
 ## Unreleased
+- Reports: MVG return (output and input MVG, amount to pay or get back), profit & loss by category with month-by-month chart, cash in/out, unpaid invoices by age and customer, sales by customer
+- Periods: this/last month, this/last MVG period (2 months by default, adjustable), quarter, this/last year or any dates
+- Send reports to your accountant as a PDF or spreadsheet (CSV)
+- The app in Danish and Faroese (Settings → App language; follows the phone by default)
+- Invoices, quotes, proposals and credit notes in English, Danish or Faroese — set a default and choose per customer
+- Much smaller app: the receipt-reading model is now downloaded once by Google Play services instead of being packed into the app
 - New Expenses tab: log every expense with supplier, date, amount, MVG, payment method and category; filter by month or year and category
 - Receipt photos: take a photo or pick from the gallery, several per expense, encrypted and synced
 - Receipt scanning: the app reads the supplier, date, total and MVG from the photo, right on the phone

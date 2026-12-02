@@ -1,5 +1,7 @@
 package com.dronedirector.ledgerly.ui
 
+import com.dronedirector.ledgerly.core.trf
+import com.dronedirector.ledgerly.core.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -86,7 +88,7 @@ fun HeroHeader(
         Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White) }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Back"), tint = Color.White) }
                 }
                 Column(Modifier.weight(1f).padding(top = 8.dp)) {
                     Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -169,7 +171,7 @@ fun Reveal(index: Int = 0, content: @Composable () -> Unit) {
 fun StatusPill(text: String) {
     val (bg, fg) = statusColors(text)
     Surface(color = bg, shape = RoundedCornerShape(50)) {
-        Text(text, color = fg, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+        Text(tr(text), color = fg, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
     }
 }
 
@@ -238,11 +240,11 @@ fun DateField(label: String, epochDay: Long?, onChange: (Long?) -> Unit, modifie
         val st = rememberDatePickerState(initialSelectedDateMillis = (epochDay ?: com.dronedirector.ledgerly.core.today()) * 86_400_000L)
         DatePickerDialog(
             onDismissRequest = { open = false },
-            confirmButton = { TextButton(onClick = { onChange(st.selectedDateMillis?.div(86_400_000L)); open = false }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { onChange(st.selectedDateMillis?.div(86_400_000L)); open = false }) { Text(tr("OK")) } },
             dismissButton = {
                 Row {
-                    if (clearable) TextButton(onClick = { onChange(null); open = false }) { Text("Clear") }
-                    TextButton(onClick = { open = false }) { Text("Cancel") }
+                    if (clearable) TextButton(onClick = { onChange(null); open = false }) { Text(tr("Clear")) }
+                    TextButton(onClick = { open = false }) { Text(tr("Cancel")) }
                 }
             },
         ) { DatePicker(state = st) }
@@ -299,3 +301,6 @@ fun EmptyState(icon: ImageVector, title: String, text: String, action: @Composab
         action()
     }
 }
+
+/** The sync status line in the app's language. */
+fun trSync(s: String): String = if (s.startsWith("Synced ")) trf("Synced {0}", s.removePrefix("Synced ")) else tr(s)

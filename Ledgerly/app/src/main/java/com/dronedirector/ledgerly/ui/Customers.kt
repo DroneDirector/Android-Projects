@@ -1,8 +1,11 @@
 package com.dronedirector.ledgerly.ui
 
+import com.dronedirector.ledgerly.core.tr
+import com.dronedirector.ledgerly.core.trf
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,14 +75,14 @@ fun CustomersScreen(ctx: Ctx) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            HeroHeader("Customers", "${st.customers.size} in total")
+            HeroHeader(tr("Customers"), trf("{0} in total", st.customers.size))
             OutlinedTextField(
-                q, { q = it }, placeholder = { Text("Search name, e-mail or phone") },
+                q, { q = it }, placeholder = { Text(tr("Search name, e-mail or phone")) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
             )
             if (list.isEmpty()) {
-                EmptyState(Icons.Filled.Person, "No customers yet", "Add customers once and pick them on any invoice, quote or proposal.")
+                EmptyState(Icons.Filled.Person, tr("No customers yet"), tr("Add customers once and pick them on any invoice, quote or proposal."))
             } else {
                 LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp)) {
                     items(list, key = { it.id }) { c ->
@@ -107,7 +110,7 @@ fun CustomersScreen(ctx: Ctx) {
         }
         ExtendedFloatingActionButton(
             onClick = { ctx.nav.go(Route.CustomerEdit(null)) },
-            icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New customer") },
+            icon = { Icon(Icons.Filled.Add, null) }, text = { Text(tr("New customer")) },
             containerColor = Navy, contentColor = Color.White,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
         )
@@ -126,7 +129,7 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader(c.name, c.contact, onBack = { ctx.nav.back() }, actions = {
-            IconButton(onClick = { ctx.nav.go(Route.CustomerEdit(c.id)) }) { Icon(Icons.Filled.Edit, "Edit", tint = Color.White) }
+            IconButton(onClick = { ctx.nav.go(Route.CustomerEdit(c.id)) }) { Icon(Icons.Filled.Edit, tr("Edit"), tint = Color.White) }
         }) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -135,22 +138,22 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
                 }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Icon(Icons.Filled.Email, null); Spacer(Modifier.width(6.dp)); Text("E-mail") }
                 if (c.phone.isNotBlank()) OutlinedButton(onClick = {
                     context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + c.phone)))
-                }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Icon(Icons.Filled.Phone, null); Spacer(Modifier.width(6.dp)); Text("Call") }
+                }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Icon(Icons.Filled.Phone, null); Spacer(Modifier.width(6.dp)); Text(tr("Call")) }
             }
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard("Invoiced", invoices.sumOf { it.total }, cur, Icons.Filled.Check, Navy, Modifier.weight(1f), hidden = ctx.prefs.hideAmounts)
-                StatCard("Outstanding", invoices.sumOf { it.balance }, cur, Icons.Filled.Person, Amber, Modifier.weight(1f), hidden = ctx.prefs.hideAmounts)
+                StatCard(tr("Invoiced"), invoices.sumOf { it.total }, cur, Icons.Filled.Check, Navy, Modifier.weight(1f), hidden = ctx.prefs.hideAmounts)
+                StatCard(tr("Outstanding"), invoices.sumOf { it.balance }, cur, Icons.Filled.Person, Amber, Modifier.weight(1f), hidden = ctx.prefs.hideAmounts)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { ctx.nav.go(Route.DocEdit(null, DocType.INVOICE, c.id)) }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("New invoice") }
-                OutlinedButton(onClick = { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE, c.id)) }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("New quote") }
+                    colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("New invoice")) }
+                OutlinedButton(onClick = { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE, c.id)) }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("New quote")) }
             }
-            SectionCard("Details") {
-                listOf("Contact" to c.contact, "E-mail" to c.email, "Phone" to c.phone, "Address" to c.address,
-                    "${st.company.taxIdLabel} / tax ID" to c.taxId, "Notes" to c.notes)
+            SectionCard(tr("Details")) {
+                listOf(tr("Contact") to c.contact, "E-mail" to c.email, tr("Phone") to c.phone, tr("Address") to c.address,
+                    trf("{0} / tax ID", st.company.taxIdLabel) to c.taxId, tr("Notes") to c.notes)
                     .filter { it.second.isNotBlank() }
                     .forEach { (k, v) ->
                         Column(Modifier.padding(vertical = 5.dp)) {
@@ -159,25 +162,25 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
                         }
                     }
             }
-            SectionCard("History") {
-                if (docs.isEmpty()) Text("Nothing yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SectionCard(tr("History")) {
+                if (docs.isEmpty()) Text(tr("Nothing yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 docs.forEach { DocRow(ctx, it) }
             }
             TextButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp))
-                Text("Delete customer", color = MaterialTheme.colorScheme.error)
+                Text(tr("Delete customer"), color = MaterialTheme.colorScheme.error)
             }
         }
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("Delete ${c.name}?") },
+        title = { Text(trf("Delete {0}?", c.name)) },
         text = {
-            Text(if (docs.isEmpty()) "This can't be undone."
-            else "This customer has ${docs.size} documents. They stay in your records, but will show “No customer”. This can't be undone.")
+            Text(if (docs.isEmpty()) tr("This can't be undone.")
+            else trf("This customer has {0} documents. They stay in your records, but will show “No customer”. This can't be undone.", docs.size))
         },
-        confirmButton = { TextButton(onClick = { confirmDelete = false; st.deleteCustomer(c.id); ctx.nav.back() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { confirmDelete = false; st.deleteCustomer(c.id); ctx.nav.back() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Cancel")) } },
     )
 }
 
@@ -188,30 +191,38 @@ fun CustomerEditScreen(ctx: Ctx, id: String?) {
     var c by rememberSaveable(stateSaver = saver) { mutableStateOf(id?.let { st.customer(it) } ?: Customer()) }
     var err by remember { mutableStateOf("") }
     fun save() {
-        if (c.name.isBlank()) { err = "Please enter a name."; return }
+        if (c.name.isBlank()) { err = tr("Please enter a name."); return }
         st.saveCustomer(c); ctx.nav.back()
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HeroHeader(if (id == null) "New customer" else "Edit customer", c.name, onBack = { ctx.nav.back() }, actions = {
-            IconButton(onClick = { save() }) { Icon(Icons.Filled.Check, "Save", tint = Color.White) }
+        HeroHeader(if (id == null) tr("New customer") else tr("Edit customer"), c.name, onBack = { ctx.nav.back() }, actions = {
+            IconButton(onClick = { save() }) { Icon(Icons.Filled.Check, tr("Save"), tint = Color.White) }
         })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SectionCard("Customer") {
-                Field("Company or full name", c.name, { c = c.copy(name = it) })
-                Field("Contact person", c.contact, { c = c.copy(contact = it) })
-                Field("${st.company.taxIdLabel} / tax ID", c.taxId, { c = c.copy(taxId = it) })
+            SectionCard(tr("Customer")) {
+                Field(tr("Company or full name"), c.name, { c = c.copy(name = it) })
+                Field(tr("Contact person"), c.contact, { c = c.copy(contact = it) })
+                Field(trf("{0} / tax ID", st.company.taxIdLabel), c.taxId, { c = c.copy(taxId = it) })
             }
-            SectionCard("Contact") {
+            SectionCard(tr("Contact")) {
                 Field("E-mail", c.email, { c = c.copy(email = it.trim()) }, keyboard = KeyboardType.Email)
-                Field("Phone", c.phone, { c = c.copy(phone = it) }, keyboard = KeyboardType.Phone)
-                Field("Address", c.address, { c = c.copy(address = it) }, singleLine = false, minLines = 3)
+                Field(tr("Phone"), c.phone, { c = c.copy(phone = it) }, keyboard = KeyboardType.Phone)
+                Field(tr("Address"), c.address, { c = c.copy(address = it) }, singleLine = false, minLines = 3)
             }
-            SectionCard("Notes") {
-                Field("Private notes (not shown on documents)", c.notes, { c = c.copy(notes = it) }, singleLine = false, minLines = 2)
+            SectionCard(tr("Document language")) {
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.material3.FilterChip(selected = c.language.isBlank(), onClick = { c = c.copy(language = "") }, label = { Text(tr("Company default")) })
+                    com.dronedirector.ledgerly.core.DocLabels.languages.forEach { (code, name) ->
+                        androidx.compose.material3.FilterChip(selected = c.language == code, onClick = { c = c.copy(language = code) }, label = { Text(name) })
+                    }
+                }
             }
-            if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
+            SectionCard(tr("Notes")) {
+                Field(tr("Private notes (not shown on documents)"), c.notes, { c = c.copy(notes = it) }, singleLine = false, minLines = 2)
+            }
+            if (err.isNotBlank()) Text(tr(err), color = MaterialTheme.colorScheme.error)
             Button(onClick = { save() }, Modifier.fillMaxWidth().height(52.dp).navigationBarsPadding(), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Save customer") }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save customer")) }
             Spacer(Modifier.height(20.dp))
         }
     }

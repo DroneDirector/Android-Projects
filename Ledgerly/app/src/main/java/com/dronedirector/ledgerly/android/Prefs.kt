@@ -30,6 +30,11 @@ class Prefs(context: Context) {
     val navStack: String get() = sp.getString("navStack", "") ?: ""
     fun putNavStack(v: String) { sp.edit().putString("navStack", v).apply() }
 
+    /** "" = follow the phone's language; "en", "da" or "fo". */
+    var appLanguage by mutableStateOf(sp.getString("appLanguage", "") ?: "")
+        private set
+    fun putAppLanguage(v: String) { appLanguage = v; sp.edit().putString("appLanguage", v).apply() }
+
     fun putTheme(v: String) { theme = v; sp.edit().putString("theme", v).apply() }
     fun putAppLock(v: Boolean) { appLock = v; sp.edit().putBoolean("appLock", v).apply() }
     fun putLockAfter(v: Int) { lockAfterMin = v; sp.edit().putInt("lockAfterMin", v).apply() }

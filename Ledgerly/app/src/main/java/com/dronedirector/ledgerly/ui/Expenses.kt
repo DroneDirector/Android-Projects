@@ -1,5 +1,7 @@
 package com.dronedirector.ledgerly.ui
 
+import com.dronedirector.ledgerly.core.tr
+import com.dronedirector.ledgerly.core.trf
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -133,14 +135,14 @@ fun ExpensesScreen(ctx: Ctx) {
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            HeroHeader("Expenses", "${list.size} in ${period.label.lowercase()}", actions = {
-                IconButton(onClick = { editCats = true }) { Icon(Icons.Filled.Settings, "Categories", tint = Color.White) }
+            HeroHeader(tr("Expenses"), trf("{0} in {1}", list.size, tr(period.label).lowercase()), actions = {
+                IconButton(onClick = { editCats = true }) { Icon(Icons.Filled.Settings, tr("Categories"), tint = Color.White) }
             }) {
                 Spacer(Modifier.height(12.dp))
-                Text("SPENT", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f))
+                Text(tr("SPENT"), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f))
                 if (ctx.prefs.hideAmounts) Text("•••••", style = MaterialTheme.typography.headlineLarge, color = Color.White)
                 else AnimatedMoney(total, cur, MaterialTheme.typography.headlineLarge, Color.White)
-                Text("incl. ${st.company.taxName} ${if (ctx.prefs.hideAmounts) "•••" else fmtMoney(tax, cur)} you can usually deduct",
+                Text(trf("incl. {0} {1} you can usually deduct", st.company.taxName, if (ctx.prefs.hideAmounts) "•••" else fmtMoney(tax, cur)),
                     color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -148,25 +150,25 @@ fun ExpensesScreen(ctx: Ctx) {
                         val sel = p == period
                         Box(Modifier.clip(RoundedCornerShape(50)).background(if (sel) Color.White else Color.White.copy(alpha = 0.14f))
                             .clickable { period = p }.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                            Text(p.label, color = if (sel) Navy else Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(tr(p.label), color = if (sel) Navy else Color.White, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
             OutlinedTextField(
-                query, { query = it }, placeholder = { Text("Search supplier or description") },
+                query, { query = it }, placeholder = { Text(tr("Search supplier or description")) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
             )
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = category.isBlank(), onClick = { category = "" }, label = { Text("All") })
+                FilterChip(selected = category.isBlank(), onClick = { category = "" }, label = { Text(tr("All")) })
                 st.expenses.map { it.category }.distinct().sorted().forEach { c ->
-                    FilterChip(selected = category == c, onClick = { category = if (category == c) "" else c }, label = { Text(c) },
+                    FilterChip(selected = category == c, onClick = { category = if (category == c) "" else c }, label = { Text(tr(c)) },
                         colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Teal.copy(alpha = 0.18f)))
                 }
             }
             if (list.isEmpty()) {
-                EmptyState(Icons.Filled.ShoppingCart, "No expenses here", "Add an expense or scan a receipt — the app reads the supplier, date and amounts for you.")
+                EmptyState(Icons.Filled.ShoppingCart, tr("No expenses here"), tr("Add an expense or scan a receipt — the app reads the supplier, date and amounts for you."))
             } else {
                 LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 160.dp)) {
                     groups.forEach { (month, rows) ->
@@ -185,11 +187,11 @@ fun ExpensesScreen(ctx: Ctx) {
         }
         Column(Modifier.align(Alignment.BottomEnd).padding(20.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FloatingActionButton(onClick = { ctx.nav.go(Route.ExpenseEdit(null, scan = true)) }, containerColor = Teal, contentColor = Color.White) {
-                Icon(Icons.Filled.Star, "Scan receipt")
+                Icon(Icons.Filled.Star, tr("Scan receipt"))
             }
             ExtendedFloatingActionButton(
                 onClick = { ctx.nav.go(Route.ExpenseEdit(null)) },
-                icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New expense") },
+                icon = { Icon(Icons.Filled.Add, null) }, text = { Text(tr("New expense")) },
                 containerColor = Navy, contentColor = Color.White,
             )
         }
@@ -210,7 +212,7 @@ private fun ExpenseRow(ctx: Ctx, e: Expense) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(e.vendor.ifBlank { e.description.ifBlank { e.category } }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${e.category} · ${fmtDate(e.date)}${if (e.receiptPaths.isNotEmpty()) " · 🧾" else ""}",
+                Text("${tr(e.category)} · ${fmtDate(e.date)}${if (e.receiptPaths.isNotEmpty()) " · 🧾" else ""}",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             Text(if (ctx.prefs.hideAmounts) "•••" else "−" + fmtMoney(e.amount, e.currency), fontWeight = FontWeight.Bold, color = Rose)
@@ -225,23 +227,23 @@ private fun CategoriesDialog(ctx: Ctx, dismiss: () -> Unit) {
     var add by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text("Expense categories") },
+        title = { Text(tr("Expense categories")) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 cats.forEach { c ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(c, Modifier.weight(1f))
-                        IconButton(onClick = { cats = cats - c }) { Icon(Icons.Filled.Close, "Remove") }
+                        IconButton(onClick = { cats = cats - c }) { Icon(Icons.Filled.Close, tr("Remove")) }
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Field("New category", add, { add = it }, Modifier.weight(1f))
-                    IconButton(onClick = { if (add.isNotBlank() && add.trim() !in cats) { cats = cats + add.trim(); add = "" } }) { Icon(Icons.Filled.Add, "Add") }
+                    Field(tr("New category"), add, { add = it }, Modifier.weight(1f))
+                    IconButton(onClick = { if (add.isNotBlank() && add.trim() !in cats) { cats = cats + add.trim(); add = "" } }) { Icon(Icons.Filled.Add, tr("Add")) }
                 }
             }
         },
-        confirmButton = { Button(onClick = { st.saveCompany(st.company.copy(expenseCategories = cats.ifEmpty { listOf("Other") })); dismiss() }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
+        confirmButton = { Button(onClick = { st.saveCompany(st.company.copy(expenseCategories = cats.ifEmpty { listOf(tr("Other")) })); dismiss() }) { Text(tr("Save")) } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -255,7 +257,7 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
     val existing = r.id?.let { id -> st.expenses.firstOrNull { it.id == id } }
     val saver = remember { Saver<Expense, String>(save = { st.expenseToJson(it) }, restore = { st.expenseFromJson(it) }) }
     var e by rememberSaveable(stateSaver = saver) {
-        mutableStateOf(existing ?: Expense(currency = st.company.currency, category = st.company.expenseCategories.firstOrNull() ?: "Other"))
+        mutableStateOf(existing ?: Expense(currency = st.company.currency, category = st.company.expenseCategories.firstOrNull() ?: tr("Other")))
     }
     val thumbs = remember { mutableStateMapOf<String, Bitmap>() }
     var viewing by remember { mutableStateOf<String?>(null) }
@@ -283,7 +285,7 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
             }
             reading = false
             formVersion++
-            note = if (got == 0) "Couldn't read this receipt — please fill in the details." else "Read from the receipt — please check the values."
+            note = if (got == 0) tr("Couldn't read this receipt — please fill in the details.") else tr("Read from the receipt — please check the values.")
         }
     }
 
@@ -311,28 +313,28 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
     }
 
     fun save() {
-        if (e.amount <= 0.0) { err = "Enter the amount."; return }
+        if (e.amount <= 0.0) { err = tr("Enter the amount."); return }
         st.saveExpense(e.copy(vendor = e.vendor.trim()))
         st.cleanReceipts()
         ctx.nav.back()
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HeroHeader(if (existing == null) "New expense" else "Edit expense", e.vendor, onBack = { ctx.nav.back() }, actions = {
-            IconButton(onClick = { save() }) { Icon(Icons.Filled.Check, "Save", tint = Color.White) }
+        HeroHeader(if (existing == null) tr("New expense") else tr("Edit expense"), e.vendor, onBack = { ctx.nav.back() }, actions = {
+            IconButton(onClick = { save() }) { Icon(Icons.Filled.Check, tr("Save"), tint = Color.White) }
         }) {
             Spacer(Modifier.height(8.dp))
             AnimatedMoney(e.amount, e.currency, MaterialTheme.typography.headlineMedium, Color.White)
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SectionCard("Receipt") {
+            SectionCard(tr("Receipt")) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     e.receiptPaths.forEach { n ->
                         Box(Modifier.size(width = 96.dp, height = 128.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).clickable { viewing = n }) {
-                            thumbs[n]?.let { Image(it.asImageBitmap(), "Receipt", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                            thumbs[n]?.let { Image(it.asImageBitmap(), tr("Receipt"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                             Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(26.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
                                 .clickable { e = e.copy(receiptPaths = e.receiptPaths - n) }, contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Close, "Remove", tint = Color.White, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Filled.Close, tr("Remove"), tint = Color.White, modifier = Modifier.size(16.dp))
                             }
                         }
                     }
@@ -340,30 +342,30 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
                 if (e.receiptPaths.isNotEmpty()) Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = { openCamera() }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Take photo") }
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Take photo")) }
                     OutlinedButton(onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("From gallery") }
+                        Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("From gallery")) }
                 }
                 if (e.receiptPaths.isNotEmpty()) {
                     TextButton(onClick = { scan(e.receiptPaths.last()) }, enabled = !reading) {
                         if (reading) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Teal); Spacer(Modifier.width(8.dp)) }
-                        Text(if (reading) "Reading receipt…" else "Read details from receipt")
+                        Text(if (reading) tr("Reading receipt…") else tr("Read details from receipt"))
                     }
                 }
                 if (note.isNotBlank()) Text(note, color = Teal, fontWeight = FontWeight.SemiBold)
-                Text("Receipts are read on your phone — nothing is sent anywhere to do it.", style = MaterialTheme.typography.bodyMedium,
+                Text(tr("Receipts are read on your phone — nothing is sent anywhere to do it."), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            SectionCard("Details") {
-                Field("Supplier / shop", e.vendor, { e = e.copy(vendor = it) })
-                DateField("Date", e.date, { v -> v?.let { e = e.copy(date = it) } })
-                Field("What was it for? (optional)", e.description, { e = e.copy(description = it) })
+            SectionCard(tr("Details")) {
+                Field(tr("Supplier / shop"), e.vendor, { e = e.copy(vendor = it) })
+                DateField(tr("Date"), e.date, { v -> v?.let { e = e.copy(date = it) } })
+                Field(tr("What was it for? (optional)"), e.description, { e = e.copy(description = it) })
             }
 
-            SectionCard("Amount") {
+            SectionCard(tr("Amount")) {
                 key(formVersion) {
-                    NumField("Total paid (incl. ${st.company.taxName})", e.amount, { e = e.copy(amount = it) }, Modifier.fillMaxWidth(), suffix = e.currency)
+                    NumField(trf("Total paid (incl. {0})", st.company.taxName), e.amount, { e = e.copy(amount = it) }, Modifier.fillMaxWidth(), suffix = e.currency)
                 }
                 Text("${st.company.taxName} included", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
                 val rate = st.company.defaultTaxRate
@@ -372,38 +374,38 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
                         onClick = { e = e.copy(taxAmount = r2(e.amount * rate / (100 + rate))); formVersion++ }, label = { Text("${com.dronedirector.ledgerly.core.fmtQty(rate)}%") })
                     FilterChip(selected = e.taxAmount > 0 && e.taxAmount == r2(e.amount * 12.5 / 112.5),
                         onClick = { e = e.copy(taxAmount = r2(e.amount * 12.5 / 112.5)); formVersion++ }, label = { Text("12.5%") })
-                    FilterChip(selected = e.taxAmount == 0.0, onClick = { e = e.copy(taxAmount = 0.0); formVersion++ }, label = { Text("No ${st.company.taxName}") })
+                    FilterChip(selected = e.taxAmount == 0.0, onClick = { e = e.copy(taxAmount = 0.0); formVersion++ }, label = { Text(trf("No {0}", st.company.taxName)) })
                 }
                 key(formVersion) {
                     NumField("${st.company.taxName} amount", e.taxAmount, { e = e.copy(taxAmount = it.coerceAtMost(e.amount)) }, Modifier.fillMaxWidth(), suffix = e.currency)
                 }
-                Text("Net: ${fmtMoney(e.net, e.currency)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(trf("Net: {0}", fmtMoney(e.net, e.currency)), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            SectionCard("Category") {
+            SectionCard(tr("Category")) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     (st.company.expenseCategories + listOf(e.category)).distinct().forEach { c ->
-                        FilterChip(selected = e.category == c, onClick = { e = e.copy(category = c) }, label = { Text(c) },
+                        FilterChip(selected = e.category == c, onClick = { e = e.copy(category = c) }, label = { Text(tr(c)) },
                             colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Teal.copy(alpha = 0.18f)))
                     }
                 }
             }
 
-            SectionCard("Paid with") {
+            SectionCard(tr("Paid with")) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Card", "Bank transfer", "Cash", "MobilePay", "PayPal", "Invoice", "Other").forEach { m ->
+                    listOf(tr("Card"), tr("Bank transfer"), tr("Cash"), "MobilePay", "PayPal", tr("Invoice"), tr("Other")).forEach { m ->
                         FilterChip(selected = e.method == m, onClick = { e = e.copy(method = m) }, label = { Text(m) })
                     }
                 }
-                Field("Notes (optional)", e.notes, { e = e.copy(notes = it) }, singleLine = false)
+                Field(tr("Notes (optional)"), e.notes, { e = e.copy(notes = it) }, singleLine = false)
             }
 
-            if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
+            if (err.isNotBlank()) Text(tr(err), color = MaterialTheme.colorScheme.error)
             Button(onClick = { save() }, Modifier.fillMaxWidth().height(52.dp).navigationBarsPadding(), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Save expense") }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save expense")) }
             if (existing != null) TextButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp))
-                Text("Delete expense", color = MaterialTheme.colorScheme.error)
+                Text(tr("Delete expense"), color = MaterialTheme.colorScheme.error)
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -414,16 +416,16 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
         LaunchedEffect(n) { big = withContext(Dispatchers.IO) { st.receiptFile(n)?.readBytes()?.let { Images.thumbnail(it, 1600) } } }
         Dialog(onDismissRequest = { viewing = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.fillMaxSize().background(Color.Black).clickable { viewing = null }, contentAlignment = Alignment.Center) {
-                big?.let { Image(it.asImageBitmap(), "Receipt", Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+                big?.let { Image(it.asImageBitmap(), tr("Receipt"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                     ?: CircularProgressIndicator(color = Teal)
             }
         }
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("Delete this expense?") },
-        text = { Text("The expense and its receipt photos will be removed. This can't be undone.") },
-        confirmButton = { TextButton(onClick = { confirmDelete = false; existing?.let { st.deleteExpense(it.id) }; ctx.nav.back() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        title = { Text(tr("Delete this expense?")) },
+        text = { Text(tr("The expense and its receipt photos will be removed. This can't be undone.")) },
+        confirmButton = { TextButton(onClick = { confirmDelete = false; existing?.let { st.deleteExpense(it.id) }; ctx.nav.back() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Cancel")) } },
     )
 }

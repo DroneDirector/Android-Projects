@@ -1,5 +1,7 @@
 package com.dronedirector.ledgerly.ui
 
+import com.dronedirector.ledgerly.core.tr
+import com.dronedirector.ledgerly.core.trf
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -106,7 +108,7 @@ import java.util.zip.ZipOutputStream
 fun SettingsScreen(ctx: Ctx) {
     val acct = ctx.vault.account()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HeroHeader("Settings", acct?.email ?: "") {
+        HeroHeader(tr("Settings"), acct?.email ?: "") {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(acct?.name ?: "?", 52.dp)
@@ -114,41 +116,56 @@ fun SettingsScreen(ctx: Ctx) {
                 Column {
                     Text(acct?.name ?: "", color = Color.White, style = MaterialTheme.typography.titleLarge)
                     Text(
-                        if (acct?.cloud == true) "Ledgerly Cloud · ${ctx.vault.syncStatus.ifBlank { "on" }}" else "Stored on this phone only",
+                        if (acct?.cloud == true) trf("Ledgerly Cloud · {0}", trSync(ctx.vault.syncStatus.ifBlank { "On" })) else tr("Stored on this phone only"),
                         color = Color.White.copy(alpha = 0.75f),
                     )
                 }
             }
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SectionCard("Business") {
-                NavRow(Icons.Filled.Home, "Company profile", "Name, address, logo, bank details") { ctx.nav.go(Route.Company) }
-                NavRow(Icons.AutoMirrored.Filled.List, "Invoices & quotes", "Numbering, tax, payment terms, reminders, e-mail text") { ctx.nav.go(Route.InvoiceSettings) }
-                NavRow(Icons.Filled.Create, "Templates & branding", "Invoice design and accent colour") { ctx.nav.go(Route.Templates) }
-                NavRow(Icons.Filled.Star, "Products & services", "${ctx.store.products.size} saved — add to invoices with one tap") { ctx.nav.go(Route.Products) }
+            SectionCard(tr("Business")) {
+                NavRow(Icons.Filled.Home, tr("Company profile"), tr("Name, address, logo, bank details")) { ctx.nav.go(Route.Company) }
+                NavRow(Icons.AutoMirrored.Filled.List, tr("Invoices & quotes"), tr("Numbering, tax, payment terms, reminders, e-mail text")) { ctx.nav.go(Route.InvoiceSettings) }
+                NavRow(Icons.Filled.Create, tr("Templates & branding"), tr("Invoice design and accent colour")) { ctx.nav.go(Route.Templates) }
+                NavRow(Icons.Filled.Star, tr("Products & services"), trf("{0} saved — add to invoices with one tap", ctx.store.products.size)) { ctx.nav.go(Route.Products) }
             }
-            SectionCard("Data") {
-                NavRow(Icons.Filled.Share, "Backup, restore & export", "Backup files to Google Drive, OneDrive, Dropbox…") { ctx.nav.go(Route.Backup) }
+            SectionCard(tr("Bookkeeping")) {
+                NavRow(Icons.Filled.Info, tr("Reports"), trf("{0} return, profit & loss, unpaid invoices", ctx.store.company.taxName)) { ctx.nav.go(Route.Reports) }
             }
-            SectionCard("Account & security") {
-                NavRow(Icons.Filled.AccountCircle, "Account & cloud", if (acct?.cloud == true) "Ledgerly Cloud is on" else "Ledgerly Cloud is off") { ctx.nav.go(Route.Account) }
-                NavRow(Icons.Filled.Lock, "Security & privacy", "Two-step, password recovery, app lock, privacy") { ctx.nav.go(Route.Security) }
+            SectionCard(tr("Data")) {
+                NavRow(Icons.Filled.Share, tr("Backup, restore & export"), tr("Backup files to Google Drive, OneDrive, Dropbox…")) { ctx.nav.go(Route.Backup) }
             }
-            SectionCard("App") {
-                Text("Appearance", style = MaterialTheme.typography.titleMedium)
+            SectionCard(tr("Account & security")) {
+                NavRow(Icons.Filled.AccountCircle, tr("Account & cloud"), if (acct?.cloud == true) tr("Ledgerly Cloud is on") else tr("Ledgerly Cloud is off")) { ctx.nav.go(Route.Account) }
+                NavRow(Icons.Filled.Lock, tr("Security & privacy"), tr("Two-step, password recovery, app lock, privacy")) { ctx.nav.go(Route.Security) }
+            }
+            SectionCard(tr("App")) {
+                Text(tr("Appearance"), style = MaterialTheme.typography.titleMedium)
                 Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("system" to "Automatic", "light" to "Light", "dark" to "Dark").forEach { (k, l) ->
+                    listOf("system" to tr("Automatic"), "light" to tr("Light"), "dark" to tr("Dark")).forEach { (k, l) ->
                         FilterChip(selected = ctx.prefs.theme == k, onClick = { ctx.prefs.putTheme(k) }, label = { Text(l) })
                     }
                 }
+                Text(tr("App language"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.dronedirector.ledgerly.core.I18n.languages.forEach { (k, l) ->
+                        FilterChip(selected = ctx.prefs.appLanguage == k, onClick = {
+                            if (ctx.prefs.appLanguage != k) {
+                                ctx.prefs.putAppLanguage(k)
+                                com.dronedirector.ledgerly.core.I18n.setLanguage(k)
+                                ctx.activity.recreate() // redraws every screen in the new language; you stay where you are
+                            }
+                        }, label = { Text(if (k.isBlank()) tr(l) else l) })
+                    }
+                }
                 HorizontalDivider()
-                NavRow(Icons.Filled.Refresh, "Updates", if (ctx.update != null) "New version available" else "Version ${Updater.currentVersionName(ctx.activity)}") { ctx.nav.go(Route.Updates) }
+                NavRow(Icons.Filled.Refresh, tr("Updates"), if (ctx.update != null) tr("New version available") else trf("Version {0}", Updater.currentVersionName(ctx.activity))) { ctx.nav.go(Route.Updates) }
             }
             OutlinedButton(onClick = ctx.signOut, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp)) {
-                Icon(Icons.AutoMirrored.Filled.ExitToApp, null); Spacer(Modifier.width(8.dp)); Text("Sign out")
+                Icon(Icons.AutoMirrored.Filled.ExitToApp, null); Spacer(Modifier.width(8.dp)); Text(tr("Sign out"))
             }
             Text(
-                "Ledgerly ${Updater.currentVersionName(ctx.activity)} · by Azurafiles",
+                trf("Ledgerly {0} · by Azurafiles", Updater.currentVersionName(ctx.activity)),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
             )
@@ -190,12 +207,12 @@ private fun CompanyEditor(ctx: Ctx, title: String, body: @Composable (Company, (
     fun save() { ctx.store.saveCompany(c.copy(logoPath = ctx.store.company.logoPath)); ctx.nav.back() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader(title, "", onBack = { ctx.nav.back() }, actions = {
-            IconButton(onClick = { save() }) { Icon(Icons.Filled.Check, "Save", tint = Color.White) }
+            IconButton(onClick = { save() }) { Icon(Icons.Filled.Check, tr("Save"), tint = Color.White) }
         })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             body(c) { c = it }
             Button(onClick = { save() }, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Save") }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save")) }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -214,45 +231,45 @@ fun CompanyScreen(ctx: Ctx) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) Platform.readBytes(context, uri)?.let { ctx.store.importLogo(it); logoVersion++ }
     }
-    CompanyEditor(ctx, "Company profile") { c, set ->
-        SectionCard("Logo") {
+    CompanyEditor(ctx, tr("Company profile")) { c, set ->
+        SectionCard(tr("Logo")) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(width = 140.dp, height = 70.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
                         .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    logo?.let { Image(it.asImageBitmap(), "Logo", Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit) }
-                        ?: Text("No logo", color = Color.Gray)
+                    logo?.let { Image(it.asImageBitmap(), tr("Logo"), Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit) }
+                        ?: Text(tr("No logo"), color = Color.Gray)
                 }
                 Spacer(Modifier.width(14.dp))
                 Column {
                     Button(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy), shape = RoundedCornerShape(12.dp)) { Text(if (logo == null) "Upload logo" else "Change") }
-                    if (logo != null) TextButton(onClick = { ctx.store.removeLogo(); logoVersion++ }) { Text("Remove") }
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy), shape = RoundedCornerShape(12.dp)) { Text(if (logo == null) tr("Upload logo") else tr("Change")) }
+                    if (logo != null) TextButton(onClick = { ctx.store.removeLogo(); logoVersion++ }) { Text(tr("Remove")) }
                 }
             }
-            Text("Tip: a PNG with a transparent or white background prints best.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Tip: a PNG with a transparent or white background prints best."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SectionCard("Company") {
-            Field("Company name", c.name, { set(c.copy(name = it)) })
-            Field("Address", c.address, { set(c.copy(address = it)) }, singleLine = false, minLines = 3)
+        SectionCard(tr("Company")) {
+            Field(tr("Company name"), c.name, { set(c.copy(name = it)) })
+            Field(tr("Address"), c.address, { set(c.copy(address = it)) }, singleLine = false, minLines = 3)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field("Tax ID label", c.taxIdLabel, { set(c.copy(taxIdLabel = it)) }, Modifier.weight(0.4f))
-                Field("Tax ID number", c.taxId, { set(c.copy(taxId = it)) }, Modifier.weight(0.6f))
+                Field(tr("Tax ID label"), c.taxIdLabel, { set(c.copy(taxIdLabel = it)) }, Modifier.weight(0.4f))
+                Field(tr("Tax ID number"), c.taxId, { set(c.copy(taxId = it)) }, Modifier.weight(0.6f))
             }
-            Field("Company reg. no. (optional)", c.regNo, { set(c.copy(regNo = it)) })
+            Field(tr("Company reg. no. (optional)"), c.regNo, { set(c.copy(regNo = it)) })
         }
-        SectionCard("Contact") {
+        SectionCard(tr("Contact")) {
             Field("E-mail", c.email, { set(c.copy(email = it.trim())) }, keyboard = KeyboardType.Email)
-            Field("Phone", c.phone, { set(c.copy(phone = it)) }, keyboard = KeyboardType.Phone)
-            Field("Website", c.website, { set(c.copy(website = it.trim())) }, keyboard = KeyboardType.Uri)
+            Field(tr("Phone"), c.phone, { set(c.copy(phone = it)) }, keyboard = KeyboardType.Phone)
+            Field(tr("Website"), c.website, { set(c.copy(website = it.trim())) }, keyboard = KeyboardType.Uri)
         }
-        SectionCard("Bank details (printed on invoices)") {
-            Field("Bank name", c.bankName, { set(c.copy(bankName = it)) })
-            Field("Reg. & account no.", c.accountNo, { set(c.copy(accountNo = it)) })
-            Field("IBAN", c.iban, { set(c.copy(iban = it.uppercase())) })
-            Field("SWIFT / BIC", c.swift, { set(c.copy(swift = it.uppercase())) })
+        SectionCard(tr("Bank details (printed on invoices)")) {
+            Field(tr("Bank name"), c.bankName, { set(c.copy(bankName = it)) })
+            Field(tr("Reg. & account no."), c.accountNo, { set(c.copy(accountNo = it)) })
+            Field(tr("IBAN"), c.iban, { set(c.copy(iban = it.uppercase())) })
+            Field(tr("SWIFT / BIC"), c.swift, { set(c.copy(swift = it.uppercase())) })
         }
     }
 }
@@ -261,53 +278,68 @@ fun CompanyScreen(ctx: Ctx) {
 
 @Composable
 fun InvoiceSettingsScreen(ctx: Ctx) {
-    CompanyEditor(ctx, "Invoices & quotes") { c, set ->
-        SectionCard("Currency & tax") {
+    CompanyEditor(ctx, tr("Invoices & quotes")) { c, set ->
+        SectionCard(tr("Currency & tax")) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field("Currency", c.currency, { set(c.copy(currency = it.uppercase().take(4))) }, Modifier.weight(1f))
-                Field("Tax name", c.taxName, { set(c.copy(taxName = it)) }, Modifier.weight(1f))
+                Field(tr("Currency"), c.currency, { set(c.copy(currency = it.uppercase().take(4))) }, Modifier.weight(1f))
+                Field(tr("Tax name"), c.taxName, { set(c.copy(taxName = it)) }, Modifier.weight(1f))
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("DKK", "EUR", "ISK", "NOK", "SEK", "GBP", "USD").forEach { k ->
+                listOf(tr("DKK"), tr("EUR"), tr("ISK"), tr("NOK"), tr("SEK"), tr("GBP"), tr("USD")).forEach { k ->
                     FilterChip(selected = c.currency == k, onClick = { set(c.copy(currency = k)) }, label = { Text(k) })
                 }
             }
-            NumField("Default tax rate", c.defaultTaxRate, { set(c.copy(defaultTaxRate = it)) }, Modifier.fillMaxWidth(), suffix = "%")
-        }
-        SectionCard("Numbering") {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field("Invoice prefix", c.invoicePrefix, { set(c.copy(invoicePrefix = it)) }, Modifier.weight(1f))
-                Field("Next no.", c.nextInvoiceNo.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(nextInvoiceNo = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field("Quote prefix", c.quotePrefix, { set(c.copy(quotePrefix = it)) }, Modifier.weight(1f))
-                Field("Next no.", c.nextQuoteNo.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(nextQuoteNo = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field("Proposal prefix", c.proposalPrefix, { set(c.copy(proposalPrefix = it)) }, Modifier.weight(1f))
-                Field("Next no.", c.nextProposalNo.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(nextProposalNo = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Field("Credit note prefix", c.creditPrefix, { set(c.copy(creditPrefix = it)) }, Modifier.weight(1f))
-                Field("Next no.", c.nextCreditNo.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(nextCreditNo = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
+            NumField(tr("Default tax rate"), c.defaultTaxRate, { set(c.copy(defaultTaxRate = it)) }, Modifier.fillMaxWidth(), suffix = "%")
+            Text(trf("{0} reporting period", c.taxName), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(1 to tr("Monthly"), 2 to tr("Every 2 months"), 3 to tr("Quarterly"), 6 to "Half-yearly", 12 to tr("Yearly")).forEach { (n, l) ->
+                    FilterChip(selected = c.mvgPeriodMonths == n, onClick = { set(c.copy(mvgPeriodMonths = n)) }, label = { Text(l) })
+                }
             }
         }
-        SectionCard("Terms") {
-            Field("Payment terms (days)", c.paymentTermsDays.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(paymentTermsDays = it)) } }, keyboard = KeyboardType.Number)
-            Field("Quotes valid for (days)", c.quoteValidDays.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(quoteValidDays = it)) } }, keyboard = KeyboardType.Number)
-            SwitchRow("Show delivery date field", "For invoices that need a date of supply", c.showDeliveryDate) { set(c.copy(showDeliveryDate = it)) }
-            Field("Default notes", c.defaultNotes, { set(c.copy(defaultNotes = it)) }, singleLine = false, minLines = 2)
-            Field("Default terms & conditions", c.defaultTerms, { set(c.copy(defaultTerms = it)) }, singleLine = false, minLines = 3)
+        SectionCard(tr("Document language")) {
+            Text(tr("The language printed on invoices, quotes, proposals and credit notes. You can choose a different one for each customer."),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                com.dronedirector.ledgerly.core.DocLabels.languages.forEach { (code, name) ->
+                    FilterChip(selected = c.docLanguage == code, onClick = { set(c.copy(docLanguage = code)) }, label = { Text(name) })
+                }
+            }
+        }
+        SectionCard(tr("Numbering")) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field(tr("Invoice prefix"), c.invoicePrefix, { set(c.copy(invoicePrefix = it)) }, Modifier.weight(1f))
+                Field(tr("Next no."), c.nextInvoiceNo.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(nextInvoiceNo = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field(tr("Quote prefix"), c.quotePrefix, { set(c.copy(quotePrefix = it)) }, Modifier.weight(1f))
+                Field(tr("Next no."), c.nextQuoteNo.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(nextQuoteNo = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field(tr("Proposal prefix"), c.proposalPrefix, { set(c.copy(proposalPrefix = it)) }, Modifier.weight(1f))
+                Field(tr("Next no."), c.nextProposalNo.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(nextProposalNo = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field(tr("Credit note prefix"), c.creditPrefix, { set(c.copy(creditPrefix = it)) }, Modifier.weight(1f))
+                Field(tr("Next no."), c.nextCreditNo.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(nextCreditNo = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
+            }
+        }
+        SectionCard(tr("Terms")) {
+            Field(tr("Payment terms (days)"), c.paymentTermsDays.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(paymentTermsDays = it)) } }, keyboard = KeyboardType.Number)
+            Field(tr("Quotes valid for (days)"), c.quoteValidDays.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(quoteValidDays = it)) } }, keyboard = KeyboardType.Number)
+            SwitchRow(tr("Show delivery date field"), tr("For invoices that need a date of supply"), c.showDeliveryDate) { set(c.copy(showDeliveryDate = it)) }
+            Field(tr("Default notes"), c.defaultNotes, { set(c.copy(defaultNotes = it)) }, singleLine = false, minLines = 2)
+            Field(tr("Default terms & conditions"), c.defaultTerms, { set(c.copy(defaultTerms = it)) }, singleLine = false, minLines = 3)
         }
         PaymentRemindersCard(ctx)
-        SectionCard("Reminder e-mail") {
-            Field("Subject", c.reminderSubject, { set(c.copy(reminderSubject = it)) })
-            Field("Message", c.reminderBody, { set(c.copy(reminderBody = it)) }, singleLine = false, minLines = 5)
+        SectionCard(tr("Reminder e-mail")) {
+            Field(tr("Subject"), c.reminderSubject, { set(c.copy(reminderSubject = it)) })
+            Field(tr("Message"), c.reminderBody, { set(c.copy(reminderBody = it)) }, singleLine = false, minLines = 5)
         }
-        SectionCard("E-mail text") {
-            Field("Subject", c.emailSubject, { set(c.copy(emailSubject = it)) })
-            Field("Message", c.emailBody, { set(c.copy(emailBody = it)) }, singleLine = false, minLines = 5)
-            Text("Placeholders: {type} {number} {customer} {company} {total} {balance} {due} {date}",
+        SectionCard(tr("E-mail text")) {
+            Field(tr("Subject"), c.emailSubject, { set(c.copy(emailSubject = it)) })
+            Field(tr("Message"), c.emailBody, { set(c.copy(emailBody = it)) }, singleLine = false, minLines = 5)
+            Text(tr("Placeholders: {type} {number} {customer} {company} {total} {balance} {due} {date}"),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -319,9 +351,9 @@ private fun sampleDoc(c: Company, t: TemplateId) = Doc(
     number = c.invoicePrefix + c.nextInvoiceNo, customerId = "sample", template = t.name, currency = c.currency,
     issueDate = today(), dueDate = today() + c.paymentTermsDays, status = DocStatus.SENT,
     items = listOf(
-        LineItem(description = "Aerial photography — full day", details = "Drone shoot incl. editing", qty = 1.0, unit = "day", unitPrice = 6500.0, taxRate = c.defaultTaxRate),
-        LineItem(description = "3D scan & model", qty = 2.0, unit = "pcs", unitPrice = 2400.0, taxRate = c.defaultTaxRate),
-        LineItem(description = "Travel", qty = 120.0, unit = "km", unitPrice = 3.5, taxRate = 0.0),
+        LineItem(description = tr("Aerial photography — full day"), details = tr("Drone shoot incl. editing"), qty = 1.0, unit = "day", unitPrice = 6500.0, taxRate = c.defaultTaxRate),
+        LineItem(description = tr("3D scan & model"), qty = 2.0, unit = "pcs", unitPrice = 2400.0, taxRate = c.defaultTaxRate),
+        LineItem(description = tr("Travel"), qty = 120.0, unit = "km", unitPrice = 3.5, taxRate = 0.0),
     ),
     notes = c.defaultNotes, payments = listOf(Payment(amount = 0.0)),
 )
@@ -332,7 +364,7 @@ fun TemplatesScreen(ctx: Ctx) {
     val st = ctx.store
     val context = ctx.activity
     val previews = remember { mutableStateOf<Map<TemplateId, Bitmap>>(emptyMap()) }
-    val sampleCustomer = Customer(id = "sample", name = "Sample Customer Ltd.", contact = "Anna Hansen", address = "Harbour Street 1\n100 Tórshavn", email = "anna@example.com")
+    val sampleCustomer = Customer(id = "sample", name = tr("Sample Customer Ltd."), contact = tr("Anna Hansen"), address = tr("Harbour Street 1\n100 Tórshavn"), email = "anna@example.com")
     LaunchedEffect(st.company) {
         TemplateId.entries.forEach { t ->
             val bmp = withContext(Dispatchers.IO) {
@@ -343,9 +375,9 @@ fun TemplatesScreen(ctx: Ctx) {
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HeroHeader("Templates & branding", "All designs print on white to save ink", onBack = { ctx.nav.back() })
+        HeroHeader(tr("Templates & branding"), tr("All designs print on white to save ink"), onBack = { ctx.nav.back() })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SectionCard("Accent colour") {
+            SectionCard(tr("Accent colour")) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Accents.forEach { a ->
                         val sel = st.company.accent == a.argb
@@ -376,10 +408,10 @@ fun TemplatesScreen(ctx: Ctx) {
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(t.label, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(tr(t.label), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             if (sel) Icon(Icons.Filled.Check, null, tint = Teal)
                         }
-                        Text(t.blurb, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr(t.blurb), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -406,19 +438,19 @@ fun BackupScreen(ctx: Ctx) {
     val saveDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val b = pendingBytes
         if (uri != null && b != null) {
-            msg = if (Platform.writeBytes(context, uri, b)) { ctx.prefs.markBackup(); "Backup saved ✓" } else "Couldn't save the backup there."
+            msg = if (Platform.writeBytes(context, uri, b)) { ctx.prefs.markBackup(); tr("Backup saved ✓") } else tr("Couldn't save the backup there.")
         }
         pendingBytes = null
     }
     val saveZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         val b = pendingBytes
-        if (uri != null && b != null) msg = if (Platform.writeBytes(context, uri, b)) "Export saved ✓" else "Couldn't save there."
+        if (uri != null && b != null) msg = if (Platform.writeBytes(context, uri, b)) tr("Export saved ✓") else tr("Couldn't save there.")
         pendingBytes = null
     }
     val pickRestore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val b = Platform.readBytes(context, uri)
-            if (b == null || !Backup.isBackup(b)) msg = "That isn't a Ledgerly backup file." else restoreBytes = b
+            if (b == null || !Backup.isBackup(b)) msg = tr("That isn't a Ledgerly backup file.") else restoreBytes = b
         }
     }
 
@@ -443,37 +475,37 @@ fun BackupScreen(ctx: Ctx) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HeroHeader("Backup & export", if (ctx.prefs.lastBackup > 0) "Last backup file: ${java.text.DateFormat.getDateInstance().format(java.util.Date(ctx.prefs.lastBackup))}" else "No backup file made yet", onBack = { ctx.nav.back() })
+        HeroHeader(tr("Backup & export"), if (ctx.prefs.lastBackup > 0) trf("Last backup file: {0}", java.text.DateFormat.getDateInstance().format(java.util.Date(ctx.prefs.lastBackup))) else tr("No backup file made yet"), onBack = { ctx.nav.back() })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (msg.isNotBlank()) Text(msg, color = Teal, fontWeight = FontWeight.SemiBold)
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Teal)
-            SectionCard("Full backup") {
-                Text("One encrypted file with everything: company, customers, all documents, payments, expenses, logo and receipts. Restore it on a new phone, after a reinstall, or in the PC version.",
+            SectionCard(tr("Full backup")) {
+                Text(tr("One encrypted file with everything: company, customers, all documents, payments, expenses, logo and receipts. Restore it on a new phone, after a reinstall, or in the PC version."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 Button(onClick = { askPw = "save" }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Save backup to… (Drive, OneDrive, Dropbox, phone)") }
+                    colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save backup to… (Drive, OneDrive, Dropbox, phone)")) }
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { askPw = "share" }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Send backup with another app") }
-                SwitchRow("Remind me every 30 days", "", ctx.prefs.backupReminder) { ctx.prefs.putBackupReminder(it) }
+                OutlinedButton(onClick = { askPw = "share" }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(tr("Send backup with another app")) }
+                SwitchRow(tr("Remind me every 30 days"), "", ctx.prefs.backupReminder) { ctx.prefs.putBackupReminder(it) }
             }
-            SectionCard("Restore") {
-                Text("Replace everything in the app with the contents of a backup file.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SectionCard(tr("Restore")) {
+                Text(tr("Replace everything in the app with the contents of a backup file."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
-                OutlinedButton(onClick = { pickRestore.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Restore from backup file") }
+                OutlinedButton(onClick = { pickRestore.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(tr("Restore from backup file")) }
             }
-            SectionCard("Export") {
-                Text("For your accountant or a spreadsheet: CSV files (open in Excel or Google Sheets), or every document as a PDF.",
+            SectionCard(tr("Export")) {
+                Text(tr("For your accountant or a spreadsheet: CSV files (open in Excel or Google Sheets), or every document as a PDF."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton(onClick = {
                     busy = true
                     scope.launch { pendingBytes = withContext(Dispatchers.IO) { csvZip() }; busy = false; saveZip.launch("Ledgerly-export-$stamp.zip") }
-                }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Export spreadsheets (CSV)") }
+                }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(tr("Export spreadsheets (CSV)")) }
                 OutlinedButton(onClick = {
                     busy = true
                     scope.launch { pendingBytes = withContext(Dispatchers.IO) { pdfZip() }; busy = false; saveZip.launch("Ledgerly-documents-$stamp.zip") }
-                }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Export all documents (PDF)") }
+                }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(tr("Export all documents (PDF)")) }
             }
         }
     }
@@ -483,17 +515,17 @@ fun BackupScreen(ctx: Ctx) {
         var err by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { askPw = null },
-            title = { Text("Protect the backup") },
+            title = { Text(tr("Protect the backup")) },
             text = {
                 Column {
-                    Text("The backup is encrypted with this password. Use your Ledgerly password to keep it simple — you'll need it to restore.")
-                    Field("Password", pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
-                    if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
+                    Text(tr("The backup is encrypted with this password. Use your Ledgerly password to keep it simple — you'll need it to restore."))
+                    Field(tr("Password"), pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
+                    if (err.isNotBlank()) Text(tr(err), color = MaterialTheme.colorScheme.error)
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    if (pw.length < 8) { err = "At least 8 characters."; return@Button }
+                    if (pw.length < 8) { err = tr("At least 8 characters."); return@Button }
                     askPw = null; busy = true
                     scope.launch {
                         val bytes = withContext(Dispatchers.IO) { Backup.create(st, acct?.name ?: "", acct?.email ?: "", pw.toCharArray()) }
@@ -501,13 +533,13 @@ fun BackupScreen(ctx: Ctx) {
                         val name = "Ledgerly-backup-$stamp.ledgerly"
                         if (mode == "save") { pendingBytes = bytes; saveDoc.launch(name) }
                         else {
-                            Platform.share(context, Platform.cacheFile(context, name, bytes), "application/octet-stream", subject = "Ledgerly backup $stamp")
+                            Platform.share(context, Platform.cacheFile(context, name, bytes), "application/octet-stream", subject = trf("Ledgerly backup {0}", stamp))
                             ctx.prefs.markBackup()
                         }
                     }
-                }) { Text("Create backup") }
+                }) { Text(tr("Create backup")) }
             },
-            dismissButton = { TextButton(onClick = { askPw = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { askPw = null }) { Text(tr("Cancel")) } },
         )
     }
 
@@ -516,12 +548,12 @@ fun BackupScreen(ctx: Ctx) {
         var err by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { restoreBytes = null },
-            title = { Text("Restore backup?") },
+            title = { Text(tr("Restore backup?")) },
             text = {
                 Column {
-                    Text("Everything currently in Ledgerly will be replaced by the backup. This can't be undone.")
-                    Field("Backup password", pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
-                    if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
+                    Text(tr("Everything currently in Ledgerly will be replaced by the backup. This can't be undone."))
+                    Field(tr("Backup password"), pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
+                    if (err.isNotBlank()) Text(tr(err), color = MaterialTheme.colorScheme.error)
                 }
             },
             confirmButton = {
@@ -529,13 +561,13 @@ fun BackupScreen(ctx: Ctx) {
                     busy = true
                     scope.launch {
                         val c = withContext(Dispatchers.IO) { Backup.read(bytes, pw.toCharArray()) }
-                        if (c == null) { err = "Wrong password."; busy = false; return@launch }
+                        if (c == null) { err = tr("Wrong password."); busy = false; return@launch }
                         withContext(Dispatchers.IO) { Backup.restore(st, c) }
-                        busy = false; restoreBytes = null; msg = "Backup restored ✓"
+                        busy = false; restoreBytes = null; msg = tr("Backup restored ✓")
                     }
-                }) { Text("Replace everything", color = MaterialTheme.colorScheme.error) }
+                }) { Text(tr("Replace everything"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { restoreBytes = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { restoreBytes = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -552,17 +584,17 @@ fun AccountScreen(ctx: Ctx) {
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HeroHeader("Account & cloud", acct?.email ?: "", onBack = { ctx.nav.back() })
+        HeroHeader(tr("Account & cloud"), acct?.email ?: "", onBack = { ctx.nav.back() })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (msg.isNotBlank()) Text(msg, color = Teal, fontWeight = FontWeight.SemiBold)
-            SectionCard("Profile") {
-                Field("Your name", name, { name = it })
-                OutlinedButton(onClick = { vault.updateName(name); acct = vault.account(); msg = "Saved ✓" }, shape = RoundedCornerShape(12.dp)) { Text("Save name") }
+            SectionCard(tr("Profile")) {
+                Field(tr("Your name"), name, { name = it })
+                OutlinedButton(onClick = { vault.updateName(name); acct = vault.account(); msg = tr("Saved ✓") }, shape = RoundedCornerShape(12.dp)) { Text(tr("Save name")) }
                 Text("E-mail: ${acct?.email?.ifBlank { "—" }}", modifier = Modifier.padding(top = 8.dp))
             }
-            SectionCard("Ledgerly Cloud") {
+            SectionCard(tr("Ledgerly Cloud")) {
                 Text(
-                    "Keeps an end-to-end encrypted copy online, so you can sign in on a new phone or the PC version and everything is there. Only your password can open it.",
+                    tr("Keeps an end-to-end encrypted copy online, so you can sign in on a new phone or the PC version and everything is there. Only your password can open it."),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -571,42 +603,42 @@ fun AccountScreen(ctx: Ctx) {
                         if (vault.syncing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Teal)
                         else Icon(Icons.Filled.Check, null, tint = Teal)
                         Spacer(Modifier.width(8.dp))
-                        Text(vault.syncStatus.ifBlank { "On" })
+                        Text(trSync(vault.syncStatus.ifBlank { "On" }))
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { vault.syncNow() }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Sync now") }
-                        OutlinedButton(onClick = { vault.disconnectCloud(); acct = vault.account() }, shape = RoundedCornerShape(12.dp)) { Text("Turn off") }
+                        Button(onClick = { vault.syncNow() }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Sync now")) }
+                        OutlinedButton(onClick = { vault.disconnectCloud(); acct = vault.account() }, shape = RoundedCornerShape(12.dp)) { Text(tr("Turn off")) }
                     }
-                    if (vault.syncStatus.contains("sign-in")) TextButton(onClick = { dialog = "connect" }) { Text("Sign in to the cloud again") }
+                    if (vault.syncStatus.contains("sign-in")) TextButton(onClick = { dialog = "connect" }) { Text(tr("Sign in to the cloud again")) }
                 } else {
-                    Button(onClick = { dialog = "connect" }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Turn on Ledgerly Cloud") }
+                    Button(onClick = { dialog = "connect" }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Turn on Ledgerly Cloud")) }
                 }
             }
-            SectionCard("Password") {
-                OutlinedButton(onClick = { dialog = "password" }, shape = RoundedCornerShape(12.dp)) { Text("Change password") }
+            SectionCard(tr("Password")) {
+                OutlinedButton(onClick = { dialog = "password" }, shape = RoundedCornerShape(12.dp)) { Text(tr("Change password")) }
             }
-            SectionCard("Danger zone") {
-                Text("Delete your account and all data on this phone (and optionally in Ledgerly Cloud).", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = { dialog = "delete" }) { Text("Delete account…", color = MaterialTheme.colorScheme.error) }
+            SectionCard(tr("Danger zone")) {
+                Text(tr("Delete your account and all data on this phone (and optionally in Ledgerly Cloud)."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { dialog = "delete" }) { Text(tr("Delete account…"), color = MaterialTheme.colorScheme.error) }
             }
         }
     }
 
     when (dialog) {
-        "connect" -> PasswordDialog("Ledgerly Cloud", "Enter your Ledgerly password to connect.", { dialog = "" }, withCode = true) { pw, code, done ->
+        "connect" -> PasswordDialog(tr("Ledgerly Cloud"), tr("Enter your Ledgerly password to connect."), { dialog = "" }, withCode = true) { pw, code, done ->
             scope.launch {
                 val e = withContext(Dispatchers.IO) { vault.connectCloud(pw.toCharArray(), code.ifBlank { null }) }
                 acct = vault.account()
                 done(e)
-                if (e == null) { dialog = ""; msg = "Ledgerly Cloud is on ✓" }
+                if (e == null) { dialog = ""; msg = tr("Ledgerly Cloud is on ✓") }
             }
         }
         "password" -> ChangePasswordDialog({ dialog = "" }) { old, new, done ->
             scope.launch {
                 val e = withContext(Dispatchers.IO) { vault.changePassword(old.toCharArray(), new.toCharArray()) }
                 done(e)
-                if (e == null) { dialog = ""; msg = "Password changed ✓ — use it for new backups too." }
+                if (e == null) { dialog = ""; msg = tr("Password changed ✓ — use it for new backups too.") }
             }
         }
         "delete" -> {
@@ -615,26 +647,26 @@ fun AccountScreen(ctx: Ctx) {
             var err by remember { mutableStateOf("") }
             AlertDialog(
                 onDismissRequest = { dialog = "" },
-                title = { Text("Delete account?") },
+                title = { Text(tr("Delete account?")) },
                 text = {
                     Column {
-                        Text("Everything on this phone will be erased. Make a backup first if you might need it. This can't be undone.")
-                        if (acct?.cloud == true) SwitchRow("Also delete from Ledgerly Cloud", "", cloudToo) { cloudToo = it }
-                        Field("Password", pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
-                        if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
+                        Text(tr("Everything on this phone will be erased. Make a backup first if you might need it. This can't be undone."))
+                        if (acct?.cloud == true) SwitchRow(tr("Also delete from Ledgerly Cloud"), "", cloudToo) { cloudToo = it }
+                        Field(tr("Password"), pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
+                        if (err.isNotBlank()) Text(tr(err), color = MaterialTheme.colorScheme.error)
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = {
                         scope.launch {
                             val ok = withContext(Dispatchers.IO) { vault.checkPassword(pw.toCharArray()) }
-                            if (!ok) { err = "Wrong password."; return@launch }
+                            if (!ok) { err = tr("Wrong password."); return@launch }
                             withContext(Dispatchers.IO) { vault.deleteEverything(cloudToo) }
                             dialog = ""; ctx.signOut()
                         }
-                    }) { Text("Delete everything", color = MaterialTheme.colorScheme.error) }
+                    }) { Text(tr("Delete everything"), color = MaterialTheme.colorScheme.error) }
                 },
-                dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Cancel") } },
+                dismissButton = { TextButton(onClick = { dialog = "" }) { Text(tr("Cancel")) } },
             )
         }
     }
@@ -655,10 +687,10 @@ private fun PasswordDialog(
         text = {
             Column {
                 Text(text)
-                Field("Password", pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
-                if (withCode && needCode) { Text("Two-step verification is on.", fontWeight = FontWeight.SemiBold); CodeField(code) { code = it } }
+                Field(tr("Password"), pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
+                if (withCode && needCode) { Text(tr("Two-step verification is on."), fontWeight = FontWeight.SemiBold); CodeField(code) { code = it } }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Teal)
-                if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
+                if (err.isNotBlank()) Text(tr(err), color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
@@ -668,9 +700,9 @@ private fun PasswordDialog(
                     busy = false
                     if (e == com.dronedirector.ledgerly.android.Vault.NEEDS_CODE) { needCode = true; err = "" } else err = e ?: ""
                 }
-            }, enabled = !busy) { Text("Continue") }
+            }, enabled = !busy) { Text(tr("Continue")) }
         },
-        dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -682,23 +714,23 @@ private fun ChangePasswordDialog(dismiss: () -> Unit, submit: (String, String, (
     var err by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     AlertDialog(
-        onDismissRequest = dismiss, title = { Text("Change password") },
+        onDismissRequest = dismiss, title = { Text(tr("Change password")) },
         text = {
             Column {
-                Field("Current password", old, { old = it }, isPassword = true, keyboard = KeyboardType.Password)
-                Field("New password", new, { new = it }, isPassword = true, keyboard = KeyboardType.Password)
-                Field("Repeat new password", new2, { new2 = it }, isPassword = true, keyboard = KeyboardType.Password)
+                Field(tr("Current password"), old, { old = it }, isPassword = true, keyboard = KeyboardType.Password)
+                Field(tr("New password"), new, { new = it }, isPassword = true, keyboard = KeyboardType.Password)
+                Field(tr("Repeat new password"), new2, { new2 = it }, isPassword = true, keyboard = KeyboardType.Password)
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Teal)
-                if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
+                if (err.isNotBlank()) Text(tr(err), color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
             Button(onClick = {
-                err = when { new.length < 8 -> "At least 8 characters."; new != new2 -> "The new passwords don't match."; else -> "" }
+                err = when { new.length < 8 -> tr("At least 8 characters."); new != new2 -> tr("The new passwords don't match."); else -> "" }
                 if (err.isBlank()) { busy = true; submit(old, new) { e -> busy = false; err = e ?: "" } }
-            }, enabled = !busy) { Text("Change") }
+            }, enabled = !busy) { Text(tr("Change")) }
         },
-        dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -711,34 +743,34 @@ fun SecurityScreen(ctx: Ctx) {
         BiometricManager.from(ctx.activity).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HeroHeader("Security & privacy", "Your data is always encrypted on this phone", onBack = { ctx.nav.back() })
+        HeroHeader(tr("Security & privacy"), tr("Your data is always encrypted on this phone"), onBack = { ctx.nav.back() })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SectionCard("Sign-in protection") {
-                NavRow(Icons.Filled.Lock, "Two-step verification", "Authenticator-app code when signing in to Ledgerly Cloud") { ctx.nav.go(Route.TwoStep) }
-                NavRow(Icons.Filled.Refresh, "Password recovery", if (ctx.vault.recoveryQuestionsShown().isEmpty()) "Off" else "On — 3 security questions") { ctx.nav.go(Route.Recovery) }
+            SectionCard(tr("Sign-in protection")) {
+                NavRow(Icons.Filled.Lock, tr("Two-step verification"), tr("Authenticator-app code when signing in to Ledgerly Cloud")) { ctx.nav.go(Route.TwoStep) }
+                NavRow(Icons.Filled.Refresh, tr("Password recovery"), if (ctx.vault.recoveryQuestionsShown().isEmpty()) tr("Off") else tr("On — 3 security questions")) { ctx.nav.go(Route.Recovery) }
             }
-            SectionCard("App lock") {
-                SwitchRow("Lock with fingerprint, face or PIN", if (canLock) "Uses your phone's own screen lock" else "Set up a screen lock on your phone first", p.appLock && canLock) {
+            SectionCard(tr("App lock")) {
+                SwitchRow(tr("Lock with fingerprint, face or PIN"), if (canLock) tr("Uses your phone's own screen lock") else tr("Set up a screen lock on your phone first"), p.appLock && canLock) {
                     if (canLock) p.putAppLock(it)
                 }
                 if (p.appLock) {
-                    Text("Lock when the app has been in the background for", style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Lock when the app has been in the background for"), style = MaterialTheme.typography.bodyMedium)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(0 to "Immediately", 1 to "1 min", 5 to "5 min", 15 to "15 min", 60 to "1 hour").forEach { (m, l) ->
+                        listOf(0 to tr("Immediately"), 1 to tr("1 min"), 5 to tr("5 min"), 15 to tr("15 min"), 60 to tr("1 hour")).forEach { (m, l) ->
                             FilterChip(selected = p.lockAfterMin == m, onClick = { p.putLockAfter(m) }, label = { Text(l) })
                         }
                     }
                 }
             }
-            SectionCard("Privacy") {
-                SwitchRow("Hide amounts on overview screens", "Shows ••• instead of totals — handy in public", p.hideAmounts) { p.putHideAmounts(it) }
-                SwitchRow("Block screenshots", "Also hides Ledgerly in the recent-apps view", p.blockScreenshots) { p.putBlockScreenshots(it) }
+            SectionCard(tr("Privacy")) {
+                SwitchRow(tr("Hide amounts on overview screens"), tr("Shows ••• instead of totals — handy in public"), p.hideAmounts) { p.putHideAmounts(it) }
+                SwitchRow(tr("Block screenshots"), tr("Also hides Ledgerly in the recent-apps view"), p.blockScreenshots) { p.putBlockScreenshots(it) }
             }
-            SectionCard("How your data is protected") {
+            SectionCard(tr("How your data is protected")) {
                 listOf(
-                    "All business data is encrypted with AES-256 using a key that only your password can unlock.",
-                    "Ledgerly Cloud only ever receives encrypted data — not even the server can read your invoices.",
-                    "Backup files are encrypted with the password you choose when making them.",
+                    tr("All business data is encrypted with AES-256 using a key that only your password can unlock."),
+                    tr("Ledgerly Cloud only ever receives encrypted data — not even the server can read your invoices."),
+                    tr("Backup files are encrypted with the password you choose when making them."),
                 ).forEach { Row(Modifier.padding(vertical = 4.dp)) { Icon(Icons.Filled.Lock, null, tint = Teal, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(it) } }
             }
         }
@@ -762,55 +794,55 @@ fun UpdatesScreen(ctx: Ctx) {
             val r = withContext(Dispatchers.IO) { Updater.latest(current) }
             checking = false
             when {
-                r == null -> msg = "Couldn't check right now. Try again when you're online."
+                r == null -> msg = tr("Couldn't check right now. Try again when you're online.")
                 r.versionCode > current -> ctx.update = r
-                else -> { ctx.update = null; msg = "You have the latest version ✓" }
+                else -> { ctx.update = null; msg = tr("You have the latest version ✓") }
             }
         }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HeroHeader("Updates", "Installed: ${Updater.currentVersionName(context)}", onBack = { ctx.nav.back() })
+        HeroHeader(tr("Updates"), trf("Installed: {0}", Updater.currentVersionName(context)), onBack = { ctx.nav.back() })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val u = ctx.update
             if (u != null) {
-                SectionCard("New version") {
+                SectionCard(tr("New version")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Star, null, tint = Teal); Spacer(Modifier.width(8.dp))
                         Text(u.name, style = MaterialTheme.typography.titleLarge)
                     }
                     val mb = { b: Long -> String.format(java.util.Locale.US, "%.1f MB", b / 1_048_576.0) }
                     Text(
-                        if (u.hasDelta) "Download: ${mb(u.downloadSize)} — delta update (only what changed; full app ${mb(u.sizeBytes)})"
-                        else "Download: ${mb(u.sizeBytes)}",
+                        if (u.hasDelta) trf("Download: {0} — delta update (only what changed; full app {1})", mb(u.downloadSize), mb(u.sizeBytes))
+                        else trf("Download: {0}", mb(u.sizeBytes)),
                         color = Teal, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp),
                     )
                     if (u.notes.isNotBlank()) Text(u.notes.replace("**", "").replace("## ", ""), modifier = Modifier.padding(vertical = 8.dp))
-                    progress?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth().padding(vertical = 8.dp), color = Teal); Text("Downloading… ${(it * 100).toInt()}%") }
+                    progress?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth().padding(vertical = 8.dp), color = Teal); Text(trf("Downloading… {0}%", (it * 100).toInt())) }
                     Button(onClick = {
-                        if (!Updater.canInstall(context)) { Updater.openInstallPermission(context); msg = "Allow Ledgerly to install updates, then tap Install again."; return@Button }
+                        if (!Updater.canInstall(context)) { Updater.openInstallPermission(context); msg = tr("Allow Ledgerly to install updates, then tap Install again."); return@Button }
                         progress = 0f
                         scope.launch {
                             val f = runCatching { withContext(Dispatchers.IO) { Updater.download(context, u) { p -> scope.launch { progress = p } } } }.getOrNull()
                             progress = null
-                            if (f == null) msg = "Download failed. Check your connection and try again." else Updater.install(context, f)
+                            if (f == null) msg = tr("Download failed. Check your connection and try again.") else Updater.install(context, f)
                         }
                     }, enabled = progress == null, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Download & install") }
-                    Text("Your data stays safe — updates install over the current version.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Download & install")) }
+                    Text(tr("Your data stays safe — updates install over the current version."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            SectionCard("Check for updates") {
+            SectionCard(tr("Check for updates")) {
                 if (msg.isNotBlank()) Text(msg, color = Teal, fontWeight = FontWeight.SemiBold)
                 OutlinedButton(onClick = { check() }, enabled = !checking, shape = RoundedCornerShape(12.dp)) {
                     if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(Icons.Filled.Refresh, null)
-                    Spacer(Modifier.width(8.dp)); Text("Check now")
+                    Spacer(Modifier.width(8.dp)); Text(tr("Check now"))
                 }
-                SwitchRow("Check automatically", "Looks for a new version each time the app opens", ctx.prefs.autoUpdateCheck) { ctx.prefs.putAutoUpdateCheck(it) }
+                SwitchRow(tr("Check automatically"), tr("Looks for a new version each time the app opens"), ctx.prefs.autoUpdateCheck) { ctx.prefs.putAutoUpdateCheck(it) }
             }
-            SectionCard("About") {
-                Row { Icon(Icons.Filled.Info, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text("Ledgerly by Azurafiles") }
-                Row(Modifier.padding(top = 6.dp)) { Icon(Icons.Filled.Build, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text("Version ${Updater.currentVersionName(context)} (build $current)") }
+            SectionCard(tr("About")) {
+                Row { Icon(Icons.Filled.Info, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(tr("Ledgerly by Azurafiles")) }
+                Row(Modifier.padding(top = 6.dp)) { Icon(Icons.Filled.Build, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(trf("Version {0} (build {1})", Updater.currentVersionName(context), current)) }
             }
         }
     }
@@ -824,26 +856,26 @@ private fun PaymentRemindersCard(ctx: Ctx) {
     var every by remember { mutableStateOf(com.dronedirector.ledgerly.android.Reminders.overdueEvery(c)) }
     val canNotify = com.dronedirector.ledgerly.android.Reminders.canNotify(c)
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    SectionCard("Payment reminders") {
-        SwitchRow("Remind me about unpaid invoices", "A notification on this phone when an invoice is due or overdue", on) {
+    SectionCard(tr("Payment reminders")) {
+        SwitchRow(tr("Remind me about unpaid invoices"), tr("A notification on this phone when an invoice is due or overdue"), on) {
             on = it; com.dronedirector.ledgerly.android.Reminders.setOn(c, it)
             if (it && !canNotify && android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
         if (on) {
-            if (!canNotify) Text("Notifications are blocked for Ledgerly — allow them in your phone's settings.", color = MaterialTheme.colorScheme.error)
-            Text("Before the due date", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+            if (!canNotify) Text(tr("Notifications are blocked for Ledgerly — allow them in your phone's settings."), color = MaterialTheme.colorScheme.error)
+            Text(tr("Before the due date"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(0 to "Only on the day", 1 to "1 day", 2 to "2 days", 3 to "3 days", 7 to "1 week").forEach { (d, l) ->
+                listOf(0 to tr("Only on the day"), 1 to tr("1 day"), 2 to tr("2 days"), 3 to tr("3 days"), 7 to tr("1 week")).forEach { (d, l) ->
                     FilterChip(selected = before == d, onClick = { before = d; com.dronedirector.ledgerly.android.Reminders.setDaysBefore(c, d) }, label = { Text(l) })
                 }
             }
-            Text("When overdue, remind me every", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+            Text(tr("When overdue, remind me every"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(1 to "Day", 3 to "3 days", 7 to "Week", 14 to "2 weeks").forEach { (d, l) ->
+                listOf(1 to tr("Day"), 3 to tr("3 days"), 7 to tr("Week"), 14 to tr("2 weeks")).forEach { (d, l) ->
                     FilterChip(selected = every == d, onClick = { every = d; com.dronedirector.ledgerly.android.Reminders.setOverdueEvery(c, d) }, label = { Text(l) })
                 }
             }
-            Text("Tap a notification to open the invoice and send the reminder e-mail below.",
+            Text(tr("Tap a notification to open the invoice and send the reminder e-mail below."),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

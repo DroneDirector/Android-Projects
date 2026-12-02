@@ -1,5 +1,7 @@
 package com.dronedirector.ledgerly.ui
 
+import com.dronedirector.ledgerly.core.tr
+import com.dronedirector.ledgerly.core.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -81,22 +83,23 @@ fun HomeScreen(ctx: Ctx) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader(
             title = "Hi, $firstName",
-            subtitle = co.name.ifBlank { "Let's set up your company" },
+            subtitle = co.name.ifBlank { tr("Let's set up your company") },
             actions = {
+                IconButton(onClick = { ctx.nav.go(Route.Reports) }) { Icon(Icons.Filled.DateRange, tr("Reports"), tint = Color.White) }
                 if (ctx.vault.account()?.cloud == true) {
-                    IconButton(onClick = { ctx.vault.syncNow() }) { Icon(Icons.Filled.Refresh, "Sync now", tint = Color.White) }
+                    IconButton(onClick = { ctx.vault.syncNow() }) { Icon(Icons.Filled.Refresh, tr("Sync now"), tint = Color.White) }
                 }
             },
         ) {
             Spacer(Modifier.height(18.dp))
-            Text("OUTSTANDING", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f))
+            Text(tr("OUTSTANDING"), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f))
             if (ctx.prefs.hideAmounts) Text("•••••", style = MaterialTheme.typography.headlineLarge, color = Color.White)
             else AnimatedMoney(outstanding, cur, MaterialTheme.typography.headlineLarge, Color.White)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HeroChip("${overdue.size} overdue", if (overdue.isEmpty()) Teal else Rose)
-                HeroChip("${openQuotes.size} open quotes", Sky)
-                if (ctx.vault.syncStatus.isNotBlank()) HeroChip(ctx.vault.syncStatus, Color.White)
+                HeroChip(trf("{0} open quotes", openQuotes.size), Sky)
+                if (ctx.vault.syncStatus.isNotBlank()) HeroChip(trSync(ctx.vault.syncStatus), Color.White)
             }
         }
 
@@ -111,8 +114,8 @@ fun HomeScreen(ctx: Ctx) {
                             Icon(Icons.Filled.Star, null, tint = Teal)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("Update available", fontWeight = FontWeight.Bold)
-                                Text("${u.name} — tap to install", style = MaterialTheme.typography.bodyMedium)
+                                Text(tr("Update available"), fontWeight = FontWeight.Bold)
+                                Text(trf("{0} — tap to install", u.name), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -121,16 +124,16 @@ fun HomeScreen(ctx: Ctx) {
 
             // Getting started
             val steps = listOf(
-                Triple("Add your company details", co.name.isNotBlank() && co.address.isNotBlank()) { ctx.nav.go(Route.Company) },
-                Triple("Upload your logo", st.logoFile() != null) { ctx.nav.go(Route.Company) },
-                Triple("Add your first customer", st.customers.isNotEmpty()) { ctx.nav.go(Route.CustomerEdit(null)) },
-                Triple("Create your first invoice", st.docs.any { it.type == DocType.INVOICE }) { ctx.nav.go(Route.DocEdit(null, DocType.INVOICE)) },
+                Triple(tr("Add your company details"), co.name.isNotBlank() && co.address.isNotBlank()) { ctx.nav.go(Route.Company) },
+                Triple(tr("Upload your logo"), st.logoFile() != null) { ctx.nav.go(Route.Company) },
+                Triple(tr("Add your first customer"), st.customers.isNotEmpty()) { ctx.nav.go(Route.CustomerEdit(null)) },
+                Triple(tr("Create your first invoice"), st.docs.any { it.type == DocType.INVOICE }) { ctx.nav.go(Route.DocEdit(null, DocType.INVOICE)) },
             )
             if (steps.any { !it.second }) {
                 Reveal(1) {
-                    SectionCard("Getting started") {
+                    SectionCard(tr("Getting started")) {
                         val done = steps.count { it.second }
-                        Text("$done of ${steps.size} done", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(trf("{0} of {1} done", done, steps.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(8.dp))
                         Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
                             Box(Modifier.fillMaxWidth(done / steps.size.toFloat()).height(8.dp).clip(CircleShape).background(AccentGradient))
@@ -150,11 +153,11 @@ fun HomeScreen(ctx: Ctx) {
             // Quick actions
             Reveal(2) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction("Expense", Icons.Filled.ShoppingCart, listOf(Rose, Color(0xFFFB7185))) { ctx.nav.go(Route.ExpenseEdit(null, scan = true)) }
-                    QuickAction("Invoice", Icons.AutoMirrored.Filled.Send, listOf(Navy, Teal)) { ctx.nav.go(Route.DocEdit(null, DocType.INVOICE)) }
-                    QuickAction("Quote", Icons.Filled.Edit, listOf(Color(0xFF0369A1), Sky)) { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE)) }
-                    QuickAction("Proposal", Icons.Filled.ThumbUp, listOf(Violet, Color(0xFFC084FC))) { ctx.nav.go(Route.DocEdit(null, DocType.PROPOSAL)) }
-                    QuickAction("Customer", Icons.Filled.Person, listOf(Color(0xFFB45309), Amber)) { ctx.nav.go(Route.CustomerEdit(null)) }
+                    QuickAction(tr("Expense"), Icons.Filled.ShoppingCart, listOf(Rose, Color(0xFFFB7185))) { ctx.nav.go(Route.ExpenseEdit(null, scan = true)) }
+                    QuickAction(tr("Invoice"), Icons.AutoMirrored.Filled.Send, listOf(Navy, Teal)) { ctx.nav.go(Route.DocEdit(null, DocType.INVOICE)) }
+                    QuickAction(tr("Quote"), Icons.Filled.Edit, listOf(Color(0xFF0369A1), Sky)) { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE)) }
+                    QuickAction(tr("Proposal"), Icons.Filled.ThumbUp, listOf(Violet, Color(0xFFC084FC))) { ctx.nav.go(Route.DocEdit(null, DocType.PROPOSAL)) }
+                    QuickAction(tr("Customer"), Icons.Filled.Person, listOf(Color(0xFFB45309), Amber)) { ctx.nav.go(Route.CustomerEdit(null)) }
                 }
             }
 
@@ -162,30 +165,47 @@ fun HomeScreen(ctx: Ctx) {
             Reveal(3) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 4) {
                     val m = Modifier.weight(1f).widthIn(min = 150.dp)
-                    StatCard("Received $year", receivedYear, cur, Icons.Filled.CheckCircle, Green, m, hidden = ctx.prefs.hideAmounts)
-                    StatCard("Overdue", overdue.sumOf { it.balance }, cur, Icons.Filled.Warning, Rose, m, sub = "${overdue.size} invoices", hidden = ctx.prefs.hideAmounts) {
+                    StatCard(trf("Received {0}", year), receivedYear, cur, Icons.Filled.CheckCircle, Green, m, hidden = ctx.prefs.hideAmounts)
+                    StatCard(tr("Overdue"), overdue.sumOf { it.balance }, cur, Icons.Filled.Warning, Rose, m, sub = "${overdue.size} invoices", hidden = ctx.prefs.hideAmounts) {
                         ctx.nav.tab(Route.Sales(DocType.INVOICE))
                     }
-                    StatCard("Open quotes", openQuotes.sumOf { it.total }, cur, Icons.Filled.Edit, Sky, m, sub = "${openQuotes.size} waiting", hidden = ctx.prefs.hideAmounts) {
+                    StatCard(tr("Open quotes"), openQuotes.sumOf { it.total }, cur, Icons.Filled.Edit, Sky, m, sub = "${openQuotes.size} waiting", hidden = ctx.prefs.hideAmounts) {
                         ctx.nav.tab(Route.Sales(DocType.QUOTE))
                     }
-                    StatCard("Spent $year", spentYear, cur, Icons.Filled.ShoppingCart, Rose, m, hidden = ctx.prefs.hideAmounts) {
+                    StatCard(trf("Spent {0}", year), spentYear, cur, Icons.Filled.ShoppingCart, Rose, m, hidden = ctx.prefs.hideAmounts) {
                         ctx.nav.tab(Route.Expenses)
                     }
-                    StatCard("Result $year", receivedYear - spentYear, cur, Icons.Filled.Star, Violet, m, sub = "received − spent", hidden = ctx.prefs.hideAmounts)
+                    StatCard(trf("Result {0}", year), receivedYear - spentYear, cur, Icons.Filled.Star, Violet, m, sub = tr("received − spent"), hidden = ctx.prefs.hideAmounts)
                 }
             }
 
             Reveal(4) {
-                SectionCard("Last 6 months") {
+                SectionCard(tr("Last 6 months")) {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Legend(Teal, "Received"); Legend(Rose, "Spent")
+                        Legend(Teal, tr("Received")); Legend(Rose, tr("Spent"))
                     }
                     Spacer(Modifier.height(12.dp))
                     BarChart(
                         months.map { it.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) },
                         receivedPerMonth, spentPerMonth, Teal, Rose,
                     )
+                }
+            }
+
+            Reveal(5) {
+                Card(
+                    Modifier.fillMaxWidth().clickable { ctx.nav.go(Route.Reports) }, shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                ) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.DateRange, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(trf("Reports & {0}", co.taxName), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text(trf("{0} return, profit & loss, unpaid invoices — PDF or spreadsheet for your accountant", co.taxName),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
+                    }
                 }
             }
 
@@ -200,7 +220,7 @@ fun HomeScreen(ctx: Ctx) {
                             Icon(Icons.Filled.DateRange, null, tint = Color(0xFFB45309))
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                if (days == Long.MAX_VALUE) "You haven't made a backup file yet. Tap to make one." else "Your last backup file is $days days old. Tap to make a new one.",
+                                if (days == Long.MAX_VALUE) tr("You haven't made a backup file yet. Tap to make one.") else trf("Your last backup file is {0} days old. Tap to make a new one.", days),
                                 Modifier.weight(1f),
                             )
                         }
@@ -211,7 +231,7 @@ fun HomeScreen(ctx: Ctx) {
             val recent = st.docs.sortedByDescending { it.created }.take(6)
             if (recent.isNotEmpty()) {
                 Reveal(6) {
-                    SectionCard("Recent") {
+                    SectionCard(tr("Recent")) {
                         recent.forEach { d -> DocRow(ctx, d) }
                     }
                 }

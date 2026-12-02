@@ -139,7 +139,19 @@ class DesktopPlatform(
     // ---------- images & receipts ----------
     override fun decodeImage(bytes: ByteArray, maxSide: Int): ImageBitmap? =
         runCatching { org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap() }.getOrNull()
-    override fun prepareReceipt(bytes: ByteArray): ByteArray = bytes
+    override fun prepareReceipt(bytes: ByteArray): ByteArray = runCatching {
+        val max = prefs.imageMaxSide
+        val img = javax.imageio.ImageIO.read(java.io.ByteArrayInputStream(bytes)) ?: return bytes
+        if (max <= 0 || maxOf(img.width, img.height) <= max) return bytes
+        val s = max.toDouble() / maxOf(img.width, img.height)
+        val w = (img.width * s).toInt(); val h = (img.height * s).toInt()
+        val out = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        out.createGraphics().apply {
+            setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+            drawImage(img, 0, 0, w, h, null); dispose()
+        }
+        java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(out, "jpg", it) }.toByteArray()
+    }.getOrDefault(bytes)
     override val canReadReceipts = false
     override suspend fun readReceiptText(bytes: ByteArray): String = ""
 

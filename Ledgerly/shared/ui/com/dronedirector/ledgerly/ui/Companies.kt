@@ -119,11 +119,12 @@ fun CompaniesScreen(ctx: Ctx) {
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(b.name.ifBlank { tr("Unnamed company") }, style = MaterialTheme.typography.titleMedium)
-                                Text(if (active) tr("Active — you're working in this one") else tr("Tap to switch"),
+                                Text((if (active) tr("Active — you're working in this one") else tr("Tap to switch")) +
+                                    if (b.shared) " · " + trf("Shared · {0}", tr(com.dronedirector.ledgerly.core.Roles.label(b.role))) else "",
                                     style = MaterialTheme.typography.bodyMedium, color = if (active) Teal else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            IconButton(onClick = { renaming = b }) { Icon(Icons.Filled.Edit, tr("Rename")) }
-                            if (!active) IconButton(onClick = { deleting = b }) { Icon(Icons.Filled.Delete, tr("Delete")) }
+                            if (!b.shared || b.role == "owner" || b.role == "admin") IconButton(onClick = { renaming = b }) { Icon(Icons.Filled.Edit, tr("Rename")) }
+                            if (!active && !b.shared) IconButton(onClick = { deleting = b }) { Icon(Icons.Filled.Delete, tr("Delete")) }
                         }
                     }
                     Spacer(Modifier.height(8.dp))

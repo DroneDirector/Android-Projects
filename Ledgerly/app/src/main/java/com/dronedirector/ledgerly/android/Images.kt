@@ -17,7 +17,8 @@ object Images {
     private const val MAX_SIDE = 2000
 
     /** Rotates by the camera's EXIF orientation, scales down to [MAX_SIDE] px and re-encodes as JPEG. */
-    fun prepare(bytes: ByteArray): ByteArray {
+    fun prepare(bytes: ByteArray, maxSide: Int = MAX_SIDE): ByteArray {
+        val MAX_SIDE = if (maxSide <= 0) 100_000 else maxSide
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         var sample = 1

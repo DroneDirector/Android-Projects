@@ -25,6 +25,7 @@ class LedgerlyApplication : Application() {
         vault = Vault(filesDir, Build.MODEL ?: "Android", AndroidPlatform.keyProtector) { delay, task -> main.postDelayed({ task() }, delay) }
         prefs = Prefs(AndroidPlatform.keyValue(this, "ledgerly_prefs"))
         I18n.setLanguage(prefs.appLanguage)
+        com.dronedirector.ledgerly.core.Formats.datePattern = prefs.datePattern
         session.locked = prefs.appLock
     }
 }

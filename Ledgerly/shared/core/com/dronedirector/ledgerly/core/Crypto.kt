@@ -42,6 +42,32 @@ object Crypto {
         c.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, data, 0, 12))
         return c.doFinal(data, 12, data.size - 12)
     }
+
+    // ---------- public-key encryption, for sharing a company's key with another user ----------
+    private val oaep = javax.crypto.spec.OAEPParameterSpec("SHA-256", "MGF1",
+        java.security.spec.MGF1ParameterSpec.SHA256, javax.crypto.spec.PSource.PSpecified.DEFAULT)
+
+    /** New RSA-3072 key pair: (public X.509, private PKCS#8). */
+    fun rsaKeyPair(): Pair<ByteArray, ByteArray> {
+        val g = java.security.KeyPairGenerator.getInstance("RSA")
+        g.initialize(3072, rng)
+        val kp = g.generateKeyPair()
+        return kp.public.encoded to kp.private.encoded
+    }
+
+    fun rsaWrap(publicKey: ByteArray, secret: ByteArray): ByteArray {
+        val pub = java.security.KeyFactory.getInstance("RSA").generatePublic(java.security.spec.X509EncodedKeySpec(publicKey))
+        val c = Cipher.getInstance("RSA/ECB/OAEPPadding")
+        c.init(Cipher.ENCRYPT_MODE, pub, oaep)
+        return c.doFinal(secret)
+    }
+
+    fun rsaUnwrap(privateKey: ByteArray, wrapped: ByteArray): ByteArray {
+        val priv = java.security.KeyFactory.getInstance("RSA").generatePrivate(java.security.spec.PKCS8EncodedKeySpec(privateKey))
+        val c = Cipher.getInstance("RSA/ECB/OAEPPadding")
+        c.init(Cipher.DECRYPT_MODE, priv, oaep)
+        return c.doFinal(wrapped)
+    }
 }
 
 /**

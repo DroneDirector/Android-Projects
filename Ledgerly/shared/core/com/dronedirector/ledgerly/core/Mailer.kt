@@ -35,7 +35,8 @@ object Mailer {
 
     fun body(st: Store, d: Doc, reminder: Boolean): String {
         val cu = st.customer(d.customerId)
-        return fillTemplate(if (reminder) st.company.reminderBody else st.company.emailBody, d, st.company, cu)
+        val pay = if (d.type == DocType.INVOICE && d.balance > 0.005) PayOptions.emailText(st.company, d.balance, d.currency, d.number) else ""
+        return fillTemplate(if (reminder) st.company.reminderBody else st.company.emailBody, d, st.company, cu) + pay
     }
 
     /** Fetches "seen" status for recent e-mails. Returns how many became seen. */

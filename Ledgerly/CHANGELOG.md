@@ -1,6 +1,17 @@
 # Ledgerly Pro changelog
 
 ## Unreleased
+- Side menu with every part of the app: Customers, Items, Quotes, Invoices, Sales receipts, Payment links, Payments received, Recurring invoices, Credit notes, Expenses, Time tracking, Projects, Reports, Advanced billing and Settings
+- Users: invite your accountant or colleagues by e-mail with a role (Admin, Accountant, Staff, View only) — the company stays end-to-end encrypted and appears in their own company list
+- Time tracking: start/stop timer, log hours, hourly rates, and bill unbilled time to customers with one tap
+- Sales receipts for sales paid on the spot
+- Payment links: ask for money without an invoice, with MobilePay, PayPal and bank links and QR codes
+- Online payment on invoices: MobilePay and PayPal QR codes and links on the PDF and in e-mails, plus a bank-transfer QR for EUR invoices
+- Payments received: every payment in one list, per year
+- Advanced billing: subscription plans, progress invoices for big jobs, and customer credit from credit notes
+- Settings: Usage stats, Preferences (date format, opening screen, image upload resolution), Taxes (your own tax rates), PDF template options (logo, text size, paper size, footer, signature line, payment QR codes)
+
+## Batch 5
 - Now called Ledgerly Pro, by Pixel Norma
 - Several companies: keep up to 10 companies in one account, each with its own customers, invoices, expenses, settings and logo; switch in Settings → Companies or with the company button on the Home screen
 - Projects / jobs: group quotes, invoices, expenses and trips per job and see invoiced, costs, profit and budget

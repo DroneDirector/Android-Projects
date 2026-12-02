@@ -20,6 +20,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
     implementation("org.json:json:20240303")            // the same JSON API Android has built in
     implementation("org.apache.pdfbox:pdfbox:3.0.3")    // PDFs (Apache 2.0)
+    implementation("com.google.zxing:core:3.5.3")       // QR codes for online payment on invoices
     implementation("net.java.dev.jna:jna-platform:5.15.0") // Windows data protection for "Stay signed in"
 }
 

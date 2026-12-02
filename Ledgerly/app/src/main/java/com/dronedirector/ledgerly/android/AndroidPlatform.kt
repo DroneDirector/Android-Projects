@@ -153,7 +153,7 @@ class AndroidPlatform(
 
     // ---------- images & receipts ----------
     override fun decodeImage(bytes: ByteArray, maxSide: Int): ImageBitmap? = Images.thumbnail(bytes, maxSide)?.asImageBitmap()
-    override fun prepareReceipt(bytes: ByteArray): ByteArray = Images.prepare(bytes)
+    override fun prepareReceipt(bytes: ByteArray): ByteArray = Images.prepare(bytes, prefs.imageMaxSide)
     override val canReadReceipts = true
     override suspend fun readReceiptText(bytes: ByteArray): String = Images.readText(bytes)
 

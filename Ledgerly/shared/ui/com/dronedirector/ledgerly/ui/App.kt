@@ -90,6 +90,17 @@ sealed interface Route {
     data class TripEdit(val id: String?, val project: String = "") : Route
     data object EmailSettings : Route
     data object CustomFields : Route
+    data object UsageStats : Route
+    data object Users : Route
+    data object Preferences : Route
+    data object Taxes : Route
+    data object PaymentSettings : Route
+    data object TimeTracking : Route
+    data class TimeEdit(val id: String?) : Route
+    data object PaymentLinks : Route
+    data object PaymentsReceived : Route
+    data object AdvancedBilling : Route
+    data object RecurringList : Route
 
     companion object {
         fun encode(r: Route): String = when (r) {
@@ -98,6 +109,10 @@ sealed interface Route {
             Security -> "security"; Updates -> "updates"; Recovery -> "recovery"; TwoStep -> "twostep"
             Expenses -> "expenses"; Products -> "products"; Reports -> "reports"; Companies -> "companies"
             Projects -> "projects"; EmailSettings -> "emailset"; CustomFields -> "customfields"
+            UsageStats -> "usage"; Users -> "users"; Preferences -> "prefs"; Taxes -> "taxes"; PaymentSettings -> "payset"
+            TimeTracking -> "time"; PaymentLinks -> "paylinks"; PaymentsReceived -> "payments"; AdvancedBilling -> "advbill"
+            RecurringList -> "recurring"
+            is TimeEdit -> "timeedit|${r.id ?: "-"}"
             is ProjectView -> "projview|${r.id}"
             is ProjectEdit -> "projedit|${r.id ?: "-"}"
             is TripEdit -> "tripedit|${r.id ?: "-"}|${r.project.ifBlank { "-" }}"
@@ -119,6 +134,10 @@ sealed interface Route {
                 "security" -> Security; "updates" -> Updates; "recovery" -> Recovery; "twostep" -> TwoStep
                 "expenses" -> Expenses; "products" -> Products; "reports" -> Reports; "companies" -> Companies
                 "projects" -> Projects; "emailset" -> EmailSettings; "customfields" -> CustomFields
+                "usage" -> UsageStats; "users" -> Users; "prefs" -> Preferences; "taxes" -> Taxes; "payset" -> PaymentSettings
+                "time" -> TimeTracking; "paylinks" -> PaymentLinks; "payments" -> PaymentsReceived; "advbill" -> AdvancedBilling
+                "recurring" -> RecurringList
+                "timeedit" -> TimeEdit(opt(1))
                 "projview" -> ProjectView(p[1])
                 "projedit" -> ProjectEdit(opt(1))
                 "tripedit" -> TripEdit(opt(1), opt(2) ?: "")
@@ -193,7 +212,11 @@ fun LedgerlyApp(platform: PlatformApi) {
                             else -> true
                         }
                     }
-                val nav = Nav(saved) { st -> prefs.putNavStack(st.joinToString("\n") { Route.encode(it) }) }
+                val start = when (prefs.openingScreen) {
+                    "sales" -> Route.Sales(); "expenses" -> Route.Expenses; "customers" -> Route.Customers; "time" -> Route.TimeTracking
+                    else -> Route.Home
+                }
+                val nav = Nav(saved.ifEmpty { listOf(start) }) { st -> prefs.putNavStack(st.joinToString("\n") { Route.encode(it) }) }
                 Ctx(platform, s, nav) {
                     vault.signOut(); prefs.putNavStack(""); platform.reminders?.clear(); app.store = null
                     if (prefs.flag("cleanTemp")) runCatching { platform.workDir.listFiles()?.forEach { it.deleteRecursively() } }
@@ -392,7 +415,7 @@ private fun MainShell(ctx: Ctx) {
     )
     fun selected(t: Tab) = nav.tabRoot::class == t.route::class
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    MenuDrawer(ctx) { BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val wide = maxWidth >= 720.dp
         val content: @Composable () -> Unit = {
             var lastDepth by remember { mutableStateOf(nav.depth) }
@@ -440,6 +463,7 @@ private fun MainShell(ctx: Ctx) {
             }
         }
     }
+    }
 }
 
 @Composable
@@ -474,5 +498,16 @@ private fun Screen(r: Route, ctx: Ctx) {
         is Route.TripEdit -> TripEditScreen(ctx, r)
         Route.EmailSettings -> EmailSettingsScreen(ctx)
         Route.CustomFields -> CustomFieldsScreen(ctx)
+        Route.UsageStats -> UsageStatsScreen(ctx)
+        Route.Users -> UsersScreen(ctx)
+        Route.Preferences -> PreferencesScreen(ctx)
+        Route.Taxes -> TaxesScreen(ctx)
+        Route.PaymentSettings -> PaymentSettingsScreen(ctx)
+        Route.TimeTracking -> TimeTrackingScreen(ctx)
+        is Route.TimeEdit -> TimeEditScreen(ctx, r.id)
+        Route.PaymentLinks -> PaymentLinksScreen(ctx)
+        Route.PaymentsReceived -> PaymentsReceivedScreen(ctx)
+        Route.AdvancedBilling -> AdvancedBillingScreen(ctx)
+        Route.RecurringList -> RecurringListScreen(ctx)
     }
 }

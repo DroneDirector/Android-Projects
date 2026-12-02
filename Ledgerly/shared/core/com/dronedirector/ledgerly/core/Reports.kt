@@ -45,7 +45,7 @@ object Reports {
     }
 
     private fun counted(d: Doc) = d.status != DocStatus.DRAFT && d.status != DocStatus.CANCELLED &&
-        (d.type == DocType.INVOICE || d.type == DocType.CREDIT_NOTE)
+        (d.type.isSale || d.type == DocType.CREDIT_NOTE)
     private fun sign(d: Doc) = if (d.type == DocType.CREDIT_NOTE) -1.0 else 1.0
 
     // ---------------- MVG / VAT ----------------
@@ -94,14 +94,14 @@ object Reports {
     /** All amounts excl. MVG, except [received] / [paidOut] (cash actually in and out, incl. MVG). */
     fun pnl(st: Store, p: Period): Pnl {
         val docs = st.docs.filter { counted(it) && p.contains(it.issueDate) }
-        val sales = docs.filter { it.type == DocType.INVOICE }.sumOf { it.toBase(it.net) }
+        val sales = docs.filter { it.type.isSale }.sumOf { it.toBase(it.net) }
         val credits = docs.filter { it.type == DocType.CREDIT_NOTE }.sumOf { it.toBase(it.net) }
         val exp = st.expenses.filter { p.contains(it.date) }
         val km = st.trips.filter { p.contains(it.date) }.sumOf { it.amount }
         val byCat = (exp.groupBy { it.category }.map { (c, l) -> c to r2(l.sumOf { it.net }) } +
             (if (km > 0) listOf("Mileage" to r2(km)) else emptyList())).sortedByDescending { it.second }
-        val received = st.docs.filter { it.type == DocType.INVOICE }
-            .flatMap { d -> d.payments.map { it.date to d.toBase(it.amount) } }.filter { p.contains(it.first) }.sumOf { it.second }
+        val received = st.docs.filter { it.type.isSale }
+            .flatMap { d -> d.payments.filter { it.creditNoteId.isBlank() }.map { it.date to d.toBase(it.amount) } }.filter { p.contains(it.first) }.sumOf { it.second }
         val paidOut = st.expenses.filter { e -> if (e.isBill) e.paid && p.contains(e.paidDate ?: e.date) else p.contains(e.date) }.sumOf { it.amount }
         return Pnl(r2(sales), r2(credits), byCat, r2(received), r2(paidOut))
     }

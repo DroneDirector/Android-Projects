@@ -104,7 +104,7 @@ fun SalesScreen(ctx: Ctx, initial: DocType) {
     var query by rememberSaveable { mutableStateOf("") }
     val st = ctx.store
     val now = today()
-    val filters = if (type == DocType.INVOICE) listOf("All", "Draft", "Unpaid", "Overdue", "Paid")
+    val filters = if (type == DocType.SALES_RECEIPT) listOf("All") else if (type == DocType.INVOICE) listOf("All", "Draft", "Unpaid", "Overdue", "Paid")
     else listOf("All", "Draft", "Sent", "Accepted", "Declined")
     val list = st.docs.filter { it.type == type }
         .filter { d ->
@@ -231,6 +231,7 @@ fun DocViewScreen(ctx: Ctx, id: String) {
     var mailDialog by remember { mutableStateOf<Boolean?>(null) } // false = document, true = reminder
     var exportDialog by remember { mutableStateOf(false) }
     var poDialog by remember { mutableStateOf(false) }
+    var creditDialog by remember { mutableStateOf<Doc?>(null) }
     val smtpOn = st.company.smtp.configured
 
     // Re-render whenever the document, company or customer changes.
@@ -282,6 +283,15 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                             if (li > 0) item(trf("Add late interest ({0})", fmtMoney(li, d.currency))) { st.addLateInterest(d) }
                         }
                         item(tr("Export…")) { exportDialog = true }
+                        if ((d.type == DocType.QUOTE || d.type == DocType.PROPOSAL) && st.invoicedPct(d) < 100) item(tr("Invoice part (progress)…")) { ctx.nav.go(Route.AdvancedBilling) }
+                        if (d.type == DocType.CREDIT_NOTE && d.status != DocStatus.DRAFT && st.creditLeft(d) > 0.005) item(tr("Use as credit on an invoice…")) { creditDialog = d }
+                        if (d.type == DocType.INVOICE && d.balance > 0.005) {
+                            val cr = st.customerCredit(d.customerId)
+                            if (cr > 0.005) item(trf("Use customer credit ({0})", fmtMoney(cr, d.currency))) {
+                                st.docs.filter { it.type == DocType.CREDIT_NOTE && it.customerId == d.customerId && it.status != DocStatus.DRAFT && st.creditLeft(it) > 0.005 }
+                                    .forEach { cn -> st.doc(d.id)?.let { cur -> if (cur.balance > 0.005) st.applyCredit(cn, cur, st.creditLeft(cn)) } }
+                            }
+                        }
                         if (d.type == DocType.INVOICE) {
                             item(tr("Create credit note")) {
                                 val cn = st.newDoc(DocType.CREDIT_NOTE, d.customerId).copy(
@@ -389,6 +399,9 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                     TextButton(onClick = { ctx.nav.go(Route.RecurringEdit(r.id)) }) { Text(tr("Edit schedule")) }
                 }
             }
+            if (d.type == DocType.INVOICE && d.status != DocStatus.CANCELLED && d.balance > 0.005 &&
+                (st.company.mobilePay.isNotBlank() || st.company.payPalMe.isNotBlank() || (st.company.bankQr && st.company.iban.isNotBlank())))
+                PayOptionsCard(ctx, d.balance, d.currency, d.number, "${d.type.label} ${d.number}")
             SentMailsCard(ctx, d)
             st.project(d.projectId)?.let { p ->
                 SectionCard(tr("Project")) {
@@ -417,6 +430,7 @@ fun DocViewScreen(ctx: Ctx, id: String) {
     mailDialog?.let { rem -> SendEmailDialog(ctx, d, rem) { mailDialog = null } }
     if (exportDialog) ExportDialog(ctx, d) { exportDialog = false }
     if (poDialog) ConvertPoDialog(ctx, d) { poDialog = false }
+    creditDialog?.let { cn -> ApplyCreditDialog(ctx, cn) { creditDialog = null } }
     if (payDialog) PaymentDialog(d.balance, d.currency, { payDialog = false }) { p ->
         val nd = d.copy(payments = d.payments + p)
         st.saveDoc(nd.copy(status = if (nd.balance <= 0.005) DocStatus.PAID else DocStatus.SENT))
@@ -542,7 +556,7 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
                     Field(tr("Number"), d.number, { d = d.copy(number = it) })
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         DateField(tr("Date"), d.issueDate, { v -> v?.let { d = d.copy(issueDate = it) } }, Modifier.weight(1f))
-                        if (d.type != DocType.CREDIT_NOTE) DateField(
+                        if (d.type != DocType.CREDIT_NOTE && d.type != DocType.SALES_RECEIPT) DateField(
                             when (d.type) { DocType.INVOICE -> tr("Due date"); DocType.PURCHASE_ORDER -> tr("Delivery by"); else -> tr("Valid until") }, d.dueDate,
                             { v -> v?.let { d = d.copy(dueDate = it) } }, Modifier.weight(1f),
                         )
@@ -559,6 +573,17 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
                         DateField(tr("Delivery date (optional)"), d.deliveryDate, { d = d.copy(deliveryDate = it) }, clearable = true)
                     Field(tr("Reference / PO number (optional)"), d.reference, { d = d.copy(reference = it) })
                     ProjectPicker(ctx, d.projectId) { d = d.copy(projectId = it) }
+                    if (d.type == DocType.SALES_RECEIPT) {
+                        Text(tr("Paid with"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                        val method = d.payments.firstOrNull()?.method ?: "Card"
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Card", "Cash", "MobilePay", "Bank transfer", "PayPal", "Other").forEach { m ->
+                                FilterChip(selected = method == m, onClick = {
+                                    d = d.copy(payments = listOf(Payment(id = d.payments.firstOrNull()?.id ?: newId(), date = d.issueDate, amount = d.total, method = m)))
+                                }, label = { Text(tr(m)) })
+                            }
+                        }
+                    }
                 }
 
                 SectionCard(tr("Currency")) {
@@ -664,7 +689,7 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
     editItem?.let { item ->
         ItemDialog(item, co.taxName, { editItem = null },
             onDelete = { d = d.copy(items = d.items.filterNot { it.id == item.id }); editItem = null },
-            products = st.products, onSaveProduct = { st.saveProduct(it) },
+            products = st.products, onSaveProduct = { st.saveProduct(it) }, rates = co.taxRates.map { it.rate },
         ) { saved ->
             d = d.copy(items = if (d.items.any { it.id == saved.id }) d.items.map { if (it.id == saved.id) saved else it } else d.items + saved)
             editItem = null; err = ""
@@ -684,6 +709,7 @@ fun ItemDialog(
     item: LineItem, taxName: String, dismiss: () -> Unit, onDelete: () -> Unit,
     products: List<com.dronedirector.ledgerly.core.Product> = emptyList(),
     onSaveProduct: ((com.dronedirector.ledgerly.core.Product) -> Unit)? = null,
+    rates: List<Double> = listOf(0.0, 12.5, 25.0),
     save: (LineItem) -> Unit,
 ) {
     var li by remember { mutableStateOf(item) }
@@ -709,7 +735,7 @@ fun ItemDialog(
                     NumField(trf("Unit price (excl. {0})", taxName), li.unitPrice, { v -> li = li.copy(unitPrice = v) }, Modifier.fillMaxWidth())
                     Text("$taxName rate", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(0.0, 12.5, 25.0).forEach { r ->
+                        rates.distinct().forEach { r ->
                             FilterChip(selected = li.taxRate == r, onClick = { li = li.copy(taxRate = r); version++ }, label = { Text("${fmtQty(r)}%") })
                         }
                     }

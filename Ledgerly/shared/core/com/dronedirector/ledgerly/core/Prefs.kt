@@ -31,6 +31,15 @@ class Prefs(private val kv: KeyValue) {
         private set
     var hasPin by mutableStateOf(kv.getString("pinHash", "").isNotBlank())
         private set
+    /** Settings → Preferences. */
+    var datePattern by mutableStateOf(kv.getString("datePattern", "dd.MM.yyyy"))
+        private set
+    /** "home", "sales", "expenses", "customers", "time". */
+    var openingScreen by mutableStateOf(kv.getString("openingScreen", "home"))
+        private set
+    /** Longest side of uploaded receipt images in pixels (0 = original size). */
+    var imageMaxSide by mutableStateOf(kv.getInt("imageMaxSide", 2000))
+        private set
     var hideAmounts by mutableStateOf(kv.getBoolean("hideAmounts", false))
         private set
     var blockScreenshots by mutableStateOf(kv.getBoolean("blockScreenshots", false))
@@ -59,6 +68,9 @@ class Prefs(private val kv: KeyValue) {
     fun putTheme(v: String) { theme = v; kv.putString("theme", v) }
     fun putAppLock(v: Boolean) { appLock = v; kv.putBoolean("appLock", v) }
     fun putLockAfter(v: Int) { lockAfterMin = v; kv.putInt("lockAfterMin", v) }
+    fun putDatePattern(v: String) { datePattern = v; kv.putString("datePattern", v); Formats.datePattern = v }
+    fun putOpeningScreen(v: String) { openingScreen = v; kv.putString("openingScreen", v) }
+    fun putImageMaxSide(v: Int) { imageMaxSide = v; kv.putInt("imageMaxSide", v) }
     fun putUseBiometric(v: Boolean) { useBiometric = v; kv.putBoolean("useBiometric", v) }
     fun putUseDeviceLock(v: Boolean) { useDeviceLock = v; kv.putBoolean("useDeviceLock", v) }
 

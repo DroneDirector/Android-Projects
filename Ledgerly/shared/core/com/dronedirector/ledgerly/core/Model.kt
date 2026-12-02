@@ -10,8 +10,14 @@ fun newId(): String = UUID.randomUUID().toString()
 fun today(): Long = LocalDate.now().toEpochDay()
 fun r2(v: Double): Double = round(v * 100.0) / 100.0
 
-private val dateFmt = DateTimeFormatter.ofPattern("dd.MM.yyyy")
-fun fmtDate(epochDay: Long?): String = if (epochDay == null) "" else LocalDate.ofEpochDay(epochDay).format(dateFmt)
+/** Display formats chosen in Settings → Preferences (device setting). */
+object Formats {
+    val datePatterns = listOf("dd.MM.yyyy", "dd-MM-yyyy", "dd/MM/yyyy", "yyyy-MM-dd", "MM/dd/yyyy", "d. MMM yyyy")
+    var datePattern: String = "dd.MM.yyyy"
+        set(v) { field = v; fmt = runCatching { DateTimeFormatter.ofPattern(v) }.getOrDefault(DateTimeFormatter.ofPattern("dd.MM.yyyy")) }
+    internal var fmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+}
+fun fmtDate(epochDay: Long?): String = if (epochDay == null) "" else LocalDate.ofEpochDay(epochDay).format(Formats.fmt)
 
 private val moneyLocale = Locale("da", "DK")
 fun fmtNum(v: Double): String = String.format(moneyLocale, "%,.2f", v)
@@ -93,6 +99,29 @@ data class Company(
     val peppolId: String = "",
     /** Two-letter country code (FO = Faroe Islands), used in e-invoices. */
     val countryCode: String = "FO",
+    val srPrefix: String = "SR-",
+    val nextSrNo: Int = 1001,
+    /** Your tax rates (the default is pre-selected on new lines). */
+    val taxRates: List<TaxRate> = DefaultTaxRates,
+    // ---- PDF template options ----
+    val pdfShowLogo: Boolean = true,
+    val pdfFooter: String = "",
+    /** 0.9 = small, 1.0 = normal, 1.12 = large text. */
+    val pdfFontScale: Double = 1.0,
+    val pdfShowPayOptions: Boolean = true,
+    val pdfSignature: Boolean = false,
+    val pdfShowSku: Boolean = false,
+    /** "A4" or "LETTER". */
+    val pdfPaper: String = "A4",
+    // ---- online payment ----
+    /** MobilePay number (phone or MobilePay Box/Erhverv number). */
+    val mobilePay: String = "",
+    /** PayPal.me name, e.g. "dronedirector". */
+    val payPalMe: String = "",
+    /** Show a bank-transfer QR code (EPC / SEPA) on invoices — needs IBAN + BIC. */
+    val bankQr: Boolean = true,
+    /** Subscription plans (Advanced billing). */
+    val plans: List<Plan> = emptyList(),
     val template: String = TemplateId.CLASSIC.name,
     val accent: Long = Accents.first().argb,
 )
@@ -128,10 +157,13 @@ enum class DocType(val title: String, val plural: String) {
     QUOTE("Quote", "Quotes"),
     PROPOSAL("Proposal", "Proposals"),
     CREDIT_NOTE("Credit note", "Credit notes"),
-    PURCHASE_ORDER("Purchase order", "Purchase orders");
+    PURCHASE_ORDER("Purchase order", "Purchase orders"),
+    SALES_RECEIPT("Sales receipt", "Sales receipts");
 
     /** Sales documents (purchase orders go to suppliers). */
     val isSales: Boolean get() = this != PURCHASE_ORDER
+    /** Counts as a sale (revenue): invoices and sales receipts. */
+    val isSale: Boolean get() = this == INVOICE || this == SALES_RECEIPT
 
     /** In the app's language ([title] stays English for internal use). */
     val label: String get() = tr(title)
@@ -163,6 +195,8 @@ data class Payment(
     val amount: Double = 0.0,
     val method: String = "Bank transfer",
     val note: String = "",
+    /** Set when this "payment" is credit from a credit note (not cash). */
+    val creditNoteId: String = "",
 )
 
 data class Doc(
@@ -416,4 +450,80 @@ data class Trip(
 }
 
 /** One of up to 10 companies in the account. [data] holds a non-active company's data (JSON). */
-data class Book(val id: String, val name: String, val data: String? = null)
+data class Book(
+    val id: String, val name: String, val data: String? = null,
+    /** Set when the company is shared with other users through Ledgerly Cloud. */
+    val sharedId: String = "",
+    /** Your role in a shared company: owner, admin, accountant, staff or viewer. */
+    val role: String = "owner",
+    val sharedVersion: Long = 0,
+    /** Changed here since the last upload. */
+    val dirty: Boolean = false,
+) {
+    val shared: Boolean get() = sharedId.isNotBlank()
+}
+
+/** What each role may do in a shared company. */
+object Roles {
+    val all = listOf("owner", "admin", "accountant", "staff", "viewer")
+    fun label(r: String) = when (r) { "owner" -> "Owner"; "admin" -> "Admin"; "accountant" -> "Accountant"; "staff" -> "Staff"; else -> "View only" }
+    fun canEdit(r: String) = r != "viewer"
+    fun canManageUsers(r: String) = r == "owner" || r == "admin"
+    fun canSeeReports(r: String) = r != "staff"
+    fun canDelete(r: String) = r == "owner" || r == "admin" || r == "accountant"
+    fun canChangeSettings(r: String) = r == "owner" || r == "admin"
+}
+
+data class TaxRate(val id: String = newId(), val name: String = "", val rate: Double = 0.0, val isDefault: Boolean = false)
+
+val DefaultTaxRates = listOf(
+    TaxRate("mvg25", "MVG", 25.0, true),
+    TaxRate("zero", "0 %", 0.0),
+    TaxRate("exempt", "Exempt", 0.0),
+)
+
+/** Time spent on work — billable to a customer or project. [startedAt] > 0 = timer running. */
+data class TimeEntry(
+    val id: String = newId(),
+    val date: Long = today(),
+    val task: String = "",
+    val notes: String = "",
+    val minutes: Int = 0,
+    val rate: Double = 0.0,
+    val billable: Boolean = true,
+    val projectId: String = "",
+    val customerId: String = "",
+    val billedOn: String = "",
+    val startedAt: Long = 0L,
+) {
+    val running: Boolean get() = startedAt > 0
+    /** Minutes including a running timer. */
+    fun totalMinutes(now: Long = System.currentTimeMillis()): Int = minutes + if (running) ((now - startedAt) / 60_000L).toInt() else 0
+    val hours: Double get() = minutes / 60.0
+    val amount: Double get() = r2(hours * rate)
+}
+
+/** A request for money without an invoice — shared as a link / QR code. */
+data class PaymentLink(
+    val id: String = newId(),
+    val number: String = "",
+    val created: Long = today(),
+    val customerId: String = "",
+    val amount: Double = 0.0,
+    val currency: String = "DKK",
+    val description: String = "",
+    val paid: Boolean = false,
+    val paidDate: Long? = null,
+    val method: String = "",
+    val expires: Long? = null,
+)
+
+/** A subscription plan — assigning it to a customer makes a recurring invoice. */
+data class Plan(
+    val id: String = newId(),
+    val name: String = "",
+    val description: String = "",
+    val price: Double = 0.0,
+    val taxRate: Double = 25.0,
+    val frequency: Frequency = Frequency.MONTHLY,
+)

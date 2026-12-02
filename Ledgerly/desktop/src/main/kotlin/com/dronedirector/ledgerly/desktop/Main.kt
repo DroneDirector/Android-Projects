@@ -40,6 +40,7 @@ fun main() {
     }
     val prefs = Prefs(FileKeyValue(java.io.File(dir, "settings.json")))
     I18n.setLanguage(prefs.appLanguage)
+    com.dronedirector.ledgerly.core.Formats.datePattern = prefs.datePattern
     val session = AppSession()
     session.locked = prefs.appLock
 

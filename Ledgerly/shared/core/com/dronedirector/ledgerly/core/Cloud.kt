@@ -182,6 +182,87 @@ class Cloud(private val baseUrl: String = URL_DEFAULT, private val apiKey: Strin
     }
 
     // ---------- HTTP ----------
+    // ---------- sharing companies with other users ----------
+    data class UserKeys(val publicKey: String, val privateKeyEnc: String)
+    data class Member(val bookId: String, val email: String, val userId: String?, val role: String, val wrappedKey: String?)
+    data class SharedBook(val id: String, val name: String, val data: String, val version: Long, val owner: String)
+
+    fun getKeys(s: Session): UserKeys? {
+        val arr = JSONArray(call("GET", "/rest/v1/user_keys?user_id=eq.${s.uid}&select=public_key,private_key_enc", null, s.access))
+        val o = arr.optJSONObject(0) ?: return null
+        return UserKeys(o.optString("public_key"), o.optString("private_key_enc"))
+    }
+    fun putKeys(s: Session, k: UserKeys) {
+        call("POST", "/rest/v1/user_keys", JSONObject().put("user_id", s.uid).put("public_key", k.publicKey).put("private_key_enc", k.privateKeyEnc).toString(),
+            s.access, mapOf("Prefer" to "resolution=merge-duplicates"))
+    }
+    /** (user id, public key) of the account with this e-mail, if it exists and has keys. */
+    fun findUser(s: Session, email: String): Pair<String, String>? {
+        val arr = JSONArray(call("POST", "/rest/v1/rpc/ledgerly_find_user", JSONObject().put("p_email", email).toString(), s.access))
+        val o = arr.optJSONObject(0) ?: return null
+        return o.optString("user_id") to o.optString("public_key")
+    }
+    fun publicKeyOf(s: Session, uid: String): String? {
+        val r = call("POST", "/rest/v1/rpc/ledgerly_public_key_of", JSONObject().put("uid", uid).toString(), s.access).trim()
+        return if (r == "null" || r.isBlank()) null else r.trim('"')
+    }
+    fun claimInvites(s: Session) = runCatching { call("POST", "/rest/v1/rpc/ledgerly_claim_invites", "{}", s.access) }
+
+    fun createSharedBook(s: Session, name: String, data: String): String {
+        val arr = JSONArray(call("POST", "/rest/v1/shared_books", JSONObject().put("owner", s.uid).put("name", name).put("data", data).put("version", 1).toString(),
+            s.access, mapOf("Prefer" to "return=representation")))
+        return arr.getJSONObject(0).getString("id")
+    }
+    fun sharedBook(s: Session, id: String): SharedBook? {
+        val arr = JSONArray(call("GET", "/rest/v1/shared_books?id=eq.$id&select=id,name,data,version,owner", null, s.access))
+        val o = arr.optJSONObject(0) ?: return null
+        return SharedBook(o.getString("id"), o.optString("name"), o.optString("data"), o.optLong("version"), o.optString("owner"))
+    }
+    fun sharedVersions(s: Session, ids: List<String>): Map<String, Long> {
+        if (ids.isEmpty()) return emptyMap()
+        val arr = JSONArray(call("GET", "/rest/v1/shared_books?id=in.(${ids.joinToString(",")})&select=id,version", null, s.access))
+        return (0 until arr.length()).associate { arr.getJSONObject(it).getString("id") to arr.getJSONObject(it).optLong("version") }
+    }
+    fun putSharedBook(s: Session, id: String, name: String, data: String, version: Long) {
+        call("POST", "/rest/v1/rpc/ledgerly_put_book", JSONObject().put("p_id", id).put("p_name", name).put("p_data", data)
+            .put("p_version", version).toString(), s.access)
+    }
+    fun deleteSharedBook(s: Session, id: String) { call("DELETE", "/rest/v1/shared_books?id=eq.$id", null, s.access) }
+
+    private fun member(o: JSONObject) = Member(o.optString("book_id"), o.optString("email"),
+        if (o.isNull("user_id")) null else o.optString("user_id"), o.optString("role"), if (o.isNull("wrapped_key")) null else o.optString("wrapped_key"))
+    /** My memberships (books shared with me, and books I share). */
+    fun myMemberships(s: Session): List<Member> {
+        val arr = JSONArray(call("GET", "/rest/v1/book_members?user_id=eq.${s.uid}&select=book_id,email,user_id,role,wrapped_key", null, s.access))
+        return (0 until arr.length()).map { member(arr.getJSONObject(it)) }
+    }
+    fun members(s: Session, bookId: String): List<Member> {
+        val arr = JSONArray(call("GET", "/rest/v1/book_members?book_id=eq.$bookId&select=book_id,email,user_id,role,wrapped_key&order=created_at", null, s.access))
+        return (0 until arr.length()).map { member(arr.getJSONObject(it)) }
+    }
+    fun addMember(s: Session, m: Member) {
+        call("POST", "/rest/v1/book_members", JSONObject().put("book_id", m.bookId).put("email", m.email.lowercase().trim())
+            .put("user_id", m.userId ?: JSONObject.NULL).put("role", m.role).put("wrapped_key", m.wrappedKey ?: JSONObject.NULL).toString(),
+            s.access, mapOf("Prefer" to "resolution=merge-duplicates"))
+    }
+    fun updateMember(s: Session, bookId: String, email: String, role: String? = null, wrappedKey: String? = null) {
+        call("POST", "/rest/v1/rpc/ledgerly_set_member", JSONObject().put("p_book", bookId).put("p_email", email)
+            .put("p_role", role ?: JSONObject.NULL).put("p_wrapped", wrappedKey ?: JSONObject.NULL).toString(), s.access)
+    }
+    fun removeMember(s: Session, bookId: String, email: String) {
+        call("DELETE", "/rest/v1/book_members?book_id=eq.$bookId&email=eq.${enc(email)}", null, s.access)
+    }
+    fun uploadShared(s: Session, bookId: String, name: String, bytes: ByteArray) =
+        raw("POST", "/storage/v1/object/attachments/shared/$bookId/${enc(name)}", bytes, s.access,
+            mapOf("x-upsert" to "true", "Content-Type" to "application/octet-stream"))
+    fun downloadShared(s: Session, bookId: String, name: String): ByteArray =
+        raw("GET", "/storage/v1/object/attachments/shared/$bookId/${enc(name)}", null, s.access)
+    fun listShared(s: Session, bookId: String): List<String> {
+        val body = JSONObject().put("prefix", "shared/$bookId").put("limit", 1000)
+        val arr = JSONArray(call("POST", "/storage/v1/object/list/attachments", body.toString(), s.access))
+        return (0 until arr.length()).map { arr.getJSONObject(it).optString("name") }.filter { it.isNotBlank() }
+    }
+
     /** Cloud space used by this account and its limit in bytes (limit null = unlimited). */
     fun usage(s: Session): Pair<Long, Long?> {
         val arr = JSONArray(call("POST", "/rest/v1/rpc/ledgerly_usage", "{}", s.access))

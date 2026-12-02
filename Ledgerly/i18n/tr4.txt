@@ -1,0 +1,184 @@
+Accountant | Revisor | Grannskoðari
+Add MobilePay, PayPal or your IBAN in Settings → Online payment, and customers can pay with one tap. | Tilføj MobilePay, PayPal eller dit IBAN i Indstillinger → Onlinebetaling, så kan kunderne betale med ét tryk. | Legg MobilePay, PayPal ella títt IBAN afturat í Stillingar → Gjalding á netinum, so kunnu kundarnir gjalda við einum trýsti.
+Add tax rate | Tilføj momssats | Legg MVG-sats afturat
+Add time | Tilføj tid | Legg tíð afturat
+Admin | Administrator | Umsitari
+Advanced billing | Avanceret fakturering | Víðkað rokning
+All bookkeeping, reports and settings — not users | Al bogføring, rapporter og indstillinger — ikke brugere | Øll bókhald, frágreiðingar og stillingar — ikki brúkarar
+All time | Altid | Alla tíðina
+Ask for money without an invoice — a link and QR code for MobilePay, PayPal or bank transfer. | Bed om penge uden en faktura — et link og en QR-kode til MobilePay, PayPal eller bankoverførsel. | Bið um pening uttan rokning — eitt leinki og ein QR-kota til MobilePay, PayPal ella bankaflyting.
+Bank transfer QR | QR til bankoverførsel | QR til bankaflyting
+Banking apps fill in account, amount and reference by scanning it | Bankapps udfylder konto, beløb og reference ved at scanne den | Bankaappir fylla út kontu, upphædd og tilvísing við at skanna hana
+Bill time | Fakturér tid | Rokna tíð
+Bill {0} h… | Fakturér {0} t… | Rokna {0} t…
+Billable | Fakturerbar | Kann roknast
+Can look at everything, can't change anything | Kan se alt, kan ikke ændre noget | Kann síggja alt, kann ikki broyta nakað
+Choose a customer for time without one… | Vælg en kunde til tid uden kunde… | Vel ein kunda til tíð uttan kunda…
+Copy link | Kopiér link | Avrita leinki
+Create invoice | Opret faktura | Stovna rokning
+Credit notes you haven't paid back can be used as payment on the customer's next invoice. | Kreditnotaer, du ikke har betalt tilbage, kan bruges som betaling på kundens næste faktura. | Kreditnotur, ið tú ikki hevur goldið aftur, kunnu brúkast sum gjald á næstu rokning hjá kundanum.
+Credit used on {0} | Kredit brugt på {0} | Kredit brúkt á {0}
+Customer credit | Kundekredit | Kundakredit
+Customers and suppliers | Kunder og leverandører | Kundar og veitarar
+Customers can pay straight from the invoice: the PDF shows QR codes and the e-mail has links. You mark the invoice paid when the money arrives. | Kunderne kan betale direkte fra fakturaen: PDF'en viser QR-koder, og e-mailen har links. Du markerer fakturaen betalt, når pengene kommer. | Kundarnir kunnu gjalda beinleiðis frá rokningini: PDF-skjalið vísir QR-kotur, og teldubrævið hevur leinki. Tú merkir rokningina goldna, tá ið peningurin kemur.
+Date format | Datoformat | Dagfestingarsnið
+Date format, opening screen, image upload resolution | Datoformat, startskærm, opløsning af billeder | Dagfestingarsnið, byrjanarskíggi, upploysn á myndum
+Delete this time entry? | Slet denne tidsregistrering? | Strika hesa tíðarskrásetingina?
+Description (optional) | Beskrivelse (valgfrit) | Lýsing (valfrítt)
+E-mails sent | Sendte e-mails | Send teldubrøv
+E.g. “Thank you for flying with us” or your registration details | F.eks. “Tak fordi du fløj med os” eller dine registreringsoplysninger | T.d. “Takk fyri at tú fleyg við okkum” ella skrásetingarupplýsingar tínar
+E.g. “dronedirector” for paypal.me/dronedirector | F.eks. “dronedirector” for paypal.me/dronedirector | T.d. “dronedirector” fyri paypal.me/dronedirector
+Each customer gets a draft invoice with the hours as lines, grouped by task and rate. | Hver kunde får en fakturakladde med timerne som linjer, grupperet efter opgave og sats. | Hvør kundi fær eitt rokningaruppskot við tímunum sum linjum, bólkað eftir uppgávu og satsi.
+Each person signs in with their own Ledgerly Pro account. The company's data is shared end-to-end encrypted — only the people you invite can open it. | Hver person logger ind med sin egen Ledgerly Pro-konto. Firmaets data deles end-to-end-krypteret — kun dem, du inviterer, kan åbne dem. | Hvør persónur ritar inn við síni egnu Ledgerly Pro-kontu. Dáturnar hjá fyritøkuni verða deildar endi-til-enda bronglaðar — bara tey, tú bjóðar, kunnu lata tær upp.
+Edit payment link | Redigér betalingslink | Rætta gjaldsleinki
+Edit plan | Redigér plan | Rætta ætlan
+Edit time | Redigér tid | Rætta tíð
+Everyone you invited loses access. The company and all its data stay with you. | Alle, du har inviteret, mister adgang. Firmaet og alle data bliver hos dig. | Øll, tú hevur bjóðað, missa atgongd. Fyritøkan og allar dáturnar verða verandi hjá tær.
+Everything, including inviting and removing users | Alt, også at invitere og fjerne brugere | Alt, eisini at bjóða og taka burtur brúkarar
+Everything, including users and deleting the company | Alt, også brugere og sletning af firmaet | Alt, eisini brúkarar og at strika fyritøkuna
+Final invoice | Slutfaktura | Endalig rokning
+Fixed packages you sell again and again — e.g. a monthly drone-photo package. Subscribe a customer and the invoices are made automatically. | Faste pakker, du sælger igen og igen — f.eks. en månedlig dronefotopakke. Tilmeld en kunde, så laves fakturaerne automatisk. | Fastir pakkar, tú selur aftur og aftur — t.d. ein mánaðarligur drónumyndapakki. Tekna ein kunda, so verða rokningarnar gjørdar sjálvvirkandi.
+Footer text (optional) | Sidefodstekst (valgfrit) | Fótatekstur (valfrítt)
+For this device | For denne enhed | Fyri hesa eindina
+High | Høj | Høg
+Hourly rate | Timepris | Tímaprísur
+Hours | Timer | Tímar
+Hours logged | Registrerede timer | Skrásettir tímar
+How much you've made, stored and synced | Hvor meget du har lavet, gemt og synkroniseret | Hvussu nógv tú hevur gjørt, goymt og samstillað
+Image upload resolution | Opløsning af billeder | Upploysn á myndum
+Invitation saved — {0} gets access after creating an account | Invitation gemt — {0} får adgang efter at have oprettet en konto | Innbjóðing goymd — {0} fær atgongd eftir at hava stovnað eina kontu
+Invite | Invitér | Bjóða
+Invite someone | Invitér nogen | Bjóða onkrum
+Invite your accountant or colleagues | Invitér din revisor eller kolleger | Bjóða grannskoðaranum ella starvsfelagum
+Invited — access is given at the next sync | Inviteret — adgang gives ved næste synkronisering | Boðin/boðið — atgongd verður givin við næstu samstilling
+Invited — waiting for them to create an account | Inviteret — venter på, at de opretter en konto | Boðin/boðið — bíðar eftir, at tey stovna eina kontu
+Invoice a big job in parts — e.g. 30 % at start, 40 % halfway. The final invoice subtracts what's already been invoiced. | Fakturér en stor opgave i dele — f.eks. 30 % ved start, 40 % halvvejs. Slutfakturaen trækker det allerede fakturerede fra. | Rokna eitt stórt arbeiði í pørtum — t.d. 30 % við byrjan, 40 % á hálvari leið. Endaliga rokningin dregur frá tað, ið longu er roknað.
+Invoice part (progress)… | Fakturér en del (acontofaktura)… | Rokna ein part (framgongd)…
+Invoice part of {0} | Fakturér en del af {0} | Rokna ein part av {0}
+Invoice part… | Fakturér en del… | Rokna ein part…
+Invoice: {0} incl. tax | Faktura: {0} inkl. moms | Rokning: {0} við MVG
+It disappears from your account. The owner keeps all the data. | Det forsvinder fra din konto. Ejeren beholder alle data. | Hon hvørvur úr kontu tíni. Eigarin varðveitir allar dáturnar.
+Large | Stor | Stór
+Leave this company | Forlad dette firma | Far úr hesi fyritøkuni
+Leave this company? | Forlad dette firma? | Far úr hesi fyritøkuni?
+Link copied | Link kopieret | Leinki avritað
+Log time | Registrér tid | Skráset tíð
+Make one for a deposit, a quick job or anything you want paid now. | Lav et til et depositum, en hurtig opgave eller alt, du vil have betalt nu. | Ger eitt til eitt forgjald, eitt skjótt arbeiði ella alt, tú vilt hava goldið nú.
+Make quotes, invoices, expenses and time — no reports | Lav tilbud, fakturaer, udgifter og tid — ingen rapporter | Ger tilboð, rokningar, útreiðslur og tíð — ongar frágreiðingar
+Menu | Menu | Valmynd
+Minutes | Minutter | Minuttir
+MobilePay | MobilePay | MobilePay
+MobilePay number | MobilePay-nummer | MobilePay-nummar
+MobilePay, PayPal and bank QR on unpaid invoices | MobilePay, PayPal og bank-QR på ubetalte fakturaer | MobilePay, PayPal og banka-QR á ógoldnum rokningum
+MobilePay, PayPal and bank transfer QR on invoices | MobilePay, PayPal og QR til bankoverførsel på fakturaer | MobilePay, PayPal og QR til bankaflyting á rokningum
+Needs your IBAN and SWIFT/BIC in Company profile. | Kræver dit IBAN og SWIFT/BIC i Firmaprofil. | Krevur títt IBAN og SWIFT/BIC í Fyritøkuprofil.
+New payment link | Nyt betalingslink | Nýtt gjaldsleinki
+New plan | Ny plan | Nýggj ætlan
+No open quotes or proposals. | Ingen åbne tilbud eller forslag. | Eingi opin tilboð ella uppskot.
+No paid links | Ingen betalte links | Eingi goldin leinki
+No payment links yet | Ingen betalingslinks endnu | Eingi gjaldsleinki enn
+No payments this year | Ingen betalinger i år | Eingi gjøld í ár
+No time logged yet | Ingen tid registreret endnu | Eingin tíð skrásett enn
+No unused credit. | Ingen ubrugt kredit. | Eingin ónýttur kredittur.
+Normal | Normal | Vanlig
+On the PDF | På PDF'en | Á PDF-skjalinum
+On this device (photos and logo, encrypted) | På denne enhed (billeder og logo, krypteret) | Á hesi eindini (myndir og logo, bronglað)
+Online payment | Onlinebetaling | Gjalding á netinum
+Only you use this company. Invite your accountant, a colleague or an assistant — they sign in with their own account and see this company in their company list. | Kun du bruger dette firma. Invitér din revisor, en kollega eller en assistent — de logger ind med deres egen konto og ser firmaet i deres firmaliste. | Bara tú brúkar hesa fyritøkuna. Bjóða grannskoðaranum, einum starvsfelaga ella einum hjálpara — tey rita inn við síni egnu kontu og síggja fyritøkuna í síni fyritøkuyvirlit.
+Opening screen | Startskærm | Byrjanarskíggi
+Original | Original | Upprunalig
+Overview screens | Oversigtsskærme | Yvirlitsskíggjar
+Owner | Ejer | Eigari
+PDF template customization | Tilpasning af PDF-skabelon | Tillaging av PDF-skabelón
+Paper size | Papirstørrelse | Pappírsstødd
+Pay online | Betal online | Gjald á netinum
+PayPal | PayPal | PayPal
+PayPal.me name | PayPal.me-navn | PayPal.me-navn
+Payment link | Betalingslink | Gjaldsleinki
+Payment links | Betalingslinks | Gjaldsleinki
+Payments received | Modtagne betalinger | Móttikin gjøld
+Payments you record on invoices, sales receipts and payment links show up here. | Betalinger, du registrerer på fakturaer, kvitteringer og betalingslinks, vises her. | Gjøld, ið tú skrásetur á rokningum, kvittanum og gjaldsleinkjum, síggjast her.
+People with access | Personer med adgang | Fólk við atgongd
+Plans, progress invoices and credit | Planer, acontofakturaer og kredit | Ætlanir, framgongdarrokningar og kredittur
+Preferences | Præferencer | Tillagingar
+Progress invoices | Acontofakturaer | Framgongdarrokningar
+RECEIVED | MODTAGET | MÓTTIKIÐ
+Rate | Sats | Satsur
+Receipt photos and pictures are resized to this before they're saved. Smaller saves cloud space; higher keeps fine print readable. | Kvitteringsbilleder og andre billeder skaleres til dette, før de gemmes. Mindre sparer plads i skyen; højere holder småt tryk læseligt. | Kvittanarmyndir og aðrar myndir verða broyttar til hesa stødd, áðrenn tær verða goymdar. Minni sparir pláss í skýnum; hægri heldur smáa skrift lesiliga.
+Recurring invoices | Gentagne fakturaer | Endurtakandi rokningar
+Remove {0}? | Fjern {0}? | Tak {0} burtur?
+Role | Rolle | Leiklutur
+Roles | Roller | Leiklutir
+Sales receipt | Kvittering | Kvittan
+Sales receipts | Kvitteringer | Kvittanir
+Save footer | Gem sidefod | Goym fótatekst
+Set up online payment | Opsæt onlinebetaling | Set gjalding á netinum upp
+Share payment request | Del betalingsanmodning | Deil gjaldsumbøn
+Shared companies stay end-to-end encrypted: the company has its own key, which is locked separately for each person you invite. Ledgerly Cloud can't read it. | Delte firmaer forbliver end-to-end-krypterede: firmaet har sin egen nøgle, som låses separat for hver person, du inviterer. Ledgerly Cloud kan ikke læse den. | Deildar fyritøkur verða verandi endi-til-enda bronglaðar: fyritøkan hevur sín egna lykil, sum verður læstur sær fyri hvønn persón, tú bjóðar. Ledgerly Cloud kann ikki lesa hann.
+Shared with others | Delt med andre | Deilt við onnur
+Shared · {0} | Delt · {0} | Deilt · {0}
+Show a bank-transfer QR code | Vis en QR-kode til bankoverførsel | Vís eina QR-kotu til bankaflyting
+Show logo | Vis logo | Vís logo
+Show online payment (QR codes) | Vis onlinebetaling (QR-koder) | Vís gjalding á netinum (QR-kotur)
+Signature line on invoices | Underskriftslinje på fakturaer | Undirskriftarlinja á rokningum
+Small | Lille | Lítil
+Staff | Medarbejder | Starvsfólk
+Start | Start | Byrja
+Start the timer while you work, or add hours afterwards. Bill them to a customer with one tap. | Start timeren, mens du arbejder, eller tilføj timer bagefter. Fakturér dem til en kunde med ét tryk. | Byrja tíðarmátaran, meðan tú arbeiðir, ella legg tímar afturat aftaná. Rokna teir til ein kunda við einum trýsti.
+Stop | Stop | Steðga
+Stop sharing this company | Stop deling af dette firma | Steðga at deila hesa fyritøkuna
+Stop sharing this company? | Stop deling af dette firma? | Steðga at deila hesa fyritøkuna?
+Stop timer | Stop timer | Steðga tíðarmátara
+Storage | Lagerplads | Goymslupláss
+Subscribe… | Tilmeld… | Tekna…
+Subscription plans | Abonnementsplaner | Haldaraætlanir
+Task | Opgave | Uppgáva
+Tax name & number | Momsnavn og -nummer | MVG-navn og -nummar
+Tax rates | Momssatser | MVG-satsir
+Taxes | Moms | MVG
+Text size | Tekststørrelse | Tekststødd
+The QR standard (EPC / SEPA) only works for invoices in EUR. For DKK the bank details are printed as text. | QR-standarden (EPC / SEPA) virker kun for fakturaer i EUR. For DKK udskrives bankoplysningerne som tekst. | QR-standardurin (EPC / SEPA) virkar bara fyri rokningar í EUR. Fyri DKK verða bankaupplýsingarnar prentaðar sum tekstur.
+Their e-mail | Deres e-mail | Teldupostur teirra
+They install Ledgerly Pro and sign in (or create an account) with this e-mail and Ledgerly Cloud on. The company then appears in their company list. | De installerer Ledgerly Pro og logger ind (eller opretter en konto) med denne e-mail og Ledgerly Cloud slået til. Firmaet vises derefter i deres firmaliste. | Tey leggja Ledgerly Pro inn og rita inn (ella stovna eina kontu) við hesum teldupostinum og Ledgerly Cloud tendraðum. Fyritøkan sæst síðan í teirra fyritøkuyvirliti.
+They lose access to this company on all their devices. | De mister adgang til dette firma på alle deres enheder. | Tey missa atgongd til hesa fyritøkuna á øllum sínum eindum.
+This customer has no open invoices in the same currency. | Denne kunde har ingen åbne fakturaer i samme valuta. | Hesin kundin hevur ongar opnar rokningar í sama gjaldoyra.
+This year ({0}) | I år ({0}) | Í ár ({0})
+Time | Tid | Tíð
+Time tracking | Tidsregistrering | Tíðarskráseting
+Time without a customer goes to {0} | Tid uden kunde går til {0} | Tíð uttan kunda fer til {0}
+Timer running | Timer kører | Tíðarmátarin gongur
+Unbilled | Ikke faktureret | Ikki roknað
+Usage stats | Forbrugsstatistik | Nýtsluhagtøl
+Use | Brug | Brúka
+Use as credit on an invoice… | Brug som kredit på en faktura… | Brúka sum kredit á eini rokning…
+Use credit from {0} | Brug kredit fra {0} | Brúka kredit frá {0}
+Use customer credit ({0}) | Brug kundekredit ({0}) | Brúka kundakredit ({0})
+Use on invoice… | Brug på faktura… | Brúka á rokning…
+Used in the app and on PDFs. | Bruges i appen og på PDF'er. | Brúkt í appini og á PDF-skjølum.
+Users | Brugere | Brúkarar
+View only | Kun visning | Bara at síggja
+What are you working on? | Hvad arbejder du på? | Hvat arbeiðir tú við?
+What is it for? | Hvad er det til? | Hvat er tað til?
+Where Ledgerly Pro starts when you open it fresh. | Hvor Ledgerly Pro starter, når du åbner appen på ny. | Har Ledgerly Pro byrjar, tá ið tú letur hana upp av nýggjum.
+Work | Arbejde | Arbeiði
+Working in {0} | Arbejder i {0} | Arbeiðir í {0}
+Working together needs Ledgerly Cloud | Samarbejde kræver Ledgerly Cloud | Samstarv krevur Ledgerly Cloud
+Your MobilePay phone number or MobilePay Box/Erhverv number | Dit MobilePay-telefonnummer eller dit MobilePay Box/Erhverv-nummer | Títt MobilePay-telefonnummar ella MobilePay Box/Erhverv-nummar
+Your tax rates. The default is used on new lines; the others are one tap away on every line. | Dine momssatser. Standarden bruges på nye linjer; de andre er ét tryk væk på hver linje. | Tínir MVG-satsir. Vanligi satsurin verður brúktur á nýggjum linjum; hinir eru eitt trýst burturi á hvørji linju.
+Your {0} | Dit {0} | Títt {0}
+not billable | ikke fakturerbar | kann ikki roknast
+{0} customers | {0} kunder | {0} kundar
+{0} hours this week | {0} timer denne uge | {0} tímar hesa vikuna
+{0} left to use | {0} tilbage at bruge | {0} eftir at brúka
+{0} now has access | {0} har nu adgang | {0} hevur nú atgongd
+{0} subscribed to {1} | {0} tilmeldt {1} | {0} teknað/ur til {1}
+{0}% invoiced of {1} | {0}% faktureret af {1} | {0}% roknað av {1}
+● = default | ● = standard | ● = vanligt
+Card | Kort | Kort
+Cash | Kontant | Kontant
+Other | Andet | Annað
+Items | Varer | Vørur
+Quotes | Tilbud | Tilboð
+Invoices | Fakturaer | Rokningar
+Credit notes | Kreditnotaer | Kreditnotur
+Settings | Indstillinger | Stillingar

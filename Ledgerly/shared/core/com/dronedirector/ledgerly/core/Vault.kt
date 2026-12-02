@@ -136,7 +136,7 @@ class Vault(
 
     fun signOut() {
         forget(); sessionFile.delete(); sessionTime.delete()
-        dk = null; store = null; session = null; syncStatus = ""
+        dk = null; store = null; session = null; syncStatus = ""; privKey = null; bookKeys.clear()
     }
 
     fun checkPassword(password: CharArray): Boolean = unwrap(password) != null
@@ -389,6 +389,7 @@ class Vault(
             } else {
                 pushBlocking(s, key)
             }
+            runCatching { syncShared(s, key) }
             setSyncing(false, "Synced " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()))
             runCatching { val (u, q) = cloud.usage(s); postUi(0L) { cloudUsed = u; cloudQuota = q; if (q != null && u >= q) cloudFull = true } }
         } catch (e: Exception) {
@@ -408,6 +409,10 @@ class Vault(
                     setSyncing(true, "Syncing…")
                     cloud.getVault(s)?.let { pullFrom(it, key) }
                     setSyncing(false, "Synced " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()))
+                }
+                if (store?.books?.any { it.shared } == true || System.currentTimeMillis() - lastSharedCheck > 120_000L) {
+                    lastSharedCheck = System.currentTimeMillis()
+                    syncShared(s, key)
                 }
             }
         }
@@ -479,6 +484,172 @@ class Vault(
             applyingRemote = false
         }
     }
+
+    // ---------------- shared companies (Settings → Users) ----------------
+    private var privKey: ByteArray? = null
+    private var lastSharedCheck = 0L
+    private val bookKeys = HashMap<String, ByteArray>()
+
+    class ShareException(message: String) : Exception(message)
+
+    private fun ensureKeys(s: Cloud.Session, key: ByteArray) {
+        if (privKey != null) return
+        val k = cloud.getKeys(s)
+        if (k != null) { privKey = Crypto.decrypt(Crypto.keyOf(key), unb64(k.privateKeyEnc)); return }
+        val (pub, priv) = Crypto.rsaKeyPair()
+        cloud.putKeys(s, Cloud.UserKeys(b64(pub), b64(Crypto.encrypt(Crypto.keyOf(key), priv))))
+        privKey = priv
+    }
+
+    private fun keyFor(m: Cloud.Member): ByteArray? = bookKeys[m.bookId] ?: m.wrappedKey?.let { w ->
+        runCatching { Crypto.rsaUnwrap(privKey!!, unb64(w)) }.getOrNull()
+    }?.also { bookKeys[m.bookId] = it }
+
+    private fun sealBook(bk: ByteArray, json: String) = b64(Crypto.encrypt(Crypto.keyOf(bk), json.toByteArray()))
+    private fun openBook(bk: ByteArray, data: String) = String(Crypto.decrypt(Crypto.keyOf(bk), unb64(data)))
+
+    private fun sharedFilesDown(s: Cloud.Session, bookId: String, bk: ByteArray, json: String) {
+        val st = store ?: return
+        BookMerge.files(json).filter { !File(attachDir, it).exists() }.forEach { n ->
+            runCatching { st.putAttachment(n, Crypto.decrypt(Crypto.keyOf(bk), cloud.downloadShared(s, bookId, n))) }
+        }
+    }
+
+    private fun sharedFilesUp(s: Cloud.Session, bookId: String, bk: ByteArray, json: String) {
+        val st = store ?: return
+        val want = BookMerge.files(json)
+        if (want.isEmpty()) return
+        val there = runCatching { cloud.listShared(s, bookId).toSet() }.getOrDefault(emptySet())
+        (want - there).forEach { n ->
+            val plain = st.attachmentBytes(n) ?: return@forEach
+            runCatching { cloud.uploadShared(s, bookId, n, Crypto.encrypt(Crypto.keyOf(bk), plain)) }
+        }
+    }
+
+    /** Brings shared companies up to date both ways. Runs with every sync. */
+    private fun syncShared(s: Cloud.Session, key: ByteArray) {
+        val st = store ?: return
+        ensureKeys(s, key)
+        cloud.claimInvites(s)
+        val mine = cloud.myMemberships(s)
+        val byBook = mine.associateBy { it.bookId }
+        // Removed from a company (or it was deleted).
+        st.books.filter { it.shared && it.sharedId !in byBook }.forEach { st.dropShared(it.sharedId) }
+        // People who accepted an invitation get the company key (only owners/admins can give it).
+        mine.filter { Roles.canManageUsers(it.role) }.forEach { me ->
+            val bk = keyFor(me) ?: return@forEach
+            runCatching {
+                cloud.members(s, me.bookId).filter { it.userId != null && it.wrappedKey == null }.forEach { m ->
+                    val pk = cloud.publicKeyOf(s, m.userId!!) ?: return@forEach
+                    cloud.updateMember(s, m.bookId, m.email, wrappedKey = b64(Crypto.rsaWrap(unb64(pk), bk)))
+                }
+            }
+        }
+        val versions = runCatching { cloud.sharedVersions(s, byBook.keys.toList()) }.getOrDefault(emptyMap())
+        for (m in mine) {
+            val bk = keyFor(m) ?: continue // invitation not completed yet
+            val rv = versions[m.bookId] ?: continue
+            val local = st.books.firstOrNull { it.sharedId == m.bookId }
+            if (local == null) {
+                val sb = cloud.sharedBook(s, m.bookId) ?: continue
+                val json = runCatching { openBook(bk, sb.data) }.getOrNull() ?: continue
+                sharedFilesDown(s, m.bookId, bk, json)
+                st.addSharedBook(m.bookId, BookMerge.companyName(json), json, sb.version, m.role)
+                continue
+            }
+            st.setSharedRole(m.bookId, m.role)
+            if (rv > local.sharedVersion) {
+                val sb = cloud.sharedBook(s, m.bookId) ?: continue
+                val remoteJson = runCatching { openBook(bk, sb.data) }.getOrNull() ?: continue
+                sharedFilesDown(s, m.bookId, bk, remoteJson)
+                if (local.dirty && Roles.canEdit(m.role)) {
+                    val merged = BookMerge.merge(remoteJson, st.bookData(local.id))
+                    st.applyShared(m.bookId, BookMerge.companyName(merged), merged, sb.version, m.role)
+                    st.markDirty(m.bookId)
+                } else st.applyShared(m.bookId, BookMerge.companyName(remoteJson), remoteJson, sb.version, m.role)
+            }
+            val now = st.books.firstOrNull { it.sharedId == m.bookId } ?: continue
+            if (now.dirty && Roles.canEdit(m.role)) {
+                val json = st.bookData(now.id)
+                sharedFilesUp(s, m.bookId, bk, json)
+                val nv = maxOf(rv, now.sharedVersion) + 1
+                cloud.putSharedBook(s, m.bookId, "", sealBook(bk, json), nv)
+                st.markUploaded(m.bookId, nv)
+            }
+        }
+    }
+
+    private fun shareSession(): Pair<Cloud.Session, ByteArray> {
+        if (account()?.cloud != true) throw ShareException("Turn on Ledgerly Cloud first (Settings → Account & cloud).")
+        val key = dk ?: throw ShareException("Please sign in again.")
+        val s = ensureSession() ?: throw ShareException("Cloud sign-in needed (Settings → Account)")
+        ensureKeys(s, key)
+        return s to key
+    }
+
+    /** Makes the active company shared (needed before inviting anyone). Blocking. */
+    fun shareActiveCompany() {
+        val st = store ?: return
+        val info = st.activeBookInfo ?: return
+        if (info.shared) return
+        val (s, _) = shareSession()
+        val bk = Crypto.random(32)
+        val json = st.bookData(info.id)
+        val id = cloud.createSharedBook(s, "", sealBook(bk, json))
+        val k = cloud.getKeys(s) ?: throw ShareException("Couldn't set up sharing keys.")
+        cloud.addMember(s, Cloud.Member(id, s.email, s.uid, "owner", b64(Crypto.rsaWrap(unb64(k.publicKey), bk))))
+        bookKeys[id] = bk
+        sharedFilesUp(s, id, bk, json)
+        st.markShared(info.id, id, 1)
+    }
+
+    /** Invites someone by e-mail to the active (shared) company. Returns true if they already have an account. Blocking. */
+    fun invite(email: String, role: String): Boolean {
+        val st = store ?: return false
+        if (st.activeBookInfo?.shared != true) shareActiveCompany()
+        val sid = st.activeBookInfo?.sharedId ?: return false
+        val (s, _) = shareSession()
+        val e = email.trim().lowercase()
+        if (e == s.email.lowercase()) throw ShareException("That's your own e-mail.")
+        val me = cloud.myMemberships(s).firstOrNull { it.bookId == sid } ?: throw ShareException("You can't invite people to this company.")
+        val bk = keyFor(me) ?: throw ShareException("Couldn't open the company key.")
+        val found = cloud.findUser(s, e)
+        val wrapped = found?.let { b64(Crypto.rsaWrap(unb64(it.second), bk)) }
+        cloud.addMember(s, Cloud.Member(sid, e, found?.first, role, wrapped))
+        return found != null
+    }
+
+    fun members(): List<Cloud.Member> {
+        val sid = store?.activeBookInfo?.sharedId?.takeIf { it.isNotBlank() } ?: return emptyList()
+        val (s, _) = shareSession()
+        return cloud.members(s, sid)
+    }
+
+    fun changeRole(email: String, role: String) {
+        val sid = store?.activeBookInfo?.sharedId ?: return
+        val (s, _) = shareSession(); cloud.updateMember(s, sid, email, role = role)
+    }
+
+    fun removeMember(email: String) {
+        val sid = store?.activeBookInfo?.sharedId ?: return
+        val (s, _) = shareSession(); cloud.removeMember(s, sid, email)
+    }
+
+    /** Leave a company someone shared with you (it disappears from this account). */
+    fun leaveShared(sharedId: String) {
+        val (s, _) = shareSession()
+        cloud.removeMember(s, sharedId, s.email.lowercase())
+        store?.dropShared(sharedId)
+    }
+
+    /** Owner: stop sharing. Everyone else loses access; the company stays with you. */
+    fun stopSharing(sharedId: String) {
+        val (s, _) = shareSession()
+        cloud.deleteSharedBook(s, sharedId)
+        store?.unshare(sharedId)
+    }
+
+    val myEmail: String get() = runCatching { acct().optString("email") }.getOrDefault("")
 
     private fun ensureSession(): Cloud.Session? {
         session?.let { if (it.expiresAt > System.currentTimeMillis() + 60_000) return it }

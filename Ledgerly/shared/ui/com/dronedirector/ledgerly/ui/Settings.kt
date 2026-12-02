@@ -39,6 +39,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
@@ -120,6 +122,10 @@ fun SettingsScreen(ctx: Ctx) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionCard(tr("Business")) {
                 NavRow(Icons.Filled.Home, tr("Company profile"), tr("Name, address, logo, bank details")) { ctx.nav.go(Route.Company) }
+                if (ctx.store.multiCompany) NavRow(Icons.Filled.Refresh, tr("Switch company"), trf("Working in {0}", ctx.store.company.name.ifBlank { tr("Unnamed company") })) { ctx.nav.go(Route.Companies) }
+                NavRow(Icons.Filled.Info, tr("Usage stats"), tr("How much you've made, stored and synced")) { ctx.nav.go(Route.UsageStats) }
+                NavRow(Icons.Filled.Person, tr("Users"), if (ctx.store.activeBookInfo?.shared == true) tr("Shared with others") else tr("Invite your accountant or colleagues")) { ctx.nav.go(Route.Users) }
+                NavRow(Icons.Filled.Settings, tr("Preferences"), tr("Date format, opening screen, image upload resolution")) { ctx.nav.go(Route.Preferences) }
                 NavRow(Icons.Filled.AccountCircle, tr("Companies"),
                     if (ctx.store.multiCompany) trf("{0} companies · working in {1}", ctx.store.books.size, ctx.store.company.name.ifBlank { tr("Unnamed company") })
                     else trf("Off — switch on to keep up to {0} companies", com.dronedirector.ledgerly.core.Store.MAX_COMPANIES)) { ctx.nav.go(Route.Companies) }
@@ -137,6 +143,8 @@ fun SettingsScreen(ctx: Ctx) {
                 NavRow(Icons.Filled.Share, tr("Backup, restore & export"), tr("Backup files to Google Drive, OneDrive, Dropbox…")) { ctx.nav.go(Route.Backup) }
             }
             SectionCard(tr("Account & security")) {
+                NavRow(Icons.Filled.Star, tr("Taxes"), ctx.store.company.taxRates.joinToString(", ") { "${it.name} ${com.dronedirector.ledgerly.core.fmtQty(it.rate)}%" }) { ctx.nav.go(Route.Taxes) }
+                NavRow(Icons.Filled.Share, tr("Online payment"), tr("MobilePay, PayPal and bank transfer QR on invoices")) { ctx.nav.go(Route.PaymentSettings) }
                 NavRow(Icons.Filled.AccountCircle, tr("Account & cloud"), if (acct?.cloud == true) tr("Ledgerly Cloud is on") else tr("Ledgerly Cloud is off")) { ctx.nav.go(Route.Account) }
                 NavRow(Icons.Filled.Lock, tr("Security & privacy"), tr("Two-step, password recovery, app lock, privacy")) { ctx.nav.go(Route.Security) }
             }
@@ -396,6 +404,25 @@ fun TemplatesScreen(ctx: Ctx) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader(tr("Templates & branding"), tr("All designs print on white to save ink"), onBack = { ctx.nav.back() })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SectionCard(tr("PDF template customization")) {
+                val c = st.company
+                SwitchRow(tr("Show logo"), "", c.pdfShowLogo) { st.saveCompany(st.company.copy(pdfShowLogo = it)) }
+                SwitchRow(tr("Show online payment (QR codes)"), tr("MobilePay, PayPal and bank QR on unpaid invoices"), c.pdfShowPayOptions) { st.saveCompany(st.company.copy(pdfShowPayOptions = it)) }
+                SwitchRow(tr("Signature line on invoices"), "", c.pdfSignature) { st.saveCompany(st.company.copy(pdfSignature = it)) }
+                Text(tr("Text size"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0.9 to tr("Small"), 1.0 to tr("Normal"), 1.12 to tr("Large")).forEach { (v, l) ->
+                        FilterChip(c.pdfFontScale == v, { st.saveCompany(st.company.copy(pdfFontScale = v)) }, label = { Text(l) })
+                    }
+                }
+                Text(tr("Paper size"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("A4" to "A4", "LETTER" to "US Letter").forEach { (k, l) -> FilterChip(c.pdfPaper == k, { st.saveCompany(st.company.copy(pdfPaper = k)) }, label = { Text(l) }) }
+                }
+                var footer by remember { mutableStateOf(c.pdfFooter) }
+                Field(tr("Footer text (optional)"), footer, { footer = it }, supporting = tr("E.g. “Thank you for flying with us” or your registration details"))
+                if (footer != c.pdfFooter) TextButton(onClick = { st.saveCompany(st.company.copy(pdfFooter = footer)) }) { Text(tr("Save footer")) }
+            }
             SectionCard(tr("Accent colour")) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Accents.forEach { a ->
@@ -1073,4 +1100,155 @@ private fun PinSetupDialog(dismiss: () -> Unit, save: (String) -> Unit) {
         },
         dismissButton = { TextButton(onClick = dismiss) { Text(tr("Cancel")) } },
     )
+}
+
+// ======================= usage stats =======================
+
+@Composable
+fun UsageStatsScreen(ctx: Ctx) {
+    val st = ctx.store
+    val vault = ctx.vault
+    var localBytes by remember { mutableStateOf(-1L) }
+    LaunchedEffect(Unit) {
+        localBytes = withContext(Dispatchers.IO) { st.dir.listFiles()?.sumOf { it.length() } ?: 0L }
+        vault.refreshUsage()
+    }
+    fun mb(b: Long) = if (b >= 1_000_000_000L) String.format(java.util.Locale.US, "%.2f GB", b / 1e9) else String.format(java.util.Locale.US, "%.1f MB", b / 1e6)
+    val year = LocalDate.now().year
+    val inYear = { d: Long -> LocalDate.ofEpochDay(d).year == year }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        HeroHeader(tr("Usage stats"), st.company.name, onBack = { ctx.nav.back() })
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SectionCard(trf("This year ({0})", year)) {
+                com.dronedirector.ledgerly.core.DocType.entries.forEach { t ->
+                    val n = st.docs.count { it.type == t && inYear(it.issueDate) }
+                    if (n > 0) SumLine(t.pluralLabel, "$n")
+                }
+                SumLine(tr("Expenses and bills"), "${st.expenses.count { inYear(it.date) }}")
+                SumLine(tr("Trips"), "${st.trips.count { inYear(it.date) }}")
+                SumLine(tr("Hours logged"), fmtMinutes(st.times.filter { inYear(it.date) }.sumOf { it.minutes }))
+                SumLine(tr("Payment links"), "${st.links.count { inYear(it.created) }}")
+                SumLine(tr("E-mails sent"), "${st.docs.sumOf { d -> d.sent.count { java.time.Instant.ofEpochMilli(it.at).atZone(java.time.ZoneId.systemDefault()).year == year } }}")
+            }
+            SectionCard(tr("All time")) {
+                SumLine(tr("Customers and suppliers"), "${st.customers.size}")
+                SumLine(tr("Documents"), "${st.docs.size}")
+                SumLine(tr("Expenses and bills"), "${st.expenses.size}")
+                SumLine(tr("Receipt photos"), "${st.expenses.sumOf { it.receiptPaths.size }}")
+                SumLine(tr("Products & services"), "${st.products.size}")
+                SumLine(tr("Projects"), "${st.projects.size}")
+                SumLine(tr("Companies"), "${st.books.size}")
+            }
+            SectionCard(tr("Storage")) {
+                SumLine(tr("On this device (photos and logo, encrypted)"), if (localBytes < 0) "…" else mb(localBytes))
+                if (vault.account()?.cloud == true) SumLine(tr("Ledgerly Cloud"), when {
+                    vault.cloudUsed < 0 -> "…"
+                    vault.cloudQuota == null -> trf("{0} used · no limit", mb(vault.cloudUsed))
+                    else -> trf("{0} of {1} used", mb(vault.cloudUsed), mb(vault.cloudQuota!!))
+                }) else SumLine(tr("Ledgerly Cloud"), tr("Off"))
+            }
+        }
+    }
+}
+
+// ======================= preferences =======================
+
+@Composable
+fun PreferencesScreen(ctx: Ctx) {
+    val p = ctx.prefs
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        HeroHeader(tr("Preferences"), tr("For this device"), onBack = { ctx.nav.back() })
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SectionCard(tr("Date format")) {
+                val sample = LocalDate.now()
+                com.dronedirector.ledgerly.core.Formats.datePatterns.forEach { f ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { p.putDatePattern(f); ctx.platform.restartUi() }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(p.datePattern == f, { p.putDatePattern(f); ctx.platform.restartUi() })
+                        Text(sample.format(java.time.format.DateTimeFormatter.ofPattern(f)), Modifier.weight(1f))
+                        Text(f, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                Text(tr("Used in the app and on PDFs."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SectionCard(tr("Opening screen")) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("home" to tr("Home"), "sales" to tr("Sales"), "expenses" to tr("Expenses"), "customers" to tr("Customers"), "time" to tr("Time tracking")).forEach { (k, l) ->
+                        FilterChip(p.openingScreen == k, { p.putOpeningScreen(k) }, label = { Text(l) })
+                    }
+                }
+                Text(tr("Where Ledgerly Pro starts when you open it fresh."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SectionCard(tr("Image upload resolution")) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(1200 to tr("Small"), 2000 to tr("Normal"), 3000 to tr("High"), 0 to tr("Original")).forEach { (v, l) ->
+                        FilterChip(p.imageMaxSide == v, { p.putImageMaxSide(v) }, label = { Text(if (v > 0) "$l · ${v}px" else l) })
+                    }
+                }
+                Text(tr("Receipt photos and pictures are resized to this before they're saved. Smaller saves cloud space; higher keeps fine print readable."),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SectionCard(tr("Overview screens")) {
+                SwitchRow(tr("Hide amounts on overview screens"), tr("Shows ••• instead of totals — handy in public"), p.hideAmounts) { p.putHideAmounts(it) }
+            }
+        }
+    }
+}
+
+// ======================= taxes =======================
+
+@Composable
+fun TaxesScreen(ctx: Ctx) {
+    CompanyEditor(ctx, tr("Taxes")) { c, set ->
+        Text(tr("Your tax rates. The default is used on new lines; the others are one tap away on every line."),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SectionCard(tr("Tax rates")) {
+            c.taxRates.forEach { t ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Field(tr("Name"), t.name, { v -> set(c.copy(taxRates = c.taxRates.map { if (it.id == t.id) it.copy(name = v) else it })) }, Modifier.weight(1.4f))
+                    Spacer(Modifier.width(8.dp))
+                    NumField(tr("Rate"), t.rate, { v -> set(c.copy(taxRates = c.taxRates.map { if (it.id == t.id) it.copy(rate = v.coerceIn(0.0, 100.0)) else it })) }, Modifier.weight(1f), suffix = "%")
+                    androidx.compose.material3.RadioButton(t.isDefault, {
+                        set(c.copy(taxRates = c.taxRates.map { it.copy(isDefault = it.id == t.id) }, defaultTaxRate = t.rate))
+                    })
+                    IconButton(onClick = { if (c.taxRates.size > 1) set(c.copy(taxRates = c.taxRates.filterNot { it.id == t.id })) }) { Icon(Icons.Filled.Close, tr("Remove")) }
+                }
+            }
+            Text(tr("● = default"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { set(c.copy(taxRates = c.taxRates + com.dronedirector.ledgerly.core.TaxRate(name = c.taxName, rate = 0.0))) }) {
+                Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); Text(tr("Add tax rate"))
+            }
+        }
+        SectionCard(tr("Tax name & number")) {
+            Field(tr("Tax name"), c.taxName, { set(c.copy(taxName = it)) })
+            Field(tr("Tax ID label"), c.taxIdLabel, { set(c.copy(taxIdLabel = it)) })
+            Field(trf("Your {0}", c.taxIdLabel), c.taxId, { set(c.copy(taxId = it)) })
+        }
+    }
+}
+
+// ======================= online payment =======================
+
+@Composable
+fun PaymentSettingsScreen(ctx: Ctx) {
+    CompanyEditor(ctx, tr("Online payment")) { c, set ->
+        Text(tr("Customers can pay straight from the invoice: the PDF shows QR codes and the e-mail has links. You mark the invoice paid when the money arrives."),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SectionCard("MobilePay") {
+            Field(tr("MobilePay number"), c.mobilePay, { set(c.copy(mobilePay = it)) }, keyboard = KeyboardType.Phone,
+                supporting = tr("Your MobilePay phone number or MobilePay Box/Erhverv number"))
+        }
+        SectionCard("PayPal") {
+            Field(tr("PayPal.me name"), c.payPalMe, { set(c.copy(payPalMe = it.trim())) }, supporting = tr("E.g. “dronedirector” for paypal.me/dronedirector"))
+        }
+        SectionCard(tr("Bank transfer QR")) {
+            SwitchRow(tr("Show a bank-transfer QR code"), tr("Banking apps fill in account, amount and reference by scanning it"), c.bankQr) { set(c.copy(bankQr = it)) }
+            if (c.iban.isBlank() || c.swift.isBlank()) Text(tr("Needs your IBAN and SWIFT/BIC in Company profile."), color = Amber)
+            Text(tr("The QR standard (EPC / SEPA) only works for invoices in EUR. For DKK the bank details are printed as text."),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        SectionCard(tr("On the PDF")) {
+            SwitchRow(tr("Show online payment (QR codes)"), tr("MobilePay, PayPal and bank QR on unpaid invoices"), c.pdfShowPayOptions) { set(c.copy(pdfShowPayOptions = it)) }
+        }
+    }
 }

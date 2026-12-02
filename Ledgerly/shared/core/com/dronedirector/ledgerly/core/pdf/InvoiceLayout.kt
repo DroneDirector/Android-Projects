@@ -18,15 +18,16 @@ import java.io.File
  * so printing costs very little ink.
  */
 object InvoiceLayout {
-    private const val W = 595f
-    private const val H = 842f
+    private var W = 595f
+    private var H = 842f
     private const val M = 42f
 
     fun fileName(doc: Doc): String =
         "${doc.type.title.replace(" ", "")}-${doc.number.replace(Regex("[^A-Za-z0-9_-]"), "_")}.pdf"
 
     fun write(f: PdfFactory, out: File, doc: Doc, company: Company, customer: Customer?, logoBytes: ByteArray?): File {
-        val logo = logoBytes?.let { runCatching { f.image(it) }.getOrNull() }
+        if (company.pdfPaper == "LETTER") { W = 612f; H = 792f } else { W = 595f; H = 842f }
+        val logo = if (!company.pdfShowLogo) null else logoBytes?.let { runCatching { f.image(it) }.getOrNull() }
         val first = f.create()
         val pages = Renderer(doc, company, customer, logo, 0).render(first)
         first.close()
@@ -61,7 +62,7 @@ object InvoiceLayout {
         val bottomLimit = H - 70f
 
         fun paint(size: Float, color: Int = ink, b: Boolean = false, align: Align = Align.LEFT) =
-            Pnt(size = size, color = color, bold = b, serif = serif, align = align)
+            Pnt(size = size * co.pdfFontScale.toFloat().coerceIn(0.8f, 1.3f), color = color, bold = b, serif = serif, align = align)
 
         fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int = rule, w: Float = 0.6f) =
             c.drawLine(x1, y1, x2, y2, Pnt(color = color, stroke = true, strokeWidth = w))
@@ -82,7 +83,7 @@ object InvoiceLayout {
         fun title(): String = L(when (doc.type) {
             DocType.INVOICE -> "INVOICE"; DocType.QUOTE -> "QUOTE"
             DocType.PROPOSAL -> "PROPOSAL"; DocType.CREDIT_NOTE -> "CREDIT NOTE"
-            DocType.PURCHASE_ORDER -> "PURCHASE ORDER"
+            DocType.PURCHASE_ORDER -> "PURCHASE ORDER"; DocType.SALES_RECEIPT -> "SALES RECEIPT"
         })
 
         fun render(p: PdfDoc): Int {
@@ -185,6 +186,7 @@ object InvoiceLayout {
                 co.website.takeIf { it.isNotBlank() },
             )
             c.drawText(parts.joinToString("  ·  "), left, fy, paint(7.5f, muted))
+            if (co.pdfFooter.isNotBlank()) c.drawText(co.pdfFooter.lines().first().take(140), left, fy - 22f, paint(7.5f, muted))
             val pg = if (totalPages > 0) "${L("Page")} $pageNo ${L("of")} $totalPages" else "${L("Page")} $pageNo"
             c.drawText(pg, right, fy, paint(7.5f, muted, align = Align.RIGHT))
         }
@@ -354,7 +356,7 @@ object InvoiceLayout {
                 c.drawText(fmtMoney(doc.balance, cur), right - 4f, y, paint(11f, ink, true, Align.RIGHT))
                 y += 18f
             }
-            if (doc.type == DocType.INVOICE && doc.total > 0 && doc.balance <= 0.005) stamp(L("PAID"), rgb(22, 128, 61))
+            if (doc.type.isSale && doc.total > 0 && doc.balance <= 0.005) stamp(L("PAID"), rgb(22, 128, 61))
         }
 
         /** Outline-only stamp, rotated slightly — no ink-heavy fill. */
@@ -391,6 +393,30 @@ object InvoiceLayout {
                 }
                 y += 12f
             }
+            // Pay online: MobilePay / PayPal / bank QR codes.
+            if (doc.type == DocType.INVOICE && co.pdfShowPayOptions && doc.balance > 0.005) {
+                val opts = com.dronedirector.ledgerly.core.PayOptions.options(co, doc.balance, cur, doc.number).filter { it.qr != null }
+                if (opts.isNotEmpty()) {
+                    val q = 74f
+                    ensure(q + 44f)
+                    c.drawText(L("PAY ONLINE"), left, y, paint(7.5f, accent, true).apply { letterSpacing = 0.15f })
+                    y += 10f
+                    var x = left
+                    opts.take(3).forEach { o ->
+                        runCatching {
+                            val m = com.dronedirector.ledgerly.core.PayOptions.qr(o.qr!!)
+                            val cell = q / m.size
+                            val dark = Pnt(color = ink)
+                            for (yy in m.indices) for (xx in m[yy].indices) if (m[yy][xx])
+                                c.drawRect(x + xx * cell, y + yy * cell, x + (xx + 1) * cell + 0.15f, y + (yy + 1) * cell + 0.15f, dark)
+                            c.drawText(L(o.title), x, y + q + 12f, paint(8.5f, ink, true))
+                            c.drawText(o.detail.take(30), x, y + q + 23f, paint(7f, muted))
+                        }
+                        x += q + 60f
+                    }
+                    y += q + 36f
+                }
+            }
             listOf(L("Notes") to doc.notes, L("Terms & conditions") to doc.terms).forEach { (label, txt) ->
                 if (txt.isBlank()) return@forEach
                 ensure(34f)
@@ -400,7 +426,7 @@ object InvoiceLayout {
                 wrap(txt, p, right - left).forEach { l -> ensure(13f); c.drawText(l, left, y, p); y += 12.5f }
                 y += 10f
             }
-            if (doc.type == DocType.QUOTE || doc.type == DocType.PROPOSAL) {
+            if (doc.type == DocType.QUOTE || doc.type == DocType.PROPOSAL || (co.pdfSignature && doc.type != DocType.SALES_RECEIPT)) {
                 ensure(70f)
                 y += 18f
                 val half = (right - left) / 2f

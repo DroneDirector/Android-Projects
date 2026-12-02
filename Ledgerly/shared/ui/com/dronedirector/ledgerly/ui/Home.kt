@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.CheckCircle
@@ -45,6 +46,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -161,8 +167,29 @@ fun HomeScreen(ctx: Ctx) {
                     QuickAction(tr("Quote"), Icons.Filled.Edit, listOf(Color(0xFF0369A1), Sky)) { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE)) }
                     QuickAction(tr("Proposal"), Icons.Filled.ThumbUp, listOf(Violet, Color(0xFFC084FC))) { ctx.nav.go(Route.DocEdit(null, DocType.PROPOSAL)) }
                     QuickAction(tr("Customer"), Icons.Filled.Person, listOf(Color(0xFFB45309), Amber)) { ctx.nav.go(Route.CustomerEdit(null)) }
+                    QuickAction(tr("Log time"), Icons.Filled.DateRange, listOf(Color(0xFFB45309), Color(0xFFF59E0B))) { ctx.nav.go(Route.TimeTracking) }
+                    QuickAction(tr("Receipt"), Icons.Filled.CheckCircle, listOf(Green, Teal)) { ctx.nav.go(Route.DocEdit(null, DocType.SALES_RECEIPT)) }
+                    QuickAction(tr("Payment link"), Icons.Filled.Share, listOf(Color(0xFF0369A1), Sky)) { ctx.nav.go(Route.PaymentLinks) }
                     QuickAction(tr("Projects"), Icons.Filled.Build, listOf(Color(0xFF0F766E), Teal)) { ctx.nav.go(Route.Projects) }
                     QuickAction(tr("Trip"), Icons.Filled.LocationOn, listOf(Color(0xFF475569), Color(0xFF94A3B8))) { ctx.nav.go(Route.TripEdit(null)) }
+                }
+            }
+
+            // A running timer.
+            st.runningTimer?.let { t ->
+                var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+                LaunchedEffect(t.id) { while (true) { nowMs = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
+                Card(Modifier.fillMaxWidth().clickable { ctx.nav.go(Route.TimeTracking) }, shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.DateRange, null, tint = Teal); Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(t.task.ifBlank { tr("Timer running") }, fontWeight = FontWeight.Bold)
+                            val sec = ((nowMs - t.startedAt) / 1000).coerceAtLeast(0) + t.minutes * 60L
+                            Text("%d:%02d:%02d".format(sec / 3600, (sec / 60) % 60, sec % 60), style = MaterialTheme.typography.titleLarge)
+                        }
+                        androidx.compose.material3.Button(onClick = { st.stopTimer(t.id) }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Rose)) { Text(tr("Stop")) }
+                    }
                 }
             }
 

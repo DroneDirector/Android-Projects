@@ -68,4 +68,5 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     // Daily payment-reminder check in the background.
     implementation("androidx.work:work-runtime-ktx:2.10.1")
+    implementation("com.google.zxing:core:3.5.3") // QR codes for online payment on invoices
 }

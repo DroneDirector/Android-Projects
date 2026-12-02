@@ -38,6 +38,10 @@ class Store(
         private set
     var trips by mutableStateOf(listOf<Trip>())
         private set
+    var times by mutableStateOf(listOf<TimeEntry>())
+        private set
+    var links by mutableStateOf(listOf<PaymentLink>())
+        private set
 
     // ---------- several companies ----------
     /** All companies kept in this account; the active one's data lives in the fields above. */
@@ -86,7 +90,7 @@ class Store(
         }
         loadSingle(target.data ?: "{}")
         activeBook = id
-        persist()
+        write(exportJson())
     }
 
     fun renameCompany(id: String, name: String) {
@@ -131,6 +135,7 @@ class Store(
         DocType.PROPOSAL -> company.proposalPrefix + company.nextProposalNo
         DocType.CREDIT_NOTE -> company.creditPrefix + company.nextCreditNo
         DocType.PURCHASE_ORDER -> company.poPrefix + company.nextPoNo
+        DocType.SALES_RECEIPT -> company.srPrefix + company.nextSrNo
     }
 
     private fun bumpNumber(type: DocType) {
@@ -140,6 +145,7 @@ class Store(
             DocType.PROPOSAL -> company.copy(nextProposalNo = company.nextProposalNo + 1)
             DocType.CREDIT_NOTE -> company.copy(nextCreditNo = company.nextCreditNo + 1)
             DocType.PURCHASE_ORDER -> company.copy(nextPoNo = company.nextPoNo + 1)
+            DocType.SALES_RECEIPT -> company.copy(nextSrNo = company.nextSrNo + 1)
         }
     }
 
@@ -148,6 +154,7 @@ class Store(
         val due = when (type) {
             DocType.INVOICE, DocType.CREDIT_NOTE -> today() + c.paymentTermsDays
             DocType.PURCHASE_ORDER -> today() + 14
+            DocType.SALES_RECEIPT -> today()
             else -> today() + c.quoteValidDays
         }
         val cur = customer(customerId)?.currency?.ifBlank { null } ?: c.currency
@@ -160,7 +167,13 @@ class Store(
     }
 
     /** Saves a document; a brand-new document takes its number and moves the counter on. */
-    fun saveDoc(d: Doc) {
+    fun saveDoc(d0: Doc) {
+        // A sales receipt is paid on the spot: one payment that always matches the total.
+        val d = if (d0.type == DocType.SALES_RECEIPT) {
+            val p = d0.payments.firstOrNull()
+            d0.copy(payments = listOf(Payment(id = p?.id ?: newId(), date = d0.issueDate, amount = d0.total, method = p?.method ?: "Card")),
+                status = if (d0.status == DocStatus.CANCELLED) DocStatus.CANCELLED else DocStatus.PAID, dueDate = d0.issueDate)
+        } else d0
         val exists = docs.any { it.id == d.id }
         if (!exists && d.number == nextNumber(d.type)) bumpNumber(d.type)
         docs = if (exists) docs.map { if (it.id == d.id) d else it } else docs + d
@@ -174,11 +187,11 @@ class Store(
         docs.filter { it.depositOf == src.id && it.status != DocStatus.CANCELLED }
 
     /** A deposit invoice for [pct]% of a quote or proposal — one line per tax rate. */
-    fun createDeposit(src: Doc, pct: Double): Doc {
+    fun createDeposit(src: Doc, pct: Double, label: String = "Deposit"): Doc {
         val factor = (1 - src.discountPct / 100.0) * pct / 100.0
         val lines = src.items.groupBy { it.taxRate }.map { (rate, list) ->
             LineItem(
-                description = "Deposit ${fmtQty(pct)}% for ${src.type.title.lowercase()} ${src.number}",
+                description = "$label ${fmtQty(pct)}% for ${src.type.title.lowercase()} ${src.number}",
                 details = if (src.items.map { it.taxRate }.distinct().size > 1) "Items at ${fmtQty(rate)}% tax" else "",
                 qty = 1.0, unitPrice = r2(list.sumOf { it.net } * factor), taxRate = rate,
             )
@@ -330,7 +343,7 @@ class Store(
     // ---------- stock ----------
     /** Current stock: opening stock + adjustments − sold on invoices + returned on credit notes. */
     fun stockOf(p: Product): Double {
-        val sold = docs.filter { (it.type == DocType.INVOICE || it.type == DocType.CREDIT_NOTE) && it.status != DocStatus.DRAFT && it.status != DocStatus.CANCELLED }
+        val sold = docs.filter { (it.type.isSale || it.type == DocType.CREDIT_NOTE) && it.status != DocStatus.DRAFT && it.status != DocStatus.CANCELLED }
             .sumOf { d -> d.items.filter { it.productId == p.id }.sumOf { it.qty } * if (d.type == DocType.CREDIT_NOTE) -1 else 1 }
         return r2(p.openingStock + p.adjustments.sumOf { it.qty } - sold)
     }
@@ -421,6 +434,82 @@ class Store(
         return docs.flatMap { d -> d.sent.filter { it.token.isNotBlank() && it.openedAt == 0L && it.at > since }.map { it.token } }
     }
 
+    // ---------- time tracking ----------
+    val runningTimer: TimeEntry? get() = times.firstOrNull { it.running }
+
+    fun saveTime(t: TimeEntry) {
+        times = if (times.any { it.id == t.id }) times.map { if (it.id == t.id) t else it } else times + t
+        persist()
+    }
+    fun deleteTime(id: String) { times = times.filterNot { it.id == id }; persist() }
+
+    /** Starts a timer (stops any other running one first). */
+    fun startTimer(task: String, projectId: String = "", customerId: String = ""): TimeEntry {
+        runningTimer?.let { stopTimer(it.id) }
+        val rate = defaultHourRate()
+        val t = TimeEntry(task = task, projectId = projectId, customerId = customerId, rate = rate, startedAt = System.currentTimeMillis())
+        saveTime(t); return t
+    }
+    fun stopTimer(id: String) {
+        val t = times.firstOrNull { it.id == id } ?: return
+        saveTime(t.copy(minutes = t.totalMinutes(), startedAt = 0L))
+    }
+    /** Hourly rate from the last entry (or 0). */
+    fun defaultHourRate(): Double = times.lastOrNull { it.rate > 0 }?.rate ?: 0.0
+
+    /** Adds unbilled time as lines on an invoice and marks it billed. */
+    fun billTime(ids: List<String>, d: Doc): Doc {
+        val list = times.filter { it.id in ids && it.billedOn.isBlank() && !it.running }
+        val rateTax = company.taxRates.firstOrNull { it.isDefault }?.rate ?: company.defaultTaxRate
+        val lines = list.groupBy { it.task.ifBlank { "Work" } to it.rate }.map { (k, l) ->
+            LineItem(description = k.first, details = l.map { fmtDate(it.date) }.distinct().joinToString(", "),
+                qty = r2(l.sumOf { it.minutes } / 60.0), unit = "hours", unitPrice = k.second, taxRate = rateTax)
+        }
+        val nd = d.copy(items = d.items + lines)
+        times = times.map { if (it.id in ids && it.billedOn.isBlank() && !it.running) it.copy(billedOn = d.id) else it }
+        saveDoc(nd); return nd
+    }
+
+    // ---------- payment links ----------
+    fun saveLink(l: PaymentLink) {
+        val isNew = links.none { it.id == l.id }
+        links = if (!isNew) links.map { if (it.id == l.id) l else it } else links + l
+        persist()
+    }
+    fun deleteLink(id: String) { links = links.filterNot { it.id == id }; persist() }
+    fun nextLinkNumber(): String = "PL-" + (1001 + links.size)
+
+    // ---------- credit notes as credit ----------
+    /** What's left of a credit note to use as credit on invoices. */
+    fun creditLeft(cn: Doc): Double = r2(cn.total - docs.flatMap { it.payments }.filter { it.creditNoteId == cn.id }.sumOf { it.amount })
+    fun customerCredit(customerId: String): Double = r2(docs.filter { it.type == DocType.CREDIT_NOTE && it.customerId == customerId &&
+        it.status != DocStatus.DRAFT && it.status != DocStatus.CANCELLED }.sumOf { creditLeft(it) })
+
+    /** Uses credit from [cn] to pay part (or all) of [inv]. */
+    fun applyCredit(cn: Doc, inv: Doc, amount: Double): Doc {
+        val a = r2(minOf(amount, creditLeft(cn), inv.balance))
+        if (a <= 0) return inv
+        val nd = inv.copy(payments = inv.payments + Payment(amount = a, method = "Credit note", note = cn.number, creditNoteId = cn.id))
+        val done = nd.copy(status = if (nd.balance <= 0.005) DocStatus.PAID else nd.status)
+        saveDoc(done); return done
+    }
+
+    // ---------- plans (advanced billing) ----------
+    /** Subscribes a customer to a plan: makes a recurring invoice. */
+    fun subscribe(plan: Plan, customerId: String, start: Long = today()): Recurring {
+        val r = Recurring(
+            name = plan.name, customerId = customerId, frequency = plan.frequency, nextDate = start, markSent = true,
+            items = listOf(LineItem(description = plan.name, details = plan.description, qty = 1.0, unitPrice = plan.price, taxRate = plan.taxRate)),
+            notes = company.defaultNotes, terms = company.defaultTerms, template = company.template, paymentTermsDays = company.paymentTermsDays,
+        )
+        saveRecurring(r); return r
+    }
+
+    /** Progress invoice: [pct] % of a quote/proposal, subtracted later like a deposit. */
+    fun progressInvoice(src: Doc, pct: Double): Doc = createDeposit(src, pct, "Progress invoice")
+    /** Share of a quote/proposal already invoiced as deposits / progress invoices (%). */
+    fun invoicedPct(src: Doc): Double = depositsFor(src).sumOf { it.depositPct }
+
     // ---------- expenses ----------
     fun saveExpense(e: Expense) {
         expenses = if (expenses.any { it.id == e.id }) expenses.map { if (it.id == e.id) e else it } else expenses + e
@@ -505,6 +594,7 @@ class Store(
         put("books", JSONArray(books.map { b ->
             JSONObject().put("id", b.id).put("name", if (b.id == activeBook) company.name else b.name).apply {
                 if (b.id != activeBook && b.data != null) put("data", b.data)
+                if (b.shared) { put("sharedId", b.sharedId); put("role", b.role); put("sharedVersion", b.sharedVersion); put("dirty", b.dirty) }
             }
         }))
     }.toString(2)
@@ -520,9 +610,83 @@ class Store(
         put("recurring", JSONArray(recurring.map { recurringJson(it) }))
         put("projects", JSONArray(projects.map { projectJson(it) }))
         put("trips", JSONArray(trips.map { tripJson(it) }))
+        put("times", JSONArray(times.map { timeJson(it) }))
+        put("links", JSONArray(links.map { linkJson(it) }))
     }.toString(2)
 
-    private fun persist() = write(exportJson())
+    private var applyingShared = false
+    private fun persist() {
+        val b = books.firstOrNull { it.id == activeBook }
+        if (b != null && b.shared && !applyingShared && !b.dirty && Roles.canEdit(b.role)) books = books.map { if (it.id == activeBook) it.copy(dirty = true) else it }
+        write(exportJson())
+    }
+
+    // ---------- shared companies (Users) ----------
+    val activeBookInfo: Book? get() = books.firstOrNull { it.id == activeBook }
+    /** Your role in the active company ("owner" for your own companies). */
+    val role: String get() = activeBookInfo?.role ?: "owner"
+
+    /** The data of any company (the active one from memory). */
+    fun bookData(id: String): String = if (id == activeBook) singleJson() else books.firstOrNull { it.id == id }?.data ?: "{}"
+    fun bookName(id: String): String = if (id == activeBook) company.name else books.firstOrNull { it.id == id }?.name ?: ""
+
+    fun markShared(id: String, sharedId: String, version: Long) {
+        books = books.map { if (it.id == id) it.copy(sharedId = sharedId, role = "owner", sharedVersion = version, dirty = false) else it }
+        multiCompany = true
+        write(exportJson())
+    }
+
+    /** A company someone shared with you appears in your company list. */
+    fun addSharedBook(sharedId: String, name: String, json: String, version: Long, role: String) {
+        if (books.any { it.sharedId == sharedId }) return
+        books = books + Book(newId(), name, json, sharedId = sharedId, role = role, sharedVersion = version)
+        multiCompany = true
+        write(exportJson())
+    }
+
+    /** Newer data from another user / device. */
+    fun applyShared(sharedId: String, name: String, json: String, version: Long, role: String) {
+        val b = books.firstOrNull { it.sharedId == sharedId } ?: return
+        applyingShared = true
+        try {
+            if (b.id == activeBook) loadSingle(json)
+            books = books.map { if (it.id == b.id) it.copy(name = name, data = if (b.id == activeBook) null else json, sharedVersion = version, role = role, dirty = false) else it }
+            write(exportJson())
+        } finally { applyingShared = false }
+    }
+
+    fun markDirty(sharedId: String) {
+        books = books.map { if (it.sharedId == sharedId) it.copy(dirty = true) else it }
+        write(exportJson())
+    }
+
+    fun markUploaded(sharedId: String, version: Long) {
+        books = books.map { if (it.sharedId == sharedId) it.copy(sharedVersion = version, dirty = false) else it }
+        write(exportJson())
+    }
+
+    fun setSharedRole(sharedId: String, role: String) {
+        if (books.none { it.sharedId == sharedId && it.role != role }) return
+        books = books.map { if (it.sharedId == sharedId) it.copy(role = role) else it }
+        write(exportJson())
+    }
+
+    /** You were removed from a shared company (or it was deleted): it disappears here. */
+    fun dropShared(sharedId: String) {
+        val b = books.firstOrNull { it.sharedId == sharedId } ?: return
+        if (b.id == activeBook) {
+            val other = books.firstOrNull { it.id != b.id } ?: run { books = books.map { if (it.id == b.id) it.copy(sharedId = "", role = "owner") else it }; write(exportJson()); return }
+            switchCompany(other.id)
+        }
+        books = books.filterNot { it.id == b.id }
+        write(exportJson())
+    }
+
+    /** Stops sharing your own company: it stays here as a normal company. */
+    fun unshare(sharedId: String) {
+        books = books.map { if (it.sharedId == sharedId) it.copy(sharedId = "", role = "owner", sharedVersion = 0, dirty = false) else it }
+        write(exportJson())
+    }
 
     /** Replaces everything with the data from a backup (attachment paths are re-pointed to [dir]). */
     fun replaceAll(json: String) { loadFrom(json); persist() }
@@ -536,7 +700,8 @@ class Store(
         multiCompany = o.optBoolean("multiCompany", false)
         val arr = o.optJSONArray("books").objects()
         books = if (arr.isEmpty()) listOf(Book(activeBook, company.name))
-        else arr.map { b -> Book(b.optString("id"), b.optString("name"), if (b.has("data")) b.optString("data") else null) }
+        else arr.map { b -> Book(b.optString("id"), b.optString("name"), if (b.has("data")) b.optString("data") else null,
+            b.optString("sharedId"), b.optString("role", "owner"), b.optLong("sharedVersion"), b.optBoolean("dirty")) }
             .let { l -> if (l.none { it.id == activeBook }) l + Book(activeBook, company.name) else l }
     }
 
@@ -551,6 +716,8 @@ class Store(
             recurring = o.optJSONArray("recurring").objects().map { parseRecurring(it) }
             projects = o.optJSONArray("projects").objects().map { parseProject(it) }
             trips = o.optJSONArray("trips").objects().map { parseTrip(it) }
+            times = o.optJSONArray("times").objects().map { parseTime(it) }
+            links = o.optJSONArray("links").objects().map { parseLink(it) }
         }
     }
 
@@ -593,6 +760,13 @@ class Store(
         put("autoFirstAfterDays", c.autoFirstAfterDays); put("autoEveryDays", c.autoEveryDays); put("autoMaxCount", c.autoMaxCount)
         put("reminderFee", c.reminderFee); put("autoAddFee", c.autoAddFee); put("lateInterestPct", c.lateInterestPct)
         put("bankBalance", c.bankBalance); put("bankBalanceDate", c.bankBalanceDate); put("peppolId", c.peppolId); put("countryCode", c.countryCode)
+        put("srPrefix", c.srPrefix); put("nextSrNo", c.nextSrNo)
+        put("taxRates", JSONArray(c.taxRates.map { JSONObject().put("id", it.id).put("name", it.name).put("rate", it.rate).put("isDefault", it.isDefault) }))
+        put("pdfShowLogo", c.pdfShowLogo); put("pdfFooter", c.pdfFooter); put("pdfFontScale", c.pdfFontScale)
+        put("pdfShowPayOptions", c.pdfShowPayOptions); put("pdfSignature", c.pdfSignature); put("pdfShowSku", c.pdfShowSku); put("pdfPaper", c.pdfPaper)
+        put("mobilePay", c.mobilePay); put("payPalMe", c.payPalMe); put("bankQr", c.bankQr)
+        put("plans", JSONArray(c.plans.map { JSONObject().put("id", it.id).put("name", it.name).put("description", it.description)
+            .put("price", it.price).put("taxRate", it.taxRate).put("frequency", it.frequency.name) }))
     }
 
     private fun parseCompany(o: JSONObject): Company {
@@ -640,6 +814,16 @@ class Store(
             autoAddFee = o.optBoolean("autoAddFee", false), lateInterestPct = o.optDouble("lateInterestPct", 0.0),
             bankBalance = o.optDouble("bankBalance", 0.0), bankBalanceDate = o.optLong("bankBalanceDate", 0L),
             peppolId = o.optString("peppolId"), countryCode = o.optString("countryCode", "FO"),
+            srPrefix = o.optString("srPrefix", d.srPrefix), nextSrNo = o.optInt("nextSrNo", d.nextSrNo),
+            taxRates = o.optJSONArray("taxRates")?.objects()?.map { TaxRate(it.optString("id", newId()), it.optString("name"), it.optDouble("rate", 0.0), it.optBoolean("isDefault")) }
+                ?.ifEmpty { null } ?: DefaultTaxRates.map { if (it.id == "mvg25") it.copy(rate = o.optDouble("defaultTaxRate", 25.0), name = o.optString("taxName", "MVG")) else it },
+            pdfShowLogo = o.optBoolean("pdfShowLogo", true), pdfFooter = o.optString("pdfFooter"), pdfFontScale = o.optDouble("pdfFontScale", 1.0),
+            pdfShowPayOptions = o.optBoolean("pdfShowPayOptions", true), pdfSignature = o.optBoolean("pdfSignature"), pdfShowSku = o.optBoolean("pdfShowSku"),
+            pdfPaper = o.optString("pdfPaper", "A4"), mobilePay = o.optString("mobilePay"), payPalMe = o.optString("payPalMe"), bankQr = o.optBoolean("bankQr", true),
+            plans = o.optJSONArray("plans").objects().map {
+                Plan(it.optString("id", newId()), it.optString("name"), it.optString("description"), it.optDouble("price", 0.0), it.optDouble("taxRate", 25.0),
+                    runCatching { Frequency.valueOf(it.optString("frequency")) }.getOrDefault(Frequency.MONTHLY))
+            },
         )
     }
 
@@ -671,7 +855,7 @@ class Store(
         }))
         put("items", JSONArray(d.items.map { itemJson(it) }))
         put("payments", JSONArray(d.payments.map { p ->
-            JSONObject().apply { put("id", p.id); put("date", p.date); put("amount", p.amount); put("method", p.method); put("note", p.note) }
+            JSONObject().apply { put("id", p.id); put("date", p.date); put("amount", p.amount); put("method", p.method); put("note", p.note); put("creditNoteId", p.creditNoteId) }
         }))
     }
 
@@ -696,7 +880,7 @@ class Store(
         payments = o.optJSONArray("payments").objects().map { p ->
             Payment(
                 id = p.optString("id", newId()), date = p.optLong("date", today()), amount = p.optDouble("amount", 0.0),
-                method = p.optString("method"), note = p.optString("note"),
+                method = p.optString("method"), note = p.optString("note"), creditNoteId = p.optString("creditNoteId"),
             )
         },
     )
@@ -790,6 +974,31 @@ class Store(
         roundTrip = o.optBoolean("roundTrip"), projectId = o.optString("projectId"), customerId = o.optString("customerId"),
         billedOn = o.optString("billedOn"),
     )
+
+    private fun timeJson(t: TimeEntry) = JSONObject().apply {
+        put("id", t.id); put("date", t.date); put("task", t.task); put("notes", t.notes); put("minutes", t.minutes); put("rate", t.rate)
+        put("billable", t.billable); put("projectId", t.projectId); put("customerId", t.customerId); put("billedOn", t.billedOn); put("startedAt", t.startedAt)
+    }
+    private fun parseTime(o: JSONObject) = TimeEntry(
+        id = o.optString("id", newId()), date = o.optLong("date", today()), task = o.optString("task"), notes = o.optString("notes"),
+        minutes = o.optInt("minutes"), rate = o.optDouble("rate", 0.0), billable = o.optBoolean("billable", true),
+        projectId = o.optString("projectId"), customerId = o.optString("customerId"), billedOn = o.optString("billedOn"), startedAt = o.optLong("startedAt"),
+    )
+    private fun linkJson(l: PaymentLink) = JSONObject().apply {
+        put("id", l.id); put("number", l.number); put("created", l.created); put("customerId", l.customerId); put("amount", l.amount)
+        put("currency", l.currency); put("description", l.description); put("paid", l.paid); l.paidDate?.let { put("paidDate", it) }
+        put("method", l.method); l.expires?.let { put("expires", it) }
+    }
+    private fun parseLink(o: JSONObject) = PaymentLink(
+        id = o.optString("id", newId()), number = o.optString("number"), created = o.optLong("created", today()), customerId = o.optString("customerId"),
+        amount = o.optDouble("amount", 0.0), currency = o.optString("currency", "DKK"), description = o.optString("description"),
+        paid = o.optBoolean("paid"), paidDate = if (o.has("paidDate")) o.optLong("paidDate") else null, method = o.optString("method"),
+        expires = if (o.has("expires")) o.optLong("expires") else null,
+    )
+    fun timeToJson(t: TimeEntry): String = timeJson(t).toString()
+    fun timeFromJson(s: String): TimeEntry = parseTime(JSONObject(s))
+    fun linkToJson(l: PaymentLink): String = linkJson(l).toString()
+    fun linkFromJson(s: String): PaymentLink = parseLink(JSONObject(s))
 
     private fun JSONObject?.toStringMap(): Map<String, String> =
         if (this == null) emptyMap() else keys().asSequence().associateWith { optString(it) }

@@ -54,7 +54,7 @@ class Store(
     /** Book entries with fresh names (the active company's name comes from [company]). */
     val companies: List<Book> get() = books.map { if (it.id == activeBook) it.copy(name = company.name) else it }
 
-    fun setMultiCompany(on: Boolean) { multiCompany = on; persist() }
+    fun putMultiCompany(on: Boolean) { multiCompany = on; persist() }
 
     /** Adds a new, empty company (max [MAX_COMPANIES]). Returns its id, or null when full. */
     fun addCompany(name: String, copySettingsFrom: Boolean = true): String? {

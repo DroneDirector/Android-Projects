@@ -102,7 +102,7 @@ fun CompaniesScreen(ctx: Ctx) {
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Spacer(Modifier.width(10.dp))
-                    Switch(st.multiCompany, { st.setMultiCompany(it) })
+                    Switch(st.multiCompany, { st.putMultiCompany(it) })
                 }
             }
             if (st.multiCompany) {

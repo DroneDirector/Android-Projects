@@ -64,6 +64,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -121,15 +123,16 @@ fun SettingsScreen(ctx: Ctx) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionCard("Business") {
                 NavRow(Icons.Filled.Home, "Company profile", "Name, address, logo, bank details") { ctx.nav.go(Route.Company) }
-                NavRow(Icons.AutoMirrored.Filled.List, "Invoices & quotes", "Numbering, tax, payment terms, e-mail text") { ctx.nav.go(Route.InvoiceSettings) }
+                NavRow(Icons.AutoMirrored.Filled.List, "Invoices & quotes", "Numbering, tax, payment terms, reminders, e-mail text") { ctx.nav.go(Route.InvoiceSettings) }
                 NavRow(Icons.Filled.Create, "Templates & branding", "Invoice design and accent colour") { ctx.nav.go(Route.Templates) }
+                NavRow(Icons.Filled.Star, "Products & services", "${ctx.store.products.size} saved — add to invoices with one tap") { ctx.nav.go(Route.Products) }
             }
             SectionCard("Data") {
                 NavRow(Icons.Filled.Share, "Backup, restore & export", "Backup files to Google Drive, OneDrive, Dropbox…") { ctx.nav.go(Route.Backup) }
             }
             SectionCard("Account & security") {
                 NavRow(Icons.Filled.AccountCircle, "Account & cloud", if (acct?.cloud == true) "Ledgerly Cloud is on" else "Ledgerly Cloud is off") { ctx.nav.go(Route.Account) }
-                NavRow(Icons.Filled.Lock, "Security & privacy", "App lock, hide amounts, screenshots") { ctx.nav.go(Route.Security) }
+                NavRow(Icons.Filled.Lock, "Security & privacy", "Two-step, password recovery, app lock, privacy") { ctx.nav.go(Route.Security) }
             }
             SectionCard("App") {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
@@ -182,7 +185,8 @@ private fun SwitchRow(title: String, sub: String, checked: Boolean, onChange: (B
 /** Shared "edit a copy, then save" pattern for the Company object. */
 @Composable
 private fun CompanyEditor(ctx: Ctx, title: String, body: @Composable (Company, (Company) -> Unit) -> Unit) {
-    var c by remember { mutableStateOf(ctx.store.company) }
+    val saver = remember { Saver<Company, String>(save = { ctx.store.companyToJson(it) }, restore = { ctx.store.companyFromJson(it) }) }
+    var c by rememberSaveable(stateSaver = saver) { mutableStateOf(ctx.store.company) }
     fun save() { ctx.store.saveCompany(c.copy(logoPath = ctx.store.company.logoPath)); ctx.nav.back() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader(title, "", onBack = { ctx.nav.back() }, actions = {
@@ -294,6 +298,11 @@ fun InvoiceSettingsScreen(ctx: Ctx) {
             SwitchRow("Show delivery date field", "For invoices that need a date of supply", c.showDeliveryDate) { set(c.copy(showDeliveryDate = it)) }
             Field("Default notes", c.defaultNotes, { set(c.copy(defaultNotes = it)) }, singleLine = false, minLines = 2)
             Field("Default terms & conditions", c.defaultTerms, { set(c.copy(defaultTerms = it)) }, singleLine = false, minLines = 3)
+        }
+        PaymentRemindersCard(ctx)
+        SectionCard("Reminder e-mail") {
+            Field("Subject", c.reminderSubject, { set(c.copy(reminderSubject = it)) })
+            Field("Message", c.reminderBody, { set(c.copy(reminderBody = it)) }, singleLine = false, minLines = 5)
         }
         SectionCard("E-mail text") {
             Field("Subject", c.emailSubject, { set(c.copy(emailSubject = it)) })
@@ -541,7 +550,6 @@ fun AccountScreen(ctx: Ctx) {
     var dialog by remember { mutableStateOf("") } // connect | password | delete
     var msg by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    val waiting = vault.syncStatus.contains("confirmation")
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader("Account & cloud", acct?.email ?: "", onBack = { ctx.nav.back() })
@@ -566,16 +574,11 @@ fun AccountScreen(ctx: Ctx) {
                         Text(vault.syncStatus.ifBlank { "On" })
                     }
                     Spacer(Modifier.height(8.dp))
-                    if (waiting) {
-                        Button(onClick = { dialog = "connect" }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Finish cloud setup") }
-                        TextButton(onClick = { vault.resendConfirmation(); msg = "Confirmation e-mail sent again." }) { Text("Resend confirmation e-mail") }
-                    } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(onClick = { vault.syncNow() }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Sync now") }
-                            OutlinedButton(onClick = { vault.disconnectCloud(); acct = vault.account() }, shape = RoundedCornerShape(12.dp)) { Text("Turn off") }
-                        }
-                        if (vault.syncStatus.contains("sign-in")) TextButton(onClick = { dialog = "connect" }) { Text("Sign in to the cloud again") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(onClick = { vault.syncNow() }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Sync now") }
+                        OutlinedButton(onClick = { vault.disconnectCloud(); acct = vault.account() }, shape = RoundedCornerShape(12.dp)) { Text("Turn off") }
                     }
+                    if (vault.syncStatus.contains("sign-in")) TextButton(onClick = { dialog = "connect" }) { Text("Sign in to the cloud again") }
                 } else {
                     Button(onClick = { dialog = "connect" }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Turn on Ledgerly Cloud") }
                 }
@@ -591,9 +594,9 @@ fun AccountScreen(ctx: Ctx) {
     }
 
     when (dialog) {
-        "connect" -> PasswordDialog("Ledgerly Cloud", "Enter your Ledgerly password to connect.", { dialog = "" }) { pw, done ->
+        "connect" -> PasswordDialog("Ledgerly Cloud", "Enter your Ledgerly password to connect.", { dialog = "" }, withCode = true) { pw, code, done ->
             scope.launch {
-                val e = withContext(Dispatchers.IO) { vault.connectCloud(pw.toCharArray()) }
+                val e = withContext(Dispatchers.IO) { vault.connectCloud(pw.toCharArray(), code.ifBlank { null }) }
                 acct = vault.account()
                 done(e)
                 if (e == null) { dialog = ""; msg = "Ledgerly Cloud is on ✓" }
@@ -638,21 +641,35 @@ fun AccountScreen(ctx: Ctx) {
 }
 
 @Composable
-private fun PasswordDialog(title: String, text: String, dismiss: () -> Unit, submit: (String, (String?) -> Unit) -> Unit) {
+private fun PasswordDialog(
+    title: String, text: String, dismiss: () -> Unit, withCode: Boolean = false,
+    submit: (String, String, (String?) -> Unit) -> Unit,
+) {
     var pw by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var needCode by remember { mutableStateOf(false) }
+    var code by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = dismiss, title = { Text(title) },
         text = {
             Column {
                 Text(text)
                 Field("Password", pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
+                if (withCode && needCode) { Text("Two-step verification is on.", fontWeight = FontWeight.SemiBold); CodeField(code) { code = it } }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Teal)
                 if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
             }
         },
-        confirmButton = { Button(onClick = { busy = true; err = ""; submit(pw) { e -> busy = false; err = e ?: "" } }, enabled = !busy) { Text("Continue") } },
+        confirmButton = {
+            Button(onClick = {
+                busy = true; err = ""
+                submit(pw, code) { e ->
+                    busy = false
+                    if (e == com.dronedirector.ledgerly.android.Vault.NEEDS_CODE) { needCode = true; err = "" } else err = e ?: ""
+                }
+            }, enabled = !busy) { Text("Continue") }
+        },
         dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
     )
 }
@@ -696,6 +713,10 @@ fun SecurityScreen(ctx: Ctx) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader("Security & privacy", "Your data is always encrypted on this phone", onBack = { ctx.nav.back() })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SectionCard("Sign-in protection") {
+                NavRow(Icons.Filled.Lock, "Two-step verification", "Authenticator-app code when signing in to Ledgerly Cloud") { ctx.nav.go(Route.TwoStep) }
+                NavRow(Icons.Filled.Refresh, "Password recovery", if (ctx.vault.recoveryQuestionsShown().isEmpty()) "Off" else "On — 3 security questions") { ctx.nav.go(Route.Recovery) }
+            }
             SectionCard("App lock") {
                 SwitchRow("Lock with fingerprint, face or PIN", if (canLock) "Uses your phone's own screen lock" else "Set up a screen lock on your phone first", p.appLock && canLock) {
                     if (canLock) p.putAppLock(it)
@@ -791,6 +812,39 @@ fun UpdatesScreen(ctx: Ctx) {
                 Row { Icon(Icons.Filled.Info, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text("Ledgerly by Azurafiles") }
                 Row(Modifier.padding(top = 6.dp)) { Icon(Icons.Filled.Build, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text("Version ${Updater.currentVersionName(context)} (build $current)") }
             }
+        }
+    }
+}
+
+@Composable
+private fun PaymentRemindersCard(ctx: Ctx) {
+    val c = ctx.activity
+    var on by remember { mutableStateOf(com.dronedirector.ledgerly.android.Reminders.isOn(c)) }
+    var before by remember { mutableStateOf(com.dronedirector.ledgerly.android.Reminders.daysBefore(c)) }
+    var every by remember { mutableStateOf(com.dronedirector.ledgerly.android.Reminders.overdueEvery(c)) }
+    val canNotify = com.dronedirector.ledgerly.android.Reminders.canNotify(c)
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    SectionCard("Payment reminders") {
+        SwitchRow("Remind me about unpaid invoices", "A notification on this phone when an invoice is due or overdue", on) {
+            on = it; com.dronedirector.ledgerly.android.Reminders.setOn(c, it)
+            if (it && !canNotify && android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (on) {
+            if (!canNotify) Text("Notifications are blocked for Ledgerly — allow them in your phone's settings.", color = MaterialTheme.colorScheme.error)
+            Text("Before the due date", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0 to "Only on the day", 1 to "1 day", 2 to "2 days", 3 to "3 days", 7 to "1 week").forEach { (d, l) ->
+                    FilterChip(selected = before == d, onClick = { before = d; com.dronedirector.ledgerly.android.Reminders.setDaysBefore(c, d) }, label = { Text(l) })
+                }
+            }
+            Text("When overdue, remind me every", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(1 to "Day", 3 to "3 days", 7 to "Week", 14 to "2 weeks").forEach { (d, l) ->
+                    FilterChip(selected = every == d, onClick = { every = d; com.dronedirector.ledgerly.android.Reminders.setOverdueEvery(c, d) }, label = { Text(l) })
+                }
+            }
+            Text("Tap a notification to open the invoice and send the reminder e-mail below.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

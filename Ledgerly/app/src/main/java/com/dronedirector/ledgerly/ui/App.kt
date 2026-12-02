@@ -1,6 +1,11 @@
 package com.dronedirector.ledgerly.ui
 
+import android.Manifest
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
@@ -29,6 +34,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -53,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.dronedirector.ledgerly.MainActivity
 import com.dronedirector.ledgerly.android.Prefs
+import com.dronedirector.ledgerly.android.Reminders
 import com.dronedirector.ledgerly.android.Updater
 import com.dronedirector.ledgerly.android.Vault
 import com.dronedirector.ledgerly.core.DocType
@@ -76,16 +83,61 @@ sealed interface Route {
     data object Account : Route
     data object Security : Route
     data object Updates : Route
+    data object Recovery : Route
+    data object TwoStep : Route
+    data object Expenses : Route
+    data class ExpenseEdit(val id: String?, val scan: Boolean = false) : Route
+    data object Products : Route
+    data class RecurringEdit(val id: String?) : Route
+
+    companion object {
+        fun encode(r: Route): String = when (r) {
+            Home -> "home"; Customers -> "customers"; More -> "more"; Company -> "company"
+            InvoiceSettings -> "invset"; Templates -> "templates"; Backup -> "backup"; Account -> "account"
+            Security -> "security"; Updates -> "updates"; Recovery -> "recovery"; TwoStep -> "twostep"
+            Expenses -> "expenses"; Products -> "products"
+            is ExpenseEdit -> "expedit|${r.id ?: "-"}"
+            is RecurringEdit -> "recedit|${r.id ?: "-"}"
+            is Sales -> "sales|${r.type.name}"
+            is DocView -> "docview|${r.id}"
+            is DocEdit -> "docedit|${r.id ?: "-"}|${r.type.name}|${r.customerId.ifBlank { "-" }}"
+            is CustomerView -> "custview|${r.id}"
+            is CustomerEdit -> "custedit|${r.id ?: "-"}"
+        }
+
+        fun decode(s: String): Route? = runCatching {
+            val p = s.split("|")
+            fun opt(i: Int) = p.getOrNull(i)?.takeIf { it != "-" }
+            when (p[0]) {
+                "home" -> Home; "customers" -> Customers; "more" -> More; "company" -> Company
+                "invset" -> InvoiceSettings; "templates" -> Templates; "backup" -> Backup; "account" -> Account
+                "security" -> Security; "updates" -> Updates; "recovery" -> Recovery; "twostep" -> TwoStep
+                "expenses" -> Expenses; "products" -> Products
+                "expedit" -> ExpenseEdit(opt(1))
+                "recedit" -> RecurringEdit(opt(1))
+                "sales" -> Sales(DocType.valueOf(p[1]))
+                "docview" -> DocView(p[1])
+                "docedit" -> DocEdit(opt(1), DocType.valueOf(p[2]), opt(3) ?: "")
+                "custview" -> CustomerView(p[1])
+                "custedit" -> CustomerEdit(opt(1))
+                else -> null
+            }
+        }.getOrNull()
+    }
 }
 
-class Nav {
-    val stack = mutableStateListOf<Route>(Route.Home)
+/**
+ * The screen stack. Saved on every change, so the app reopens on exactly the same screen
+ * after switching apps — even if Android closed it in the background.
+ */
+class Nav(initial: List<Route>, private val onChange: (List<Route>) -> Unit) {
+    val stack = mutableStateListOf<Route>().apply { addAll(initial.ifEmpty { listOf(Route.Home) }) }
     val current: Route get() = stack.last()
     val depth: Int get() = stack.size
-    fun go(r: Route) { stack.add(r) }
-    fun replace(r: Route) { stack.removeAt(stack.lastIndex); stack.add(r) }
-    fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-    fun tab(r: Route) { stack.clear(); stack.add(r) }
+    fun go(r: Route) { stack.add(r); onChange(stack) }
+    fun replace(r: Route) { stack.removeAt(stack.lastIndex); stack.add(r); onChange(stack) }
+    fun back() { if (stack.size > 1) { stack.removeAt(stack.lastIndex); onChange(stack) } }
+    fun tab(r: Route) { stack.clear(); stack.add(r); onChange(stack) }
     val tabRoot: Route get() = stack.first()
 }
 
@@ -101,19 +153,31 @@ private data class Tab(val route: Route, val label: String, val icon: ImageVecto
 
 @Composable
 fun LedgerlyApp(activity: MainActivity, vault: Vault, prefs: Prefs) {
-    var store by remember { mutableStateOf<Store?>(null) }
-    var checked by remember { mutableStateOf(false) }
+    val app = activity.app
+    // The session lives in the Application, so a recreated window just picks it up.
+    var checked by remember { mutableStateOf(app.store != null) }
     LaunchedEffect(Unit) {
-        store = withContext(Dispatchers.IO) { vault.resume() }
+        if (app.store == null) app.store = withContext(Dispatchers.IO) { vault.resume() }
         checked = true
     }
-    val s = store
+    val s = app.store
     when {
         !checked -> Box(Modifier.fillMaxSize().background(HeroGradient))
-        s == null -> AuthScreen(vault) { store = it; activity.locked = false }
-        activity.locked -> LockScreen(activity)
+        s == null -> AuthScreen(vault) { app.store = it; app.locked = false }
+        app.locked -> LockScreen(activity)
         else -> {
-            val ctx = remember(s) { Ctx(activity, vault, prefs, s, Nav()) { vault.signOut(); store = null } }
+            val ctx = remember(s) {
+                val saved = prefs.navStack.split("\n").mapNotNull { Route.decode(it) }
+                    .filter { r -> // drop screens whose item no longer exists
+                        when (r) {
+                            is Route.DocView -> s.doc(r.id) != null
+                            is Route.CustomerView -> s.customer(r.id) != null
+                            else -> true
+                        }
+                    }
+                val nav = Nav(saved) { st -> prefs.putNavStack(st.joinToString("\n") { Route.encode(it) }) }
+                Ctx(activity, vault, prefs, s, nav) { vault.signOut(); prefs.putNavStack(""); Reminders.clear(activity); app.store = null }
+            }
             MainShell(ctx)
         }
     }
@@ -149,6 +213,34 @@ private fun LockScreen(activity: MainActivity) {
 private fun MainShell(ctx: Ctx) {
     val nav = ctx.nav
     BackHandler(enabled = nav.depth > 1) { nav.back() }
+    val st = ctx.store
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) Reminders.check(ctx.activity)
+    }
+    LaunchedEffect(Unit) {
+        // Recurring invoices that are due.
+        val made = st.runRecurring()
+        if (made.isNotEmpty()) Toast.makeText(ctx.activity,
+            if (made.size == 1) "Recurring invoice ${made[0].number} created" else "${made.size} recurring invoices created", Toast.LENGTH_LONG).show()
+        // Daily payment reminders.
+        Reminders.schedule(ctx.activity)
+        val sp = ctx.activity.getSharedPreferences("ledgerly_prefs", android.content.Context.MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx.activity) && !sp.getBoolean("askedNotify", false)) {
+            sp.edit().putBoolean("askedNotify", true).apply()
+            askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    LaunchedEffect(st.docs, st.recurring) {
+        Reminders.saveSchedule(ctx.activity, st)
+        Reminders.check(ctx.activity)
+    }
+    val pending = ctx.activity.app.pendingDoc
+    LaunchedEffect(pending) {
+        if (pending != null) {
+            ctx.activity.app.pendingDoc = null
+            if (st.doc(pending) != null) nav.go(Route.DocView(pending))
+        }
+    }
     LaunchedEffect(Unit) {
         if (ctx.prefs.autoUpdateCheck) {
             val r = withContext(Dispatchers.IO) { Updater.latest(Updater.currentVersionCode(ctx.activity)) }
@@ -158,6 +250,7 @@ private fun MainShell(ctx: Ctx) {
     val tabs = listOf(
         Tab(Route.Home, "Home", Icons.Filled.Home),
         Tab(Route.Sales(), "Sales", Icons.AutoMirrored.Filled.List),
+        Tab(Route.Expenses, "Expenses", Icons.Filled.ShoppingCart),
         Tab(Route.Customers, "Customers", Icons.Filled.Person),
         Tab(Route.More, "Settings", Icons.Filled.Settings),
     )
@@ -231,5 +324,11 @@ private fun Screen(r: Route, ctx: Ctx) {
         Route.Account -> AccountScreen(ctx)
         Route.Security -> SecurityScreen(ctx)
         Route.Updates -> UpdatesScreen(ctx)
+        Route.Recovery -> RecoveryScreen(ctx)
+        Route.TwoStep -> TwoStepScreen(ctx)
+        Route.Expenses -> ExpensesScreen(ctx)
+        is Route.ExpenseEdit -> ExpenseEditScreen(ctx, r)
+        Route.Products -> ProductsScreen(ctx)
+        is Route.RecurringEdit -> RecurringEditScreen(ctx, r.id)
     }
 }

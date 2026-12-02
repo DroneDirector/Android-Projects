@@ -60,6 +60,9 @@ data class Company(
     val emailSubject: String = "{type} {number} from {company}",
     val emailBody: String = "Hello {customer},\n\nPlease find attached {type_lower} {number} for {total}, due {due}.\n\nKind regards,\n{company}",
     val showDeliveryDate: Boolean = false,
+    val reminderSubject: String = "Reminder: {type} {number} from {company}",
+    val reminderBody: String = "Hello {customer},\n\nThis is a friendly reminder that {type_lower} {number} of {balance} was due on {due}. If you have already paid, please disregard this message.\n\nKind regards,\n{company}",
+    val expenseCategories: List<String> = DefaultExpenseCategories,
     val template: String = TemplateId.CLASSIC.name,
     val accent: Long = Accents.first().argb,
 )
@@ -127,8 +130,15 @@ data class Doc(
     val currency: String = "DKK",
     val payments: List<Payment> = emptyList(),
     val sourceId: String = "",
+    /** For deposit invoices: the quote/proposal the deposit is for, and the percentage. */
+    val depositOf: String = "",
+    val depositPct: Double = 0.0,
+    /** Set when the invoice was made by a recurring profile. */
+    val recurringId: String = "",
     val created: Long = System.currentTimeMillis(),
 ) {
+    val isDeposit: Boolean get() = depositOf.isNotBlank()
+
     val subtotal: Double get() = r2(items.sumOf { it.net })
     val discountAmount: Double get() = r2(subtotal * discountPct / 100.0)
     val net: Double get() = r2(subtotal - discountAmount)
@@ -175,7 +185,13 @@ val Accents = listOf(
     Accent("Charcoal", 0xFF111111),
 )
 
-/** Expense categories (Batch 2 adds the expense screens and receipts). */
+val DefaultExpenseCategories = listOf(
+    "Materials", "Equipment", "Software & subscriptions", "Travel", "Fuel & vehicle", "Meals & entertainment",
+    "Rent & premises", "Phone & internet", "Marketing", "Insurance", "Office supplies", "Professional services",
+    "Bank fees", "Training", "Other",
+)
+
+/** Money going out. [amount] is the total paid incl. tax; [taxAmount] is the tax (MVG) included in it. */
 data class Expense(
     val id: String = newId(),
     val date: Long = today(),
@@ -185,8 +201,61 @@ data class Expense(
     val amount: Double = 0.0,
     val taxAmount: Double = 0.0,
     val method: String = "Card",
+    val currency: String = "DKK",
+    val notes: String = "",
     val receiptPaths: List<String> = emptyList(),
-)
+    val created: Long = System.currentTimeMillis(),
+) {
+    val net: Double get() = r2(amount - taxAmount)
+}
+
+/** Something you sell, ready to add to any document. */
+data class Product(
+    val id: String = newId(),
+    val name: String = "",
+    val details: String = "",
+    val unit: String = "",
+    val price: Double = 0.0,
+    val taxRate: Double = 25.0,
+    val sku: String = "",
+) {
+    fun toLine(): LineItem = LineItem(description = name, details = details, unit = unit, unitPrice = price, taxRate = taxRate)
+}
+
+enum class Frequency(val label: String, val months: Int, val days: Int) {
+    WEEKLY("Every week", 0, 7),
+    MONTHLY("Every month", 1, 0),
+    QUARTERLY("Every 3 months", 3, 0),
+    HALF_YEARLY("Every 6 months", 6, 0),
+    YEARLY("Every year", 12, 0);
+
+    fun next(epochDay: Long): Long {
+        val d = java.time.LocalDate.ofEpochDay(epochDay)
+        return (if (days > 0) d.plusDays(days.toLong()) else d.plusMonths(months.toLong())).toEpochDay()
+    }
+}
+
+/** A template that creates an invoice automatically on a schedule. */
+data class Recurring(
+    val id: String = newId(),
+    val name: String = "",
+    val customerId: String = "",
+    val items: List<LineItem> = emptyList(),
+    val discountPct: Double = 0.0,
+    val notes: String = "",
+    val terms: String = "",
+    val template: String = "",
+    val frequency: Frequency = Frequency.MONTHLY,
+    val nextDate: Long = today(),
+    val endDate: Long? = null,
+    val paymentTermsDays: Int = 14,
+    /** true = created invoices are marked as sent (ready to e-mail); false = created as drafts. */
+    val markSent: Boolean = false,
+    val active: Boolean = true,
+    val generatedCount: Int = 0,
+) {
+    val net: Double get() = r2(items.sumOf { it.net } * (1 - discountPct / 100.0))
+}
 
 /** Fills the e-mail template placeholders for a document. */
 fun fillTemplate(t: String, d: Doc, c: Company, customer: Customer?): String = t

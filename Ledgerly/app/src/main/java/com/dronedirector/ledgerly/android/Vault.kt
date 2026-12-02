@@ -13,6 +13,7 @@ import com.dronedirector.ledgerly.core.Cloud
 import com.dronedirector.ledgerly.core.Cloud.Companion.b64
 import com.dronedirector.ledgerly.core.Cloud.Companion.unb64
 import com.dronedirector.ledgerly.core.Crypto
+import com.dronedirector.ledgerly.core.RecoveryKeys
 import com.dronedirector.ledgerly.core.Store
 import org.json.JSONArray
 import org.json.JSONObject
@@ -39,6 +40,9 @@ class Vault(private val context: Context) {
     private val acctFile = File(context.filesDir, "account.json")
     private val dataFile = File(context.filesDir, "data.enc")
     private val rememberFile = File(context.filesDir, "remember.bin")
+    // Short-lived copy so the app reopens where you left it if Android closed it in the background.
+    private val sessionFile = File(context.filesDir, "session.bin")
+    private val sessionTime = File(context.filesDir, "session.time")
     val attachDir: File = File(context.filesDir, "attachments").apply { mkdirs() }
     val cloud = Cloud()
 
@@ -92,14 +96,29 @@ class Vault(private val context: Context) {
         return open(key).also { syncNow() }
     }
 
-    /** Opens without a password when "Stay signed in" was chosen. */
+    /**
+     * Opens without a password when "Stay signed in" was chosen, or when Android closed the
+     * app in the background less than [SESSION_MINUTES] minutes ago (the app lock still applies).
+     */
     fun resume(): Store? = runCatching {
-        if (!rememberFile.exists() || !hasAccount()) return null
-        open(Crypto.decrypt(keystoreKey(), rememberFile.readBytes())).also { syncNow() }
+        if (!hasAccount()) return null
+        val key = when {
+            rememberFile.exists() -> Crypto.decrypt(keystoreKey(), rememberFile.readBytes())
+            sessionFile.exists() && sessionAgeMs() < SESSION_MINUTES * 60_000L -> Crypto.decrypt(keystoreKey(), sessionFile.readBytes())
+            else -> { sessionFile.delete(); return null }
+        }
+        open(key).also { syncNow() }
     }.getOrNull()
 
+    /** Called when the app goes to the background. */
+    fun touchSession() { runCatching { sessionTime.writeText(System.currentTimeMillis().toString()) } }
+
+    private fun sessionAgeMs(): Long =
+        System.currentTimeMillis() - (runCatching { sessionTime.readText().trim().toLong() }.getOrDefault(0L))
+
     fun signOut() {
-        forget(); dk = null; store = null; session = null; syncStatus = ""
+        forget(); sessionFile.delete(); sessionTime.delete()
+        dk = null; store = null; session = null; syncStatus = ""
     }
 
     fun checkPassword(password: CharArray): Boolean = unwrap(password) != null
@@ -129,7 +148,7 @@ class Vault(private val context: Context) {
     /** Wipes the account and all data on this phone (and in the cloud if [cloudToo]). Off the main thread. */
     fun deleteEverything(cloudToo: Boolean) {
         if (cloudToo) runCatching { ensureSession()?.let { cloud.deleteVault(it) } }
-        forget(); acctFile.delete(); dataFile.delete()
+        forget(); acctFile.delete(); dataFile.delete(); sessionFile.delete(); sessionTime.delete()
         attachDir.listFiles()?.forEach { it.delete() }
         dk = null; store = null; session = null
     }
@@ -138,50 +157,51 @@ class Vault(private val context: Context) {
 
     sealed class CloudResult {
         data class Ready(val store: Store) : CloudResult()
-        data class ConfirmEmail(val store: Store) : CloudResult()
+        /** Two-step verification is on: ask for the authenticator code and call again with it. */
+        data object NeedsCode : CloudResult()
         data class Failed(val message: String) : CloudResult()
     }
 
-    /**
-     * New account with the cloud on. Creates the local account, then the cloud user.
-     * If Supabase wants the e-mail confirmed first, the account still works offline and
-     * the first sync happens after confirming (Settings → Account → Finish cloud setup).
-     */
+    /** New account with the cloud on. Off the main thread. */
     fun createCloudAccount(name: String, email: String, password: CharArray, remember: Boolean): CloudResult {
         val authPw = cloud.authPassword(email, password)
-        val s = try { cloud.signUp(email, authPw, name) } catch (e: Exception) { return CloudResult.Failed(e.message ?: "Cloud error") }
+        val s = try {
+            cloud.createUser(email, authPw, name)
+            cloud.signIn(email, authPw)
+        } catch (e: Exception) { return CloudResult.Failed(e.message ?: "Cloud error") }
         val st = createAccount(name, email, password, remember)
         val o = acct(); o.put("cloud", true); saveAcct(o)
-        if (s == null) { syncStatus = "Waiting for e-mail confirmation"; return CloudResult.ConfirmEmail(st) }
         setSession(s)
         pushNow()
         return CloudResult.Ready(st)
     }
 
-    /** Finishes cloud setup after the e-mail was confirmed, or turns the cloud on for a local account. */
-    fun connectCloud(password: CharArray): String? {
+    /** Turns the cloud on for a local account (or signs in to it again). Returns an error, [NEEDS_CODE] or null. */
+    fun connectCloud(password: CharArray, code: String? = null): String? {
         val key = unwrap(password) ?: return "Wrong password."
         val o = acct()
         val email = o.optString("email")
         if (email.isBlank()) return "Add an e-mail address to your account first."
         val authPw = cloud.authPassword(email, password)
-        val s = try {
+        var s = try {
             cloud.signIn(email, authPw)
         } catch (e: Cloud.CloudException) {
-            if (e.message?.contains("Wrong e-mail") == true) {
+            if (e.message?.contains("Wrong e-mail") == true && o.optString("uid").isBlank()) {
                 // No cloud user yet — create one.
-                try { cloud.signUp(email, authPw, o.optString("name")) ?: run {
-                    o.put("cloud", true); saveAcct(o)
-                    syncStatus = "Waiting for e-mail confirmation"
-                    return "We sent a confirmation link to $email. Tap it, then press Finish cloud setup."
-                } } catch (e2: Exception) { return e2.message }
+                try { cloud.createUser(email, authPw, o.optString("name")); cloud.signIn(email, authPw) }
+                catch (e2: Exception) { return e2.message }
             } else return e.message
         }
+        try {
+            val fid = cloud.verifiedTotp(s)
+            if (fid != null) { if (code.isNullOrBlank()) return NEEDS_CODE; s = cloud.verifyTotp(s, fid, code) }
+        } catch (e: Exception) { return e.message }
         if (dk == null) dk = key
-        o.put("cloud", true); saveAcct(o)
+        o.put("cloud", true); o.put("recoveryUploaded", recoveryEntries().isEmpty()); saveAcct(o)
         setSession(s)
+        if (recoveryEntries().isEmpty()) fetchRecoveryCopy(s)
         val remote = runCatching { cloud.getVault(s) }.getOrNull()
-        if (remote != null && remote.version > o.optLong("version")) pullFrom(remote, key) else pushNow()
+        if (remote != null && remote.version > o.optLong("version")) io.execute { runCatching { pullFrom(remote, key) } } else pushNow()
         return null
     }
 
@@ -195,14 +215,15 @@ class Vault(private val context: Context) {
      * Signs in on a new phone (or after a reinstall): fetches the encrypted vault and opens it
      * with the password. Off the main thread.
      */
-    fun signInFromCloud(email: String, password: CharArray, remember: Boolean): CloudResult {
+    fun signInFromCloud(email: String, password: CharArray, remember: Boolean, code: String? = null): CloudResult {
         return try {
-            val s = cloud.signIn(email, cloud.authPassword(email, password))
+            var s = cloud.signIn(email, cloud.authPassword(email, password))
+            val fid = cloud.verifiedTotp(s)
+            if (fid != null) { if (code.isNullOrBlank()) return CloudResult.NeedsCode; s = cloud.verifyTotp(s, fid, code) }
             val remote = cloud.getVault(s)
             if (remote == null) {
                 // Cloud user exists but nothing was uploaded yet: start a fresh vault for it.
-                val name = email.substringBefore("@")
-                createAccount(name, email, password, remember)
+                createAccount(email.substringBefore("@"), email, password, remember)
                 val o = acct(); o.put("cloud", true); saveAcct(o)
                 setSession(s); pushNow()
                 return CloudResult.Ready(store!!)
@@ -220,13 +241,117 @@ class Vault(private val context: Context) {
             val st = open(key)
             setSession(s)
             pullFrom(remote, key)
+            fetchRecoveryCopy(s)
             CloudResult.Ready(st)
         } catch (e: Exception) {
             CloudResult.Failed(e.message ?: "Cloud error")
         }
     }
 
-    fun resendConfirmation() { io.execute { runCatching { cloud.resendConfirmation(acct().optString("email")) } } }
+    // ---------------- password recovery (security questions) ----------------
+
+    fun recoveryEntries(): List<RecoveryKeys.Entry> =
+        runCatching { RecoveryKeys.fromJsonArray(acct().optJSONArray("recovery")) }.getOrDefault(emptyList())
+
+    /** Sets (or with an empty list, turns off) the recovery questions. Off the main thread; needs to be signed in. */
+    fun setRecovery(qa: List<Pair<String, String>>) {
+        val key = dk ?: return
+        val entries = qa.map { (q, a) -> RecoveryKeys.make(q, a, key) }
+        val o = acct(); o.put("recovery", RecoveryKeys.toJsonArray(entries)); o.put("recoveryUploaded", false); saveAcct(o)
+        if (o.optBoolean("cloud")) schedulePush(immediate = true)
+    }
+
+    /** Local accounts: checks an answer and sets a new password, fully offline. Off the main thread. */
+    fun resetLocal(index: Int, answer: String, newPassword: CharArray, remember: Boolean): Store? {
+        val e = recoveryEntries().getOrNull(index) ?: return null
+        val key = RecoveryKeys.unwrap(answer, e.saltWrap, e.iterations, e.wrapped) ?: return null
+        val o = acct()
+        val salt = Crypto.random(16)
+        o.put("salt", b64(salt)); o.put("wrapped", b64(Crypto.encrypt(Crypto.deriveKey(newPassword, salt), key)))
+        o.put("iterations", Crypto.ITERATIONS)
+        saveAcct(o)
+        if (remember) remember(key) else forget()
+        return open(key)
+    }
+
+    fun cloudRecoveryQuestions(email: String): Result<List<Cloud.RecoveryQuestion>> = runCatching { cloud.recoveryQuestions(email) }
+
+    private class PendingRecovery(val email: String, val newPw: CharArray, val key: ByteArray, val remember: Boolean)
+    private var pending: PendingRecovery? = null
+
+    /** Cloud accounts: checks one answer, sets the new password and opens the data. Off the main thread. */
+    fun recoverCloud(email: String, index: Int, q: Cloud.RecoveryQuestion, answer: String, newPassword: CharArray, remember: Boolean): CloudResult {
+        return try {
+            val rec = cloud.recover(email, index, RecoveryKeys.verifier(answer, q.saltVerify, q.iterations), cloud.authPassword(email, newPassword))
+            val key = RecoveryKeys.unwrap(answer, rec.saltWrap, rec.iterations, rec.wrapped)
+                ?: return CloudResult.Failed("That answer isn't right.")
+            pending = PendingRecovery(email.trim(), newPassword.copyOf(), key, remember)
+            finishCloudRecovery(null)
+        } catch (e: Exception) { CloudResult.Failed(e.message ?: "Cloud error") }
+    }
+
+    /** Second half of [recoverCloud]; called again with the authenticator code when two-step is on. */
+    fun finishCloudRecovery(code: String?): CloudResult {
+        val p = pending ?: return CloudResult.Failed("Please start again.")
+        return try {
+            var s = cloud.signIn(p.email, cloud.authPassword(p.email, p.newPw))
+            val fid = cloud.verifiedTotp(s)
+            if (fid != null) { if (code.isNullOrBlank()) return CloudResult.NeedsCode; s = cloud.verifyTotp(s, fid, code) }
+            val remote = cloud.getVault(s)
+            val same = hasAccount() && acct().optString("email").equals(p.email, true)
+            val o = if (same) acct() else JSONObject().put("created", System.currentTimeMillis()).put("version", 0L)
+            if (!same) { dataFile.delete(); attachDir.listFiles()?.forEach { it.delete() } }
+            val salt = Crypto.random(16)
+            o.put("name", remote?.displayName?.ifBlank { null } ?: o.optString("name").ifBlank { p.email.substringBefore("@") })
+            o.put("email", p.email); o.put("salt", b64(salt)); o.put("wrapped", b64(Crypto.encrypt(Crypto.deriveKey(p.newPw, salt), p.key)))
+            o.put("iterations", Crypto.ITERATIONS); o.put("cloud", true)
+            saveAcct(o)
+            if (p.remember) remember(p.key) else forget()
+            val st = open(p.key)
+            setSession(s)
+            if (remote != null && remote.version > o.optLong("version")) pullFrom(remote, p.key, adoptWrap = false)
+            fetchRecoveryCopy(s)
+            pushBlocking(s, p.key) // stores the new password's wrap in the cloud
+            pending = null
+            CloudResult.Ready(st)
+        } catch (e: Exception) { CloudResult.Failed(e.message ?: "Cloud error") }
+    }
+
+    /** Keeps the recovery questions on this phone in step with the cloud copy. */
+    private fun fetchRecoveryCopy(s: Cloud.Session) {
+        runCatching {
+            val arr = cloud.getRecovery(s) ?: return
+            val o = acct(); o.put("recovery", arr); o.put("recoveryUploaded", true); saveAcct(o)
+        }
+    }
+
+    fun recoveryQuestionsShown(): List<String> = recoveryEntries().map { it.question }
+
+    // ---------------- two-step verification ----------------
+
+    /** True / false, or null when it can't be checked (offline or cloud off). Off the main thread. */
+    fun twoStepEnabled(): Boolean? = runCatching { ensureSession()?.let { cloud.verifiedTotp(it) != null } }.getOrNull()
+
+    fun startTwoStep(): Result<Cloud.TotpSetup> = runCatching {
+        val s = ensureSession() ?: error("Turn on Ledgerly Cloud first.")
+        cloud.enrollTotp(s)
+    }
+
+    /** Returns an error message, or null when two-step verification is now on. */
+    fun confirmTwoStep(setup: Cloud.TotpSetup, code: String): String? = try {
+        val s = ensureSession() ?: error("Turn on Ledgerly Cloud first.")
+        setSession(cloud.verifyTotp(s, setup.factorId, code)); null
+    } catch (e: Exception) { e.message ?: "That code isn't right." }
+
+    fun disableTwoStep(code: String): String? = try {
+        val s = ensureSession() ?: error("Turn on Ledgerly Cloud first.")
+        val fid = cloud.verifiedTotp(s) ?: return null
+        val s2 = cloud.verifyTotp(s, fid, code)
+        setSession(s2)
+        cloud.unenroll(s2, fid); null
+    } catch (e: Exception) { e.message ?: "That code isn't right." }
+
+    // ---------------- sync ----------------
 
     /** Pull newer data, then push local changes. Safe to call any time. */
     fun syncNow() {
@@ -278,10 +403,15 @@ class Vault(private val context: Context) {
             o.optString("name"), o.optString("salt"), o.optInt("iterations", Crypto.ITERATIONS),
             o.optString("wrapped"), data, ver, Build.MODEL ?: "Android", "",
         ))
-        val o2 = acct(); o2.put("version", ver); o2.put("uploaded", JSONArray(uploaded.toList())); saveAcct(o2)
+        if (!o.optBoolean("recoveryUploaded")) {
+            val entries = recoveryEntries()
+            if (entries.isEmpty()) runCatching { cloud.deleteRecovery(s) }
+            else cloud.putRecovery(s, o.optString("email"), RecoveryKeys.toJsonArray(entries))
+        }
+        val o2 = acct(); o2.put("version", ver); o2.put("uploaded", JSONArray(uploaded.toList())); o2.put("recoveryUploaded", true); saveAcct(o2)
     }
 
-    private fun pullFrom(remote: Cloud.RemoteVault, key: ByteArray) {
+    private fun pullFrom(remote: Cloud.RemoteVault, key: ByteArray, adoptWrap: Boolean = true) {
         val s = session ?: return
         val json = if (remote.data.isBlank()) null else String(Crypto.decrypt(Crypto.keyOf(key), unb64(remote.data)))
         val names = runCatching { cloud.listFiles(s) }.getOrDefault(emptyList())
@@ -293,9 +423,9 @@ class Vault(private val context: Context) {
         o.put("version", remote.version); o.put("uploaded", JSONArray(names))
         if (remote.displayName.isNotBlank()) o.put("name", remote.displayName)
         // A password changed on another device: keep this phone in step.
-        o.put("salt", remote.salt); o.put("wrapped", remote.wrappedKey); o.put("iterations", remote.iterations)
+        if (adoptWrap) { o.put("salt", remote.salt); o.put("wrapped", remote.wrappedKey); o.put("iterations", remote.iterations) }
         saveAcct(o)
-        if (json != null) main.post {
+        if (json != null) {
             applyingRemote = true
             runCatching { store?.replaceAll(json) }
             applyingRemote = false
@@ -333,6 +463,7 @@ class Vault(private val context: Context) {
 
     private fun open(key: ByteArray): Store {
         dk = key
+        runCatching { atomicWrite(sessionFile, Crypto.encrypt(keystoreKey(), key)); touchSession() }
         val k = Crypto.keyOf(key)
         val st = Store(
             dir = attachDir,
@@ -370,5 +501,9 @@ class Vault(private val context: Context) {
     private fun JSONArray?.toSet(): Set<String> =
         if (this == null) emptySet() else (0 until length()).map { optString(it) }.toSet()
 
-    companion object { private const val ALIAS = "ledgerly_remember" }
+    companion object {
+        private const val ALIAS = "ledgerly_remember"
+        const val NEEDS_CODE = "#needs-code"
+        const val SESSION_MINUTES = 30
+    }
 }

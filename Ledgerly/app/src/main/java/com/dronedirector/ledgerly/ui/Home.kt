@@ -2,6 +2,7 @@ package com.dronedirector.ledgerly.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Warning
@@ -70,6 +72,8 @@ fun HomeScreen(ctx: Ctx) {
     val receivedYear = payments.filter { LocalDate.ofEpochDay(it.date).year == year }.sumOf { it.amount }
     val openQuotes = st.docs.filter { (it.type == DocType.QUOTE || it.type == DocType.PROPOSAL) && it.status == DocStatus.SENT }
     val months = (5 downTo 0).map { LocalDate.now().withDayOfMonth(1).minusMonths(it.toLong()) }
+    val spentYear = st.expenses.filter { LocalDate.ofEpochDay(it.date).year == year }.sumOf { it.amount }
+    val spentPerMonth = months.map { m -> st.expenses.filter { val d = LocalDate.ofEpochDay(it.date); d.year == m.year && d.month == m.month }.sumOf { it.amount } }
     val invoicedPerMonth = months.map { m -> invoices.filter { val d = LocalDate.ofEpochDay(it.issueDate); d.year == m.year && d.month == m.month }.sumOf { it.total } }
     val receivedPerMonth = months.map { m -> payments.filter { val d = LocalDate.ofEpochDay(it.date); d.year == m.year && d.month == m.month }.sumOf { it.amount } }
     val firstName = ctx.vault.account()?.name?.substringBefore(" ")?.ifBlank { null } ?: "there"
@@ -145,7 +149,8 @@ fun HomeScreen(ctx: Ctx) {
 
             // Quick actions
             Reveal(2) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QuickAction("Expense", Icons.Filled.ShoppingCart, listOf(Rose, Color(0xFFFB7185))) { ctx.nav.go(Route.ExpenseEdit(null, scan = true)) }
                     QuickAction("Invoice", Icons.AutoMirrored.Filled.Send, listOf(Navy, Teal)) { ctx.nav.go(Route.DocEdit(null, DocType.INVOICE)) }
                     QuickAction("Quote", Icons.Filled.Edit, listOf(Color(0xFF0369A1), Sky)) { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE)) }
                     QuickAction("Proposal", Icons.Filled.ThumbUp, listOf(Violet, Color(0xFFC084FC))) { ctx.nav.go(Route.DocEdit(null, DocType.PROPOSAL)) }
@@ -164,21 +169,22 @@ fun HomeScreen(ctx: Ctx) {
                     StatCard("Open quotes", openQuotes.sumOf { it.total }, cur, Icons.Filled.Edit, Sky, m, sub = "${openQuotes.size} waiting", hidden = ctx.prefs.hideAmounts) {
                         ctx.nav.tab(Route.Sales(DocType.QUOTE))
                     }
-                    StatCard("Customers", st.customers.size.toDouble(), "", Icons.Filled.Person, Violet, m, hidden = false, plainNumber = true) {
-                        ctx.nav.tab(Route.Customers)
+                    StatCard("Spent $year", spentYear, cur, Icons.Filled.ShoppingCart, Rose, m, hidden = ctx.prefs.hideAmounts) {
+                        ctx.nav.tab(Route.Expenses)
                     }
+                    StatCard("Result $year", receivedYear - spentYear, cur, Icons.Filled.Star, Violet, m, sub = "received − spent", hidden = ctx.prefs.hideAmounts)
                 }
             }
 
             Reveal(4) {
                 SectionCard("Last 6 months") {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Legend(Navy, "Invoiced"); Legend(Teal, "Received")
+                        Legend(Teal, "Received"); Legend(Rose, "Spent")
                     }
                     Spacer(Modifier.height(12.dp))
                     BarChart(
                         months.map { it.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) },
-                        invoicedPerMonth, receivedPerMonth, Color(0xFF3B6EA5), Teal,
+                        receivedPerMonth, spentPerMonth, Teal, Rose,
                     )
                 }
             }

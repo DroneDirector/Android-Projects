@@ -61,6 +61,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,9 +99,10 @@ import java.io.File
 
 @Composable
 fun SalesScreen(ctx: Ctx, initial: DocType) {
-    var type by remember { mutableStateOf(initial) }
-    var filter by remember(type) { mutableStateOf("All") }
-    var query by remember { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf(initial) }
+    var showRecurring by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable(type) { mutableStateOf("All") }
+    var query by rememberSaveable { mutableStateOf("") }
     val st = ctx.store
     val now = today()
     val filters = if (type == DocType.INVOICE) listOf("All", "Draft", "Unpaid", "Overdue", "Paid")
@@ -131,14 +134,19 @@ fun SalesScreen(ctx: Ctx, initial: DocType) {
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DocType.entries.forEach { t ->
-                        val sel = t == type
+                        val sel = t == type && !showRecurring
                         Box(
                             Modifier.clip(RoundedCornerShape(50)).background(if (sel) Color.White else Color.White.copy(alpha = 0.14f))
-                                .clickable { type = t }.padding(horizontal = 16.dp, vertical = 9.dp)
+                                .clickable { type = t; showRecurring = false }.padding(horizontal = 16.dp, vertical = 9.dp)
                         ) { Text(t.plural, color = if (sel) Navy else Color.White, fontWeight = FontWeight.SemiBold) }
                     }
+                    Box(
+                        Modifier.clip(RoundedCornerShape(50)).background(if (showRecurring) Color.White else Color.White.copy(alpha = 0.14f))
+                            .clickable { showRecurring = true }.padding(horizontal = 16.dp, vertical = 9.dp)
+                    ) { Text("Recurring", color = if (showRecurring) Navy else Color.White, fontWeight = FontWeight.SemiBold) }
                 }
             }
+            if (showRecurring) RecurringList(ctx) else {
             OutlinedTextField(
                 query, { query = it }, placeholder = { Text("Search number, customer or item") },
                 leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp),
@@ -161,10 +169,11 @@ fun SalesScreen(ctx: Ctx, initial: DocType) {
                     }
                 }
             }
+            }
         }
         ExtendedFloatingActionButton(
-            onClick = { ctx.nav.go(Route.DocEdit(null, type)) },
-            icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New ${type.title.lowercase()}") },
+            onClick = { if (showRecurring) ctx.nav.go(Route.RecurringEdit(null)) else ctx.nav.go(Route.DocEdit(null, type)) },
+            icon = { Icon(Icons.Filled.Add, null) }, text = { Text(if (showRecurring) "New recurring invoice" else "New ${type.title.lowercase()}") },
             containerColor = Navy, contentColor = Color.White,
             modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
         )
@@ -192,7 +201,8 @@ fun DocRow(ctx: Ctx, d: Doc, clickable: Boolean = true) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(c?.name ?: "No customer", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${d.number} · ${fmtDate(d.issueDate)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("${d.number} · ${fmtDate(d.issueDate)}${if (d.isDeposit) " · Deposit" else ""}${if (d.recurringId.isNotBlank()) " · Recurring" else ""}",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(if (ctx.prefs.hideAmounts) "•••" else fmtMoney(d.total, d.currency), fontWeight = FontWeight.Bold)
@@ -214,11 +224,12 @@ fun DocViewScreen(ctx: Ctx, id: String) {
     val scope = rememberCoroutineScope()
     var pdf by remember { mutableStateOf<File?>(null) }
     var pages by remember { mutableIntStateOf(1) }
-    var page by remember { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableIntStateOf(0) }
     var bmp by remember { mutableStateOf<Bitmap?>(null) }
     var menu by remember { mutableStateOf(false) }
     var payDialog by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var depositDialog by remember { mutableStateOf(false) }
 
     // Re-render whenever the document, company or customer changes.
     LaunchedEffect(d, st.company, customer, page) {
@@ -254,6 +265,7 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                         if (d.status == DocStatus.DRAFT) item("Mark as sent") { st.saveDoc(d.copy(status = DocStatus.SENT)) }
                         if (d.type == DocType.QUOTE || d.type == DocType.PROPOSAL) {
                             item("Convert to invoice") { val inv = st.convertToInvoice(d); ctx.nav.replace(Route.DocView(inv.id)) }
+                            item("Request deposit…") { depositDialog = true }
                             item("Mark as accepted") { st.saveDoc(d.copy(status = DocStatus.ACCEPTED)) }
                             item("Mark as declined") { st.saveDoc(d.copy(status = DocStatus.DECLINED)) }
                         }
@@ -264,6 +276,7 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                                 )
                                 st.saveDoc(cn); ctx.nav.replace(Route.DocEdit(cn.id, DocType.CREDIT_NOTE))
                             }
+                            if (!d.isDeposit) item("Make recurring…") { val r = st.recurringFrom(d); st.saveRecurring(r); ctx.nav.go(Route.RecurringEdit(r.id)) }
                             if (d.status != DocStatus.CANCELLED) item("Cancel invoice") { st.saveDoc(d.copy(status = DocStatus.CANCELLED)) }
                             if (d.status == DocStatus.PAID) item("Mark as unpaid") { st.saveDoc(d.copy(status = DocStatus.SENT)) }
                         }
@@ -343,6 +356,39 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                     }
                 }
             }
+            if (d.type == DocType.QUOTE || d.type == DocType.PROPOSAL) {
+                val deps = st.depositsFor(d)
+                if (deps.isNotEmpty()) SectionCard("Deposits") {
+                    deps.forEach { DocRow(ctx, it) }
+                    Text("These are subtracted automatically when you convert this ${d.type.title.lowercase()} to an invoice.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (d.isDeposit) st.doc(d.depositOf)?.let { src ->
+                SectionCard("Deposit") {
+                    Text("${fmtQty(d.depositPct)}% deposit for ${src.type.title.lowercase()} ${src.number}")
+                    TextButton(onClick = { ctx.nav.go(Route.DocView(src.id)) }) { Text("Open ${src.number}") }
+                }
+            }
+            if (d.recurringId.isNotBlank()) st.recurring.firstOrNull { it.id == d.recurringId }?.let { r ->
+                SectionCard("Recurring") {
+                    Text("Made automatically — ${r.frequency.label.lowercase()}.")
+                    TextButton(onClick = { ctx.nav.go(Route.RecurringEdit(r.id)) }) { Text("Edit schedule") }
+                }
+            }
+            if (d.type == DocType.INVOICE && d.status == DocStatus.SENT && d.balance > 0.005) {
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        val f = withContext(Dispatchers.IO) { InvoicePdf.write(context, d, st.company, customer, st.logoFile()) }
+                        Platform.share(context, f, "application/pdf",
+                            subject = fillTemplate(st.company.reminderSubject, d, st.company, customer),
+                            text = fillTemplate(st.company.reminderBody, d, st.company, customer),
+                            email = customer?.email ?: "")
+                    }
+                }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                    Text(if (d.isOverdue()) "Send payment reminder (overdue)" else "Send payment reminder")
+                }
+            }
             if (d.reference.isNotBlank()) Text("Reference: ${d.reference}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(24.dp))
         }
@@ -352,6 +398,33 @@ fun DocViewScreen(ctx: Ctx, id: String) {
         val nd = d.copy(payments = d.payments + p)
         st.saveDoc(nd.copy(status = if (nd.balance <= 0.005) DocStatus.PAID else DocStatus.SENT))
         payDialog = false
+    }
+    if (depositDialog) {
+        var pct by remember { mutableStateOf(30.0) }
+        AlertDialog(
+            onDismissRequest = { depositDialog = false },
+            title = { Text("Request a deposit") },
+            text = {
+                Column {
+                    Text("Creates a deposit invoice. It's subtracted automatically when you later convert this ${d.type.title.lowercase()} to the final invoice.")
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(10.0, 20.0, 25.0, 30.0, 40.0, 50.0).forEach { v ->
+                            FilterChip(selected = pct == v, onClick = { pct = v }, label = { Text("${fmtQty(v)}%") })
+                        }
+                    }
+                    androidx.compose.runtime.key(pct) {
+                        NumField("Deposit", pct, { pct = it.coerceIn(0.0, 100.0) }, Modifier.fillMaxWidth(), suffix = "%")
+                    }
+                    Text("Deposit: ${fmtMoney(d.total * pct / 100.0, d.currency)} incl. tax", fontWeight = FontWeight.Bold)
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (pct > 0) { depositDialog = false; val inv = st.createDeposit(d, pct); ctx.nav.go(Route.DocView(inv.id)) }
+                }) { Text("Create deposit invoice") }
+            },
+            dismissButton = { TextButton(onClick = { depositDialog = false }) { Text("Cancel") } },
+        )
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
@@ -394,7 +467,9 @@ private fun PaymentDialog(balance: Double, currency: String, dismiss: () -> Unit
 fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
     val st = ctx.store
     val existing = r.id?.let { st.doc(it) }
-    var d by remember { mutableStateOf(existing ?: st.newDoc(r.type, r.customerId)) }
+    // Unsaved changes survive app switches, rotation, split screen and process restarts.
+    val saver = remember { Saver<Doc, String>(save = { st.docToJson(it) }, restore = { st.docFromJson(it) }) }
+    var d by rememberSaveable(stateSaver = saver) { mutableStateOf(existing ?: st.newDoc(r.type, r.customerId)) }
     var pickCustomer by remember { mutableStateOf(false) }
     var editItem by remember { mutableStateOf<LineItem?>(null) }
     var err by remember { mutableStateOf("") }
@@ -536,6 +611,7 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
     editItem?.let { item ->
         ItemDialog(item, co.taxName, { editItem = null },
             onDelete = { d = d.copy(items = d.items.filterNot { it.id == item.id }); editItem = null },
+            products = st.products, onSaveProduct = { st.saveProduct(it) },
         ) { saved ->
             d = d.copy(items = if (d.items.any { it.id == saved.id }) d.items.map { if (it.id == saved.id) saved else it } else d.items + saved)
             editItem = null; err = ""
@@ -551,38 +627,93 @@ private fun TotalLine(k: String, v: String) {
 }
 
 @Composable
-private fun ItemDialog(item: LineItem, taxName: String, dismiss: () -> Unit, onDelete: () -> Unit, save: (LineItem) -> Unit) {
+fun ItemDialog(
+    item: LineItem, taxName: String, dismiss: () -> Unit, onDelete: () -> Unit,
+    products: List<com.dronedirector.ledgerly.core.Product> = emptyList(),
+    onSaveProduct: ((com.dronedirector.ledgerly.core.Product) -> Unit)? = null,
+    save: (LineItem) -> Unit,
+) {
     var li by remember { mutableStateOf(item) }
+    var version by remember { mutableIntStateOf(0) }
+    var picking by remember { mutableStateOf(false) }
+    var asProduct by remember { mutableStateOf(false) }
+    val isNew = item.description.isBlank()
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(if (item.description.isBlank()) "Add item" else "Edit item") },
+        title = { Text(if (isNew) "Add item" else "Edit item") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Field("Description", li.description, { v -> li = li.copy(description = v) })
-                Field("Details (optional)", li.details, { v -> li = li.copy(details = v) }, singleLine = false)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumField("Quantity", li.qty, { v -> li = li.copy(qty = v) }, Modifier.weight(1f))
-                    Field("Unit", li.unit, { v -> li = li.copy(unit = v) }, Modifier.weight(1f))
+                if (products.isNotEmpty()) OutlinedButton(onClick = { picking = true }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                    Icon(Icons.Filled.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Choose from products & services")
                 }
-                NumField("Unit price (excl. $taxName)", li.unitPrice, { v -> li = li.copy(unitPrice = v) }, Modifier.fillMaxWidth())
-                Text("$taxName rate", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0.0, 12.5, 25.0).forEach { r ->
-                        FilterChip(selected = li.taxRate == r, onClick = { li = li.copy(taxRate = r) }, label = { Text("${fmtQty(r)}%") })
+                androidx.compose.runtime.key(version) {
+                    Field("Description", li.description, { v -> li = li.copy(description = v) })
+                    Field("Details (optional)", li.details, { v -> li = li.copy(details = v) }, singleLine = false)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NumField("Quantity", li.qty, { v -> li = li.copy(qty = v) }, Modifier.weight(1f))
+                        Field("Unit", li.unit, { v -> li = li.copy(unit = v) }, Modifier.weight(1f))
                     }
+                    NumField("Unit price (excl. $taxName)", li.unitPrice, { v -> li = li.copy(unitPrice = v) }, Modifier.fillMaxWidth())
+                    Text("$taxName rate", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(0.0, 12.5, 25.0).forEach { r ->
+                            FilterChip(selected = li.taxRate == r, onClick = { li = li.copy(taxRate = r); version++ }, label = { Text("${fmtQty(r)}%") })
+                        }
+                    }
+                    NumField("Custom rate", li.taxRate, { v -> li = li.copy(taxRate = v) }, Modifier.fillMaxWidth(), suffix = "%")
+                    NumField("Line discount", li.discountPct, { v -> li = li.copy(discountPct = v.coerceIn(0.0, 100.0)) }, Modifier.fillMaxWidth(), suffix = "%")
                 }
-                NumField("Custom rate", li.taxRate, { v -> li = li.copy(taxRate = v) }, Modifier.fillMaxWidth(), suffix = "%")
-                NumField("Line discount", li.discountPct, { v -> li = li.copy(discountPct = v.coerceIn(0.0, 100.0)) }, Modifier.fillMaxWidth(), suffix = "%")
                 Text("Line total: ${fmtNum(li.net)}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                if (onSaveProduct != null && isNew) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                    androidx.compose.material3.Checkbox(asProduct, { asProduct = it })
+                    Text("Also save to products & services")
+                }
             }
         },
-        confirmButton = { Button(onClick = { if (li.description.isNotBlank()) save(li) }) { Text("Save") } },
+        confirmButton = {
+            Button(onClick = {
+                if (li.description.isNotBlank()) {
+                    if (asProduct) onSaveProduct?.invoke(com.dronedirector.ledgerly.core.Product(
+                        name = li.description, details = li.details, unit = li.unit, price = li.unitPrice, taxRate = li.taxRate))
+                    save(li)
+                }
+            }) { Text("Save") }
+        },
         dismissButton = {
             Row {
-                if (item.description.isNotBlank()) TextButton(onClick = onDelete) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                if (!isNew) TextButton(onClick = onDelete) { Text("Remove", color = MaterialTheme.colorScheme.error) }
                 TextButton(onClick = dismiss) { Text("Cancel") }
             }
         },
+    )
+    if (picking) ProductPicker(products, { picking = false }) { p ->
+        li = p.toLine().copy(id = li.id, qty = li.qty); version++; picking = false
+    }
+}
+
+@Composable
+fun ProductPicker(products: List<com.dronedirector.ledgerly.core.Product>, dismiss: () -> Unit, pick: (com.dronedirector.ledgerly.core.Product) -> Unit) {
+    var q by remember { mutableStateOf("") }
+    val list = products.filter { q.isBlank() || it.name.contains(q, true) || it.sku.contains(q, true) }.sortedBy { it.name.lowercase() }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text("Products & services") },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                OutlinedTextField(q, { q = it }, placeholder = { Text("Search") }, leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
+                list.forEach { p ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { pick(p) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, fontWeight = FontWeight.SemiBold)
+                            if (p.details.isNotBlank()) Text(p.details, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                        }
+                        Text(fmtNum(p.price) + if (p.unit.isNotBlank()) " / ${p.unit}" else "")
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = dismiss) { Text("Close") } },
     )
 }
 

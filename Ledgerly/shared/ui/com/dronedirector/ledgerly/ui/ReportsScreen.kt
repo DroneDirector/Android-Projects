@@ -43,8 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.dronedirector.ledgerly.android.Platform
-import com.dronedirector.ledgerly.android.ReportPdf
+import com.dronedirector.ledgerly.core.pdf.ReportLayout
 import com.dronedirector.ledgerly.core.Reports
 import com.dronedirector.ledgerly.core.fmtMoney
 import com.dronedirector.ledgerly.core.fmtQty
@@ -190,16 +189,16 @@ fun ReportsScreen(ctx: Ctx) {
                 Button(onClick = {
                     busy = true
                     scope.launch {
-                        val f = withContext(Dispatchers.IO) { ReportPdf.write(ctx.activity, st, p) }
+                        val f = withContext(Dispatchers.IO) { ReportLayout.write(ctx.platform.pdf, ctx.platform.workDir, st, p) }
                         busy = false
-                        Platform.share(ctx.activity, f, "application/pdf", subject = trf("{0} — report {1}", co.name, p.label))
+                        ctx.platform.share(f, "application/pdf", subject = trf("{0} — report {1}", co.name, p.label))
                     }
                 }, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) {
                     Icon(Icons.Filled.Share, null); Spacer(Modifier.width(8.dp)); Text(tr("PDF report"))
                 }
                 OutlinedButton(onClick = {
-                    val f = Platform.cacheFile(ctx.activity, "Ledgerly-report-${p.from}-${p.to}.csv", ("﻿" + Reports.csv(st, p)).toByteArray())
-                    Platform.share(ctx.activity, f, "text/csv", subject = trf("{0} — report {1}", co.name, p.label))
+                    val f = ctx.platform.workFile("Ledgerly-report-${p.from}-${p.to}.csv", ("﻿" + Reports.csv(st, p)).toByteArray())
+                    ctx.platform.share(f, "text/csv", subject = trf("{0} — report {1}", co.name, p.label))
                 }, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(14.dp)) { Text(tr("Spreadsheet (CSV)")) }
             }
             Text(tr("Send the report straight to your accountant, or save it to Drive, OneDrive or Dropbox."),

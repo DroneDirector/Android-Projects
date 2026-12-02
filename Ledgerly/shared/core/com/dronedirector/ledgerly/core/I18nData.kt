@@ -1,6 +1,6 @@
 package com.dronedirector.ledgerly.core
 
-// Generated translation tables (English → Danish / Faroese).
+// Generated translation tables (English → Danish / Faroese) from Ledgerly/i18n/tr*.txt.
 
 internal object I18nData {
     private fun da0(m: HashMap<String, String>) {
@@ -675,6 +675,12 @@ internal object I18nData {
         m["Automatic (phone language)"] = "Automatisk (telefonens sprog)"
         m["PDF report"] = "PDF-rapport"
         m["Placeholders: {type} {number} {customer} {company} {total} {balance} {due} {date}"] = "Pladsholdere: {type} {number} {customer} {company} {total} {balance} {due} {date}"
+        m["Add receipt image"] = "Tilføj kvitteringsbillede"
+        m["Saved to {0} — attach it to the e-mail."] = "Gemt i {0} — vedhæft den i e-mailen."
+        m["Couldn't print."] = "Kunne ikke udskrive."
+        m["Open"] = "Åbn"
+        m["Choose image"] = "Vælg billede"
+        m["Couldn't start the installer."] = "Kunne ikke starte installationen."
     }
     fun da(): Map<String, String> = HashMap<String, String>(1024).also { da0(it); da1(it); da2(it); da3(it); da4(it); da5(it) }
     private fun fo0(m: HashMap<String, String>) {
@@ -1349,6 +1355,12 @@ internal object I18nData {
         m["Automatic (phone language)"] = "Sjálvvirkið (mál telefonarinnar)"
         m["PDF report"] = "PDF-frágreiðing"
         m["Placeholders: {type} {number} {customer} {company} {total} {balance} {due} {date}"] = "Pláshaldarar: {type} {number} {customer} {company} {total} {balance} {due} {date}"
+        m["Add receipt image"] = "Legg kvittanarmynd afturat"
+        m["Saved to {0} — attach it to the e-mail."] = "Goymt í {0} — legg hana við teldupostinum."
+        m["Couldn't print."] = "Kundi ikki prenta."
+        m["Open"] = "Lat upp"
+        m["Choose image"] = "Vel mynd"
+        m["Couldn't start the installer."] = "Kundi ikki byrja installeringina."
     }
     fun fo(): Map<String, String> = HashMap<String, String>(1024).also { fo0(it); fo1(it); fo2(it); fo3(it); fo4(it); fo5(it) }
 }

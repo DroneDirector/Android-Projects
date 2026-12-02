@@ -2,11 +2,6 @@ package com.dronedirector.ledgerly.ui
 
 import com.dronedirector.ledgerly.core.tr
 import com.dronedirector.ledgerly.core.trf
-import android.graphics.Bitmap
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -77,15 +72,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.dronedirector.ledgerly.android.Images
-import com.dronedirector.ledgerly.android.Platform
 import com.dronedirector.ledgerly.core.Expense
 import com.dronedirector.ledgerly.core.ReceiptParser
 import com.dronedirector.ledgerly.core.fmtDate
@@ -253,13 +246,12 @@ private fun CategoriesDialog(ctx: Ctx, dismiss: () -> Unit) {
 @Composable
 fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
     val st = ctx.store
-    val context = ctx.activity
     val existing = r.id?.let { id -> st.expenses.firstOrNull { it.id == id } }
     val saver = remember { Saver<Expense, String>(save = { st.expenseToJson(it) }, restore = { st.expenseFromJson(it) }) }
     var e by rememberSaveable(stateSaver = saver) {
         mutableStateOf(existing ?: Expense(currency = st.company.currency, category = st.company.expenseCategories.firstOrNull() ?: tr("Other")))
     }
-    val thumbs = remember { mutableStateMapOf<String, Bitmap>() }
+    val thumbs = remember { mutableStateMapOf<String, ImageBitmap>() }
     var viewing by remember { mutableStateOf<String?>(null) }
     var reading by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
@@ -269,13 +261,12 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
     // Bumped when the app fills the amount fields itself (receipt reading, tax buttons).
     var formVersion by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val capture = remember { File(context.cacheDir, "pdf/capture.jpg").apply { parentFile?.mkdirs() } }
 
     fun scan(name: String) {
         val f = st.receiptFile(name) ?: return
         reading = true; note = ""
         scope.launch {
-            val text = withContext(Dispatchers.Default) { Images.readText(f.readBytes()) }
+            val text = withContext(Dispatchers.Default) { ctx.platform.readReceiptText(f.readBytes()) }
             val g = ReceiptParser.parse(text)
             var got = 0
             if (e.vendor.isBlank() && g.vendor != null) { e = e.copy(vendor = g.vendor); got++ }
@@ -291,24 +282,20 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
 
     fun addPhoto(bytes: ByteArray, scanIt: Boolean) {
         scope.launch {
-            val name = withContext(Dispatchers.IO) { st.importReceipt(Images.prepare(bytes)) }
+            val name = withContext(Dispatchers.IO) { st.importReceipt(ctx.platform.prepareReceipt(bytes)) }
             e = e.copy(receiptPaths = e.receiptPaths + name)
-            if (scanIt || e.amount == 0.0) scan(name)
+            if (ctx.platform.canReadReceipts && (scanIt || e.amount == 0.0)) scan(name)
         }
     }
 
-    val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok && capture.exists()) addPhoto(capture.readBytes(), true)
-    }
-    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) Platform.readBytes(context, uri)?.let { addPhoto(it, false) }
-    }
-    fun openCamera() = runCatching { takePhoto.launch(Platform.uriFor(context, capture)) }
+    val takePhoto = ctx.platform.rememberTakePhoto { bytes -> if (bytes != null) addPhoto(bytes, true) }
+    val pickPhoto = ctx.platform.rememberPickImage { bytes -> if (bytes != null) addPhoto(bytes, false) }
+    fun openCamera() { if (takePhoto != null) takePhoto() else pickPhoto() }
 
     LaunchedEffect(Unit) { if (r.scan && !autoScanDone) { autoScanDone = true; openCamera() } }
     LaunchedEffect(e.receiptPaths) {
         e.receiptPaths.filter { it !in thumbs }.forEach { n ->
-            withContext(Dispatchers.IO) { st.receiptFile(n)?.readBytes()?.let { Images.thumbnail(it) } }?.let { thumbs[n] = it }
+            withContext(Dispatchers.IO) { st.receiptFile(n)?.readBytes()?.let { ctx.platform.decodeImage(it, 360) } }?.let { thumbs[n] = it }
         }
     }
 
@@ -331,7 +318,7 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     e.receiptPaths.forEach { n ->
                         Box(Modifier.size(width = 96.dp, height = 128.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).clickable { viewing = n }) {
-                            thumbs[n]?.let { Image(it.asImageBitmap(), tr("Receipt"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                            thumbs[n]?.let { Image(it, tr("Receipt"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                             Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(26.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f))
                                 .clickable { e = e.copy(receiptPaths = e.receiptPaths - n) }, contentAlignment = Alignment.Center) {
                                 Icon(Icons.Filled.Close, tr("Remove"), tint = Color.White, modifier = Modifier.size(16.dp))
@@ -342,18 +329,18 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
                 if (e.receiptPaths.isNotEmpty()) Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = { openCamera() }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Take photo")) }
-                    OutlinedButton(onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(if (takePhoto != null) tr("Take photo") else tr("Add receipt image")) }
+                    if (takePhoto != null) OutlinedButton(onClick = { pickPhoto() },
                         Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("From gallery")) }
                 }
-                if (e.receiptPaths.isNotEmpty()) {
+                if (e.receiptPaths.isNotEmpty() && ctx.platform.canReadReceipts) {
                     TextButton(onClick = { scan(e.receiptPaths.last()) }, enabled = !reading) {
                         if (reading) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Teal); Spacer(Modifier.width(8.dp)) }
                         Text(if (reading) tr("Reading receipt…") else tr("Read details from receipt"))
                     }
                 }
                 if (note.isNotBlank()) Text(note, color = Teal, fontWeight = FontWeight.SemiBold)
-                Text(tr("Receipts are read on your phone — nothing is sent anywhere to do it."), style = MaterialTheme.typography.bodyMedium,
+                if (ctx.platform.canReadReceipts) Text(tr("Receipts are read on your phone — nothing is sent anywhere to do it."), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
@@ -412,11 +399,11 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
     }
 
     viewing?.let { n ->
-        var big by remember(n) { mutableStateOf<Bitmap?>(null) }
-        LaunchedEffect(n) { big = withContext(Dispatchers.IO) { st.receiptFile(n)?.readBytes()?.let { Images.thumbnail(it, 1600) } } }
+        var big by remember(n) { mutableStateOf<ImageBitmap?>(null) }
+        LaunchedEffect(n) { big = withContext(Dispatchers.IO) { st.receiptFile(n)?.readBytes()?.let { ctx.platform.decodeImage(it, 1600) } } }
         Dialog(onDismissRequest = { viewing = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.fillMaxSize().background(Color.Black).clickable { viewing = null }, contentAlignment = Alignment.Center) {
-                big?.let { Image(it.asImageBitmap(), tr("Receipt"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+                big?.let { Image(it, tr("Receipt"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                     ?: CircularProgressIndicator(color = Teal)
             }
         }

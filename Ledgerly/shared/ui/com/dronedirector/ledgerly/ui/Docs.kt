@@ -2,7 +2,6 @@ package com.dronedirector.ledgerly.ui
 
 import com.dronedirector.ledgerly.core.tr
 import com.dronedirector.ledgerly.core.trf
-import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
@@ -71,13 +70,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.dronedirector.ledgerly.android.InvoicePdf
-import com.dronedirector.ledgerly.android.Platform
 import com.dronedirector.ledgerly.core.Customer
 import com.dronedirector.ledgerly.core.Doc
 import com.dronedirector.ledgerly.core.DocStatus
@@ -221,13 +218,12 @@ fun DocViewScreen(ctx: Ctx, id: String) {
     val st = ctx.store
     // Gone (deleted) while the screen animates out: draw nothing.
     val d = st.doc(id) ?: run { Box(Modifier.fillMaxSize()); return }
-    val context = ctx.activity
     val customer = st.customer(d.customerId)
     val scope = rememberCoroutineScope()
     var pdf by remember { mutableStateOf<File?>(null) }
     var pages by remember { mutableIntStateOf(1) }
     var page by rememberSaveable { mutableIntStateOf(0) }
-    var bmp by remember { mutableStateOf<Bitmap?>(null) }
+    var bmp by remember { mutableStateOf<ImageBitmap?>(null) }
     var menu by remember { mutableStateOf(false) }
     var payDialog by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -235,18 +231,18 @@ fun DocViewScreen(ctx: Ctx, id: String) {
 
     // Re-render whenever the document, company or customer changes.
     LaunchedEffect(d, st.company, customer, page) {
-        val f = withContext(Dispatchers.IO) { InvoicePdf.write(context, d, st.company, customer, st.logoFile()) }
+        val f = withContext(Dispatchers.IO) { ctx.platform.invoicePdf(d, st) }
         pdf = f
-        pages = withContext(Dispatchers.IO) { InvoicePdf.pageCount(f) }
-        bmp = withContext(Dispatchers.IO) { InvoicePdf.previewPage(f, page, 1240) }
+        pages = withContext(Dispatchers.IO) { ctx.platform.pdfPageCount(f) }
+        bmp = withContext(Dispatchers.IO) { ctx.platform.pdfPage(f, page, 1240) }
     }
 
     fun send() {
         scope.launch {
-            val f = withContext(Dispatchers.IO) { InvoicePdf.write(context, d, st.company, customer, st.logoFile()) }
+            val f = withContext(Dispatchers.IO) { ctx.platform.invoicePdf(d, st) }
             if (d.status == DocStatus.DRAFT) st.saveDoc(d.copy(status = DocStatus.SENT))
-            Platform.share(
-                context, f, "application/pdf",
+            ctx.platform.share(
+                f, "application/pdf",
                 subject = fillTemplate(st.company.emailSubject, d, st.company, customer),
                 text = fillTemplate(st.company.emailBody, d, st.company, customer),
                 email = customer?.email ?: "",
@@ -314,8 +310,8 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { pdf?.let { Platform.print(context, it, "${d.type.label} ${d.number}") } }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("Print")) }
-                OutlinedButton(onClick = { pdf?.let { Platform.share(context, it, "application/pdf", subject = "${d.type.label} ${d.number}") } }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                OutlinedButton(onClick = { pdf?.let { ctx.platform.print(it, "${d.type.label} ${d.number}") } }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("Print")) }
+                OutlinedButton(onClick = { pdf?.let { ctx.platform.share(it, "application/pdf", subject = "${d.type.label} ${d.number}") } }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
                     Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("PDF"))
                 }
             }
@@ -326,7 +322,7 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                     .clip(RoundedCornerShape(8.dp)).background(Color.White),
                 contentAlignment = Alignment.Center,
             ) {
-                bmp?.let { Image(it.asImageBitmap(), tr("Preview"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+                bmp?.let { Image(it, tr("Preview"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                     ?: androidx.compose.material3.CircularProgressIndicator(color = Teal)
             }
             if (pages > 1) {
@@ -381,8 +377,8 @@ fun DocViewScreen(ctx: Ctx, id: String) {
             if (d.type == DocType.INVOICE && d.status == DocStatus.SENT && d.balance > 0.005) {
                 OutlinedButton(onClick = {
                     scope.launch {
-                        val f = withContext(Dispatchers.IO) { InvoicePdf.write(context, d, st.company, customer, st.logoFile()) }
-                        Platform.share(context, f, "application/pdf",
+                        val f = withContext(Dispatchers.IO) { ctx.platform.invoicePdf(d, st) }
+                        ctx.platform.share(f, "application/pdf",
                             subject = fillTemplate(st.company.reminderSubject, d, st.company, customer),
                             text = fillTemplate(st.company.reminderBody, d, st.company, customer),
                             email = customer?.email ?: "")

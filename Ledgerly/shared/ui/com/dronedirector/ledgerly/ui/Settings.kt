@@ -2,12 +2,6 @@ package com.dronedirector.ledgerly.ui
 
 import com.dronedirector.ledgerly.core.tr
 import com.dronedirector.ledgerly.core.trf
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.biometric.BiometricManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,15 +68,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.dronedirector.ledgerly.android.InvoicePdf
-import com.dronedirector.ledgerly.android.Platform
-import com.dronedirector.ledgerly.android.Updater
 import com.dronedirector.ledgerly.core.Accents
 import com.dronedirector.ledgerly.core.Backup
 import com.dronedirector.ledgerly.core.Company
@@ -153,19 +144,19 @@ fun SettingsScreen(ctx: Ctx) {
                             if (ctx.prefs.appLanguage != k) {
                                 ctx.prefs.putAppLanguage(k)
                                 com.dronedirector.ledgerly.core.I18n.setLanguage(k)
-                                ctx.activity.recreate() // redraws every screen in the new language; you stay where you are
+                                ctx.platform.restartUi() // redraws every screen in the new language; you stay where you are
                             }
                         }, label = { Text(if (k.isBlank()) tr(l) else l) })
                     }
                 }
                 HorizontalDivider()
-                NavRow(Icons.Filled.Refresh, tr("Updates"), if (ctx.update != null) tr("New version available") else trf("Version {0}", Updater.currentVersionName(ctx.activity))) { ctx.nav.go(Route.Updates) }
+                NavRow(Icons.Filled.Refresh, tr("Updates"), if (ctx.update != null) tr("New version available") else trf("Version {0}", ctx.platform.versionName)) { ctx.nav.go(Route.Updates) }
             }
             OutlinedButton(onClick = ctx.signOut, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ExitToApp, null); Spacer(Modifier.width(8.dp)); Text(tr("Sign out"))
             }
             Text(
-                trf("Ledgerly {0} · by Azurafiles", Updater.currentVersionName(ctx.activity)),
+                trf("Ledgerly {0} · by Azurafiles", ctx.platform.versionName),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
             )
@@ -222,15 +213,12 @@ private fun CompanyEditor(ctx: Ctx, title: String, body: @Composable (Company, (
 
 @Composable
 fun CompanyScreen(ctx: Ctx) {
-    val context = ctx.activity
-    var logo by remember { mutableStateOf<Bitmap?>(null) }
+    var logo by remember { mutableStateOf<ImageBitmap?>(null) }
     var logoVersion by remember { mutableStateOf(0) }
     LaunchedEffect(logoVersion, ctx.store.company.logoPath) {
-        logo = withContext(Dispatchers.IO) { ctx.store.logoFile()?.let { BitmapFactory.decodeFile(it.absolutePath) } }
+        logo = withContext(Dispatchers.IO) { ctx.store.logoFile()?.let { ctx.platform.decodeImage(it.readBytes(), 600) } }
     }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) Platform.readBytes(context, uri)?.let { ctx.store.importLogo(it); logoVersion++ }
-    }
+    val pick = ctx.platform.rememberPickImage { bytes -> if (bytes != null) { ctx.store.importLogo(bytes); logoVersion++ } }
     CompanyEditor(ctx, tr("Company profile")) { c, set ->
         SectionCard(tr("Logo")) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -239,12 +227,12 @@ fun CompanyScreen(ctx: Ctx) {
                         .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    logo?.let { Image(it.asImageBitmap(), tr("Logo"), Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit) }
+                    logo?.let { Image(it, tr("Logo"), Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit) }
                         ?: Text(tr("No logo"), color = Color.Gray)
                 }
                 Spacer(Modifier.width(14.dp))
                 Column {
-                    Button(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    Button(onClick = { pick() },
                         colors = ButtonDefaults.buttonColors(containerColor = Navy), shape = RoundedCornerShape(12.dp)) { Text(if (logo == null) tr("Upload logo") else tr("Change")) }
                     if (logo != null) TextButton(onClick = { ctx.store.removeLogo(); logoVersion++ }) { Text(tr("Remove")) }
                 }
@@ -362,14 +350,15 @@ private fun sampleDoc(c: Company, t: TemplateId) = Doc(
 @Composable
 fun TemplatesScreen(ctx: Ctx) {
     val st = ctx.store
-    val context = ctx.activity
-    val previews = remember { mutableStateOf<Map<TemplateId, Bitmap>>(emptyMap()) }
+    val previews = remember { mutableStateOf<Map<TemplateId, ImageBitmap>>(emptyMap()) }
     val sampleCustomer = Customer(id = "sample", name = tr("Sample Customer Ltd."), contact = tr("Anna Hansen"), address = tr("Harbour Street 1\n100 Tórshavn"), email = "anna@example.com")
     LaunchedEffect(st.company) {
         TemplateId.entries.forEach { t ->
             val bmp = withContext(Dispatchers.IO) {
-                val f = InvoicePdf.write(context, sampleDoc(st.company, t).copy(number = "preview-${t.name}"), st.company, sampleCustomer, st.logoFile())
-                InvoicePdf.preview(f, 700)
+                val d = sampleDoc(st.company, t).copy(number = "preview-${t.name}")
+                val f = com.dronedirector.ledgerly.core.pdf.InvoiceLayout.write(ctx.platform.pdf,
+                    java.io.File(ctx.platform.workDir, "preview-${t.name}.pdf"), d, st.company, sampleCustomer, st.logoFile()?.readBytes())
+                ctx.platform.pdfPage(f, 0, 700)
             }
             if (bmp != null) previews.value = previews.value + (t to bmp)
         }
@@ -403,7 +392,7 @@ fun TemplatesScreen(ctx: Ctx) {
                                 .border(if (sel) 3.dp else 0.dp, Teal, RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            previews.value[t]?.let { Image(it.asImageBitmap(), t.label, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+                            previews.value[t]?.let { Image(it, t.label, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
                                 ?: CircularProgressIndicator(color = Teal)
                         }
                         Spacer(Modifier.height(8.dp))
@@ -424,7 +413,6 @@ fun TemplatesScreen(ctx: Ctx) {
 
 @Composable
 fun BackupScreen(ctx: Ctx) {
-    val context = ctx.activity
     val st = ctx.store
     val scope = rememberCoroutineScope()
     var askPw by remember { mutableStateOf<String?>(null) } // "save" | "share"
@@ -435,23 +423,14 @@ fun BackupScreen(ctx: Ctx) {
     val stamp = LocalDate.now().toString()
     val acct = ctx.vault.account()
 
-    val saveDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        val b = pendingBytes
-        if (uri != null && b != null) {
-            msg = if (Platform.writeBytes(context, uri, b)) { ctx.prefs.markBackup(); tr("Backup saved ✓") } else tr("Couldn't save the backup there.")
-        }
-        pendingBytes = null
+    val saveDoc = ctx.platform.rememberSaveFile("application/octet-stream") { ok ->
+        msg = if (ok) { ctx.prefs.markBackup(); tr("Backup saved ✓") } else tr("Couldn't save the backup there.")
     }
-    val saveZip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        val b = pendingBytes
-        if (uri != null && b != null) msg = if (Platform.writeBytes(context, uri, b)) tr("Export saved ✓") else tr("Couldn't save there.")
-        pendingBytes = null
+    val saveZip = ctx.platform.rememberSaveFile("application/zip") { ok ->
+        msg = if (ok) tr("Export saved ✓") else tr("Couldn't save there.")
     }
-    val pickRestore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val b = Platform.readBytes(context, uri)
-            if (b == null || !Backup.isBackup(b)) msg = tr("That isn't a Ledgerly backup file.") else restoreBytes = b
-        }
+    val pickRestore = ctx.platform.rememberOpenFile { b ->
+        if (b != null) { if (!Backup.isBackup(b)) msg = tr("That isn't a Ledgerly backup file.") else restoreBytes = b }
     }
 
     fun csvZip(): ByteArray = ByteArrayOutputStream().use { bos ->
@@ -467,7 +446,7 @@ fun BackupScreen(ctx: Ctx) {
     fun pdfZip(): ByteArray = ByteArrayOutputStream().use { bos ->
         ZipOutputStream(bos).use { z ->
             st.docs.sortedBy { it.issueDate }.forEach { d ->
-                val f = InvoicePdf.write(context, d, st.company, st.customer(d.customerId), st.logoFile())
+                val f = ctx.platform.invoicePdf(d, st)
                 z.putNextEntry(ZipEntry("${d.type.plural}/${f.name}")); f.inputStream().use { it.copyTo(z) }; z.closeEntry()
             }
         }
@@ -492,7 +471,7 @@ fun BackupScreen(ctx: Ctx) {
             SectionCard(tr("Restore")) {
                 Text(tr("Replace everything in the app with the contents of a backup file."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
-                OutlinedButton(onClick = { pickRestore.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(tr("Restore from backup file")) }
+                OutlinedButton(onClick = { pickRestore() }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(tr("Restore from backup file")) }
             }
             SectionCard(tr("Export")) {
                 Text(tr("For your accountant or a spreadsheet: CSV files (open in Excel or Google Sheets), or every document as a PDF."),
@@ -500,11 +479,11 @@ fun BackupScreen(ctx: Ctx) {
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton(onClick = {
                     busy = true
-                    scope.launch { pendingBytes = withContext(Dispatchers.IO) { csvZip() }; busy = false; saveZip.launch("Ledgerly-export-$stamp.zip") }
+                    scope.launch { val b = withContext(Dispatchers.IO) { csvZip() }; busy = false; saveZip("Ledgerly-export-$stamp.zip", b) }
                 }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(tr("Export spreadsheets (CSV)")) }
                 OutlinedButton(onClick = {
                     busy = true
-                    scope.launch { pendingBytes = withContext(Dispatchers.IO) { pdfZip() }; busy = false; saveZip.launch("Ledgerly-documents-$stamp.zip") }
+                    scope.launch { val b = withContext(Dispatchers.IO) { pdfZip() }; busy = false; saveZip("Ledgerly-documents-$stamp.zip", b) }
                 }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(tr("Export all documents (PDF)")) }
             }
         }
@@ -531,9 +510,9 @@ fun BackupScreen(ctx: Ctx) {
                         val bytes = withContext(Dispatchers.IO) { Backup.create(st, acct?.name ?: "", acct?.email ?: "", pw.toCharArray()) }
                         busy = false
                         val name = "Ledgerly-backup-$stamp.ledgerly"
-                        if (mode == "save") { pendingBytes = bytes; saveDoc.launch(name) }
+                        if (mode == "save") saveDoc(name, bytes)
                         else {
-                            Platform.share(context, Platform.cacheFile(context, name, bytes), "application/octet-stream", subject = trf("Ledgerly backup {0}", stamp))
+                            ctx.platform.share(ctx.platform.workFile(name, bytes), "application/octet-stream", subject = trf("Ledgerly backup {0}", stamp))
                             ctx.prefs.markBackup()
                         }
                     }
@@ -698,7 +677,7 @@ private fun PasswordDialog(
                 busy = true; err = ""
                 submit(pw, code) { e ->
                     busy = false
-                    if (e == com.dronedirector.ledgerly.android.Vault.NEEDS_CODE) { needCode = true; err = "" } else err = e ?: ""
+                    if (e == com.dronedirector.ledgerly.core.Vault.NEEDS_CODE) { needCode = true; err = "" } else err = e ?: ""
                 }
             }, enabled = !busy) { Text(tr("Continue")) }
         },
@@ -740,7 +719,7 @@ private fun ChangePasswordDialog(dismiss: () -> Unit, submit: (String, String, (
 fun SecurityScreen(ctx: Ctx) {
     val p = ctx.prefs
     val canLock = remember {
-        BiometricManager.from(ctx.activity).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+        ctx.platform.canAppLock
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader(tr("Security & privacy"), tr("Your data is always encrypted on this phone"), onBack = { ctx.nav.back() })
@@ -764,7 +743,7 @@ fun SecurityScreen(ctx: Ctx) {
             }
             SectionCard(tr("Privacy")) {
                 SwitchRow(tr("Hide amounts on overview screens"), tr("Shows ••• instead of totals — handy in public"), p.hideAmounts) { p.putHideAmounts(it) }
-                SwitchRow(tr("Block screenshots"), tr("Also hides Ledgerly in the recent-apps view"), p.blockScreenshots) { p.putBlockScreenshots(it) }
+                if (ctx.platform.canBlockScreenshots) SwitchRow(tr("Block screenshots"), tr("Also hides Ledgerly in the recent-apps view"), p.blockScreenshots) { p.putBlockScreenshots(it) }
             }
             SectionCard(tr("How your data is protected")) {
                 listOf(
@@ -781,17 +760,16 @@ fun SecurityScreen(ctx: Ctx) {
 
 @Composable
 fun UpdatesScreen(ctx: Ctx) {
-    val context = ctx.activity
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<Float?>(null) }
     var msg by remember { mutableStateOf("") }
-    val current = Updater.currentVersionCode(context)
+    val current = ctx.platform.versionCode
 
     fun check() {
         checking = true; msg = ""
         scope.launch {
-            val r = withContext(Dispatchers.IO) { Updater.latest(current) }
+            val r = withContext(Dispatchers.IO) { ctx.platform.latestRelease() }
             checking = false
             when {
                 r == null -> msg = tr("Couldn't check right now. Try again when you're online.")
@@ -802,7 +780,7 @@ fun UpdatesScreen(ctx: Ctx) {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HeroHeader(tr("Updates"), trf("Installed: {0}", Updater.currentVersionName(context)), onBack = { ctx.nav.back() })
+        HeroHeader(tr("Updates"), trf("Installed: {0}", ctx.platform.versionName), onBack = { ctx.nav.back() })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val u = ctx.update
             if (u != null) {
@@ -820,12 +798,11 @@ fun UpdatesScreen(ctx: Ctx) {
                     if (u.notes.isNotBlank()) Text(u.notes.replace("**", "").replace("## ", ""), modifier = Modifier.padding(vertical = 8.dp))
                     progress?.let { LinearProgressIndicator({ it }, Modifier.fillMaxWidth().padding(vertical = 8.dp), color = Teal); Text(trf("Downloading… {0}%", (it * 100).toInt())) }
                     Button(onClick = {
-                        if (!Updater.canInstall(context)) { Updater.openInstallPermission(context); msg = tr("Allow Ledgerly to install updates, then tap Install again."); return@Button }
                         progress = 0f
                         scope.launch {
-                            val f = runCatching { withContext(Dispatchers.IO) { Updater.download(context, u) { p -> scope.launch { progress = p } } } }.getOrNull()
+                            val f = runCatching { withContext(Dispatchers.IO) { ctx.platform.downloadUpdate(u) { p -> scope.launch { progress = p } } } }.getOrNull()
                             progress = null
-                            if (f == null) msg = tr("Download failed. Check your connection and try again.") else Updater.install(context, f)
+                            if (f == null) msg = tr("Download failed. Check your connection and try again.") else ctx.platform.installUpdate(f)?.let { msg = tr(it) }
                         }
                     }, enabled = progress == null, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Download & install")) }
@@ -842,7 +819,7 @@ fun UpdatesScreen(ctx: Ctx) {
             }
             SectionCard(tr("About")) {
                 Row { Icon(Icons.Filled.Info, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(tr("Ledgerly by Azurafiles")) }
-                Row(Modifier.padding(top = 6.dp)) { Icon(Icons.Filled.Build, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(trf("Version {0} (build {1})", Updater.currentVersionName(context), current)) }
+                Row(Modifier.padding(top = 6.dp)) { Icon(Icons.Filled.Build, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(trf("Version {0} (build {1})", ctx.platform.versionName, current)) }
             }
         }
     }
@@ -850,29 +827,29 @@ fun UpdatesScreen(ctx: Ctx) {
 
 @Composable
 private fun PaymentRemindersCard(ctx: Ctx) {
-    val c = ctx.activity
-    var on by remember { mutableStateOf(com.dronedirector.ledgerly.android.Reminders.isOn(c)) }
-    var before by remember { mutableStateOf(com.dronedirector.ledgerly.android.Reminders.daysBefore(c)) }
-    var every by remember { mutableStateOf(com.dronedirector.ledgerly.android.Reminders.overdueEvery(c)) }
-    val canNotify = com.dronedirector.ledgerly.android.Reminders.canNotify(c)
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val rem = ctx.platform.reminders ?: return
+    var on by remember { mutableStateOf(rem.isOn()) }
+    var before by remember { mutableStateOf(rem.daysBefore()) }
+    var every by remember { mutableStateOf(rem.overdueEvery()) }
+    val canNotify = rem.canNotify()
+    val ask = rem.rememberAskPermission {}
     SectionCard(tr("Payment reminders")) {
         SwitchRow(tr("Remind me about unpaid invoices"), tr("A notification on this phone when an invoice is due or overdue"), on) {
-            on = it; com.dronedirector.ledgerly.android.Reminders.setOn(c, it)
-            if (it && !canNotify && android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            on = it; rem.setOn(it)
+            if (it && !canNotify) ask()
         }
         if (on) {
             if (!canNotify) Text(tr("Notifications are blocked for Ledgerly — allow them in your phone's settings."), color = MaterialTheme.colorScheme.error)
             Text(tr("Before the due date"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(0 to tr("Only on the day"), 1 to tr("1 day"), 2 to tr("2 days"), 3 to tr("3 days"), 7 to tr("1 week")).forEach { (d, l) ->
-                    FilterChip(selected = before == d, onClick = { before = d; com.dronedirector.ledgerly.android.Reminders.setDaysBefore(c, d) }, label = { Text(l) })
+                    FilterChip(selected = before == d, onClick = { before = d; rem.setDaysBefore(d) }, label = { Text(l) })
                 }
             }
             Text(tr("When overdue, remind me every"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(1 to tr("Day"), 3 to tr("3 days"), 7 to tr("Week"), 14 to tr("2 weeks")).forEach { (d, l) ->
-                    FilterChip(selected = every == d, onClick = { every = d; com.dronedirector.ledgerly.android.Reminders.setOverdueEvery(c, d) }, label = { Text(l) })
+                    FilterChip(selected = every == d, onClick = { every = d; rem.setOverdueEvery(d) }, label = { Text(l) })
                 }
             }
             Text(tr("Tap a notification to open the invoice and send the reminder e-mail below."),

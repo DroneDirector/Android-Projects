@@ -46,6 +46,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+
+    // The code shared with the PC version: data, encryption, cloud, reports, translations and all screens.
+    sourceSets["main"].java.srcDirs("../shared/core", "../shared/ui")
 }
 
 dependencies {

@@ -2,11 +2,6 @@ package com.dronedirector.ledgerly.ui
 
 import com.dronedirector.ledgerly.core.tr
 import com.dronedirector.ledgerly.core.trf
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,15 +42,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.dronedirector.ledgerly.android.Vault
 import com.dronedirector.ledgerly.core.Cloud
 import com.dronedirector.ledgerly.core.RecoveryKeys
 import com.dronedirector.ledgerly.core.Store
+import com.dronedirector.ledgerly.core.Vault
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -300,7 +294,6 @@ fun RecoveryScreen(ctx: Ctx) {
 @Composable
 fun TwoStepScreen(ctx: Ctx) {
     val vault = ctx.vault
-    val context = LocalContext.current
     val cloudOn = vault.account()?.cloud == true
     var enabled by remember { mutableStateOf<Boolean?>(null) }
     var loading by remember { mutableStateOf(cloudOn) }
@@ -347,14 +340,13 @@ fun TwoStepScreen(ctx: Ctx) {
                     val s = setup!!
                     Text(tr("1. Tap the button to add Ledgerly to your authenticator app on this phone — or type the key below into it."))
                     Button(onClick = {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(s.uri))) }
-                            .onFailure { err = tr("No authenticator app found. Install one (e.g. Google Authenticator) or type the key in by hand.") }
+                        if (!ctx.platform.openUri(s.uri)) err = tr("No authenticator app found. Install one (e.g. Google Authenticator) or type the key in by hand.")
                     }, Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Teal)) { Text(tr("Open authenticator app")) }
                     Text(tr("Key:"), style = MaterialTheme.typography.labelLarge)
                     Text(s.secret.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                     TextButton(onClick = {
-                        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(tr("Ledgerly key"), s.secret))
+                        ctx.platform.copyText(tr("Ledgerly key"), s.secret)
                         msg = tr("Key copied")
                     }) { Text(tr("Copy key")) }
                     Text(tr("2. Enter the 6-digit code the app shows:"), modifier = Modifier.padding(top = 8.dp))

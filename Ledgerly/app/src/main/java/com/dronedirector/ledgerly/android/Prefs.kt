@@ -1,0 +1,37 @@
+package com.dronedirector.ledgerly.android
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/** Device-only app settings (not business data, so not encrypted or synced). */
+class Prefs(context: Context) {
+    private val sp = context.getSharedPreferences("ledgerly_prefs", Context.MODE_PRIVATE)
+
+    var theme by mutableStateOf(sp.getString("theme", "system") ?: "system")
+        private set
+    var appLock by mutableStateOf(sp.getBoolean("appLock", false))
+        private set
+    var lockAfterMin by mutableStateOf(sp.getInt("lockAfterMin", 1))
+        private set
+    var hideAmounts by mutableStateOf(sp.getBoolean("hideAmounts", false))
+        private set
+    var blockScreenshots by mutableStateOf(sp.getBoolean("blockScreenshots", false))
+        private set
+    var autoUpdateCheck by mutableStateOf(sp.getBoolean("autoUpdateCheck", true))
+        private set
+    var backupReminder by mutableStateOf(sp.getBoolean("backupReminder", true))
+        private set
+    var lastBackup by mutableStateOf(sp.getLong("lastBackup", 0L))
+        private set
+
+    fun setTheme(v: String) { theme = v; sp.edit().putString("theme", v).apply() }
+    fun setAppLock(v: Boolean) { appLock = v; sp.edit().putBoolean("appLock", v).apply() }
+    fun setLockAfter(v: Int) { lockAfterMin = v; sp.edit().putInt("lockAfterMin", v).apply() }
+    fun setHideAmounts(v: Boolean) { hideAmounts = v; sp.edit().putBoolean("hideAmounts", v).apply() }
+    fun setBlockScreenshots(v: Boolean) { blockScreenshots = v; sp.edit().putBoolean("blockScreenshots", v).apply() }
+    fun setAutoUpdateCheck(v: Boolean) { autoUpdateCheck = v; sp.edit().putBoolean("autoUpdateCheck", v).apply() }
+    fun setBackupReminder(v: Boolean) { backupReminder = v; sp.edit().putBoolean("backupReminder", v).apply() }
+    fun markBackup() { lastBackup = System.currentTimeMillis(); sp.edit().putLong("lastBackup", lastBackup).apply() }
+}

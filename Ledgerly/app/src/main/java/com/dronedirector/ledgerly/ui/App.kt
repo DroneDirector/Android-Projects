@@ -1,0 +1,235 @@
+package com.dronedirector.ledgerly.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import androidx.biometric.BiometricPrompt
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.dronedirector.ledgerly.MainActivity
+import com.dronedirector.ledgerly.android.Prefs
+import com.dronedirector.ledgerly.android.Updater
+import com.dronedirector.ledgerly.android.Vault
+import com.dronedirector.ledgerly.core.DocType
+import com.dronedirector.ledgerly.core.Store
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+sealed interface Route {
+    data object Home : Route
+    data class Sales(val type: DocType = DocType.INVOICE) : Route
+    data object Customers : Route
+    data object More : Route
+    data class DocView(val id: String) : Route
+    data class DocEdit(val id: String?, val type: DocType = DocType.INVOICE, val customerId: String = "") : Route
+    data class CustomerView(val id: String) : Route
+    data class CustomerEdit(val id: String?) : Route
+    data object Company : Route
+    data object InvoiceSettings : Route
+    data object Templates : Route
+    data object Backup : Route
+    data object Account : Route
+    data object Security : Route
+    data object Updates : Route
+}
+
+class Nav {
+    val stack = mutableStateListOf<Route>(Route.Home)
+    val current: Route get() = stack.last()
+    val depth: Int get() = stack.size
+    fun go(r: Route) { stack.add(r) }
+    fun replace(r: Route) { stack.removeAt(stack.lastIndex); stack.add(r) }
+    fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun tab(r: Route) { stack.clear(); stack.add(r) }
+    val tabRoot: Route get() = stack.first()
+}
+
+/** Everything the screens need, passed down as one object. */
+class Ctx(
+    val activity: MainActivity, val vault: Vault, val prefs: Prefs, val store: Store, val nav: Nav,
+    val signOut: () -> Unit,
+) {
+    var update by mutableStateOf<Updater.Release?>(null)
+}
+
+private data class Tab(val route: Route, val label: String, val icon: ImageVector)
+
+@Composable
+fun LedgerlyApp(activity: MainActivity, vault: Vault, prefs: Prefs) {
+    var store by remember { mutableStateOf<Store?>(null) }
+    var checked by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        store = withContext(Dispatchers.IO) { vault.resume() }
+        checked = true
+    }
+    val s = store
+    when {
+        !checked -> Box(Modifier.fillMaxSize().background(HeroGradient))
+        s == null -> AuthScreen(vault) { store = it; activity.locked = false }
+        activity.locked -> LockScreen(activity)
+        else -> {
+            val ctx = remember(s) { Ctx(activity, vault, prefs, s, Nav()) { vault.signOut(); store = null } }
+            MainShell(ctx)
+        }
+    }
+}
+
+@Composable
+private fun LockScreen(activity: MainActivity) {
+    fun prompt() {
+        val p = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { activity.locked = false }
+        })
+        p.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Unlock Ledgerly")
+                .setSubtitle("Use your fingerprint, face or phone PIN")
+                .setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
+                .build()
+        )
+    }
+    LaunchedEffect(Unit) { prompt() }
+    Box(Modifier.fillMaxSize().background(HeroGradient), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(64.dp))
+            Text("Ledgerly is locked", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            Button(onClick = { prompt() }, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) {
+                Text("Unlock")
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainShell(ctx: Ctx) {
+    val nav = ctx.nav
+    BackHandler(enabled = nav.depth > 1) { nav.back() }
+    LaunchedEffect(Unit) {
+        if (ctx.prefs.autoUpdateCheck) {
+            val r = withContext(Dispatchers.IO) { Updater.latest() }
+            if (r != null && r.versionCode > Updater.currentVersionCode(ctx.activity)) ctx.update = r
+        }
+    }
+    val tabs = listOf(
+        Tab(Route.Home, "Home", Icons.Filled.Home),
+        Tab(Route.Sales(), "Sales", Icons.AutoMirrored.Filled.List),
+        Tab(Route.Customers, "Customers", Icons.Filled.Person),
+        Tab(Route.More, "Settings", Icons.Filled.Settings),
+    )
+    fun selected(t: Tab) = nav.tabRoot::class == t.route::class
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val wide = maxWidth >= 720.dp
+        val content: @Composable () -> Unit = {
+            var lastDepth by remember { mutableStateOf(nav.depth) }
+            AnimatedContent(
+                targetState = nav.current,
+                transitionSpec = {
+                    val forward = nav.depth >= lastDepth
+                    lastDepth = nav.depth
+                    val dir = if (forward) 1 else -1
+                    (slideInHorizontally(tween(320)) { it / 5 * dir } + fadeIn(tween(320))) togetherWith
+                        (slideOutHorizontally(tween(260)) { -it / 8 * dir } + fadeOut(tween(200)))
+                },
+                label = "screens",
+            ) { r ->
+                // Wide screens (tablets, later the PC version) keep content at a readable width.
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.widthIn(max = 1000.dp)) { Screen(r, ctx) }
+                }
+            }
+        }
+        if (wide) {
+            Row(Modifier.fillMaxSize()) {
+                NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
+                    Spacer(Modifier.height(24.dp))
+                    tabs.forEach { t ->
+                        NavigationRailItem(
+                            selected = selected(t), onClick = { nav.tab(t.route) },
+                            icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
+                        )
+                    }
+                }
+                Box(Modifier.weight(1f)) { content() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) { content() }
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
+                    tabs.forEach { t ->
+                        NavigationBarItem(
+                            selected = selected(t), onClick = { nav.tab(t.route) },
+                            icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Screen(r: Route, ctx: Ctx) {
+    when (r) {
+        Route.Home -> HomeScreen(ctx)
+        is Route.Sales -> SalesScreen(ctx, r.type)
+        Route.Customers -> CustomersScreen(ctx)
+        Route.More -> SettingsScreen(ctx)
+        is Route.DocView -> DocViewScreen(ctx, r.id)
+        is Route.DocEdit -> DocEditScreen(ctx, r)
+        is Route.CustomerView -> CustomerViewScreen(ctx, r.id)
+        is Route.CustomerEdit -> CustomerEditScreen(ctx, r.id)
+        Route.Company -> CompanyScreen(ctx)
+        Route.InvoiceSettings -> InvoiceSettingsScreen(ctx)
+        Route.Templates -> TemplatesScreen(ctx)
+        Route.Backup -> BackupScreen(ctx)
+        Route.Account -> AccountScreen(ctx)
+        Route.Security -> SecurityScreen(ctx)
+        Route.Updates -> UpdatesScreen(ctx)
+    }
+}

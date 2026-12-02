@@ -1,0 +1,234 @@
+package com.dronedirector.ledgerly.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.dronedirector.ledgerly.core.DocStatus
+import com.dronedirector.ledgerly.core.DocType
+import com.dronedirector.ledgerly.core.today
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun HomeScreen(ctx: Ctx) {
+    val st = ctx.store
+    val co = st.company
+    val cur = co.currency
+    val now = today()
+    val invoices = st.docs.filter { it.type == DocType.INVOICE && it.status != DocStatus.CANCELLED && it.status != DocStatus.DRAFT }
+    val outstanding = invoices.filter { it.balance > 0.005 }.sumOf { it.balance }
+    val overdue = invoices.filter { it.isOverdue(now) }
+    val year = LocalDate.now().year
+    val payments = st.docs.filter { it.type == DocType.INVOICE }.flatMap { it.payments }
+    val receivedYear = payments.filter { LocalDate.ofEpochDay(it.date).year == year }.sumOf { it.amount }
+    val openQuotes = st.docs.filter { (it.type == DocType.QUOTE || it.type == DocType.PROPOSAL) && it.status == DocStatus.SENT }
+    val months = (5 downTo 0).map { LocalDate.now().withDayOfMonth(1).minusMonths(it.toLong()) }
+    val invoicedPerMonth = months.map { m -> invoices.filter { val d = LocalDate.ofEpochDay(it.issueDate); d.year == m.year && d.month == m.month }.sumOf { it.total } }
+    val receivedPerMonth = months.map { m -> payments.filter { val d = LocalDate.ofEpochDay(it.date); d.year == m.year && d.month == m.month }.sumOf { it.amount } }
+    val firstName = ctx.vault.account()?.name?.substringBefore(" ")?.ifBlank { null } ?: "there"
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        HeroHeader(
+            title = "Hi, $firstName",
+            subtitle = co.name.ifBlank { "Let's set up your company" },
+            actions = {
+                if (ctx.vault.account()?.cloud == true) {
+                    IconButton(onClick = { ctx.vault.syncNow() }) { Icon(Icons.Filled.Refresh, "Sync now", tint = Color.White) }
+                }
+            },
+        ) {
+            Spacer(Modifier.height(18.dp))
+            Text("OUTSTANDING", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f))
+            if (ctx.prefs.hideAmounts) Text("•••••", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+            else AnimatedMoney(outstanding, cur, MaterialTheme.typography.headlineLarge, Color.White)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HeroChip("${overdue.size} overdue", if (overdue.isEmpty()) Teal else Rose)
+                HeroChip("${openQuotes.size} open quotes", Sky)
+                if (ctx.vault.syncStatus.isNotBlank()) HeroChip(ctx.vault.syncStatus, Color.White)
+            }
+        }
+
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ctx.update?.let { u ->
+                Reveal(0) {
+                    Card(
+                        Modifier.fillMaxWidth().clickable { ctx.nav.go(Route.Updates) }, shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    ) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Star, null, tint = Teal)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Update available", fontWeight = FontWeight.Bold)
+                                Text("${u.name} — tap to install", style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Getting started
+            val steps = listOf(
+                Triple("Add your company details", co.name.isNotBlank() && co.address.isNotBlank()) { ctx.nav.go(Route.Company) },
+                Triple("Upload your logo", st.logoFile() != null) { ctx.nav.go(Route.Company) },
+                Triple("Add your first customer", st.customers.isNotEmpty()) { ctx.nav.go(Route.CustomerEdit(null)) },
+                Triple("Create your first invoice", st.docs.any { it.type == DocType.INVOICE }) { ctx.nav.go(Route.DocEdit(null, DocType.INVOICE)) },
+            )
+            if (steps.any { !it.second }) {
+                Reveal(1) {
+                    SectionCard("Getting started") {
+                        val done = steps.count { it.second }
+                        Text("$done of ${steps.size} done", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(8.dp))
+                        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                            Box(Modifier.fillMaxWidth(done / steps.size.toFloat()).height(8.dp).clip(CircleShape).background(AccentGradient))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        steps.forEach { (label, ok, go) ->
+                            Row(Modifier.fillMaxWidth().clickable { go() }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(if (ok) Icons.Filled.CheckCircle else Icons.Filled.Add, null, tint = if (ok) Green else MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(12.dp))
+                                Text(label, color = if (ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Quick actions
+            Reveal(2) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    QuickAction("Invoice", Icons.AutoMirrored.Filled.Send, listOf(Navy, Teal)) { ctx.nav.go(Route.DocEdit(null, DocType.INVOICE)) }
+                    QuickAction("Quote", Icons.Filled.Edit, listOf(Color(0xFF0369A1), Sky)) { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE)) }
+                    QuickAction("Proposal", Icons.Filled.ThumbUp, listOf(Violet, Color(0xFFC084FC))) { ctx.nav.go(Route.DocEdit(null, DocType.PROPOSAL)) }
+                    QuickAction("Customer", Icons.Filled.Person, listOf(Color(0xFFB45309), Amber)) { ctx.nav.go(Route.CustomerEdit(null)) }
+                }
+            }
+
+            // Key numbers — wraps into 2 or 4 columns depending on screen width.
+            Reveal(3) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 4) {
+                    val m = Modifier.weight(1f).widthIn(min = 150.dp)
+                    StatCard("Received $year", receivedYear, cur, Icons.Filled.CheckCircle, Green, m, hidden = ctx.prefs.hideAmounts)
+                    StatCard("Overdue", overdue.sumOf { it.balance }, cur, Icons.Filled.Warning, Rose, m, sub = "${overdue.size} invoices", hidden = ctx.prefs.hideAmounts) {
+                        ctx.nav.tab(Route.Sales(DocType.INVOICE))
+                    }
+                    StatCard("Open quotes", openQuotes.sumOf { it.total }, cur, Icons.Filled.Edit, Sky, m, sub = "${openQuotes.size} waiting", hidden = ctx.prefs.hideAmounts) {
+                        ctx.nav.tab(Route.Sales(DocType.QUOTE))
+                    }
+                    StatCard("Customers", st.customers.size.toDouble(), "", Icons.Filled.Person, Violet, m, hidden = false, plainNumber = true) {
+                        ctx.nav.tab(Route.Customers)
+                    }
+                }
+            }
+
+            Reveal(4) {
+                SectionCard("Last 6 months") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Legend(Navy, "Invoiced"); Legend(Teal, "Received")
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    BarChart(
+                        months.map { it.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) },
+                        invoicedPerMonth, receivedPerMonth, Color(0xFF3B6EA5), Teal,
+                    )
+                }
+            }
+
+            val days = if (ctx.prefs.lastBackup == 0L) Long.MAX_VALUE else (System.currentTimeMillis() - ctx.prefs.lastBackup) / 86_400_000L
+            if (ctx.prefs.backupReminder && days > 30 && st.docs.isNotEmpty()) {
+                Reveal(5) {
+                    Card(
+                        Modifier.fillMaxWidth().clickable { ctx.nav.go(Route.Backup) }, shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = Amber.copy(alpha = 0.15f)),
+                    ) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.DateRange, null, tint = Color(0xFFB45309))
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                if (days == Long.MAX_VALUE) "You haven't made a backup file yet. Tap to make one." else "Your last backup file is $days days old. Tap to make a new one.",
+                                Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            val recent = st.docs.sortedByDescending { it.created }.take(6)
+            if (recent.isNotEmpty()) {
+                Reveal(6) {
+                    SectionCard("Recent") {
+                        recent.forEach { d -> DocRow(ctx, d) }
+                    }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun HeroChip(text: String, color: Color) {
+    Surface(color = color.copy(alpha = 0.18f), shape = RoundedCornerShape(50)) {
+        Text(text, color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+    }
+}
+
+@Composable
+private fun QuickAction(label: String, icon: ImageVector, colors: List<Color>, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable { onClick() }.padding(6.dp)) {
+        Box(Modifier.size(58.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(colors)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+    }
+}

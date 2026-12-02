@@ -41,7 +41,7 @@ fun main() {
     val prefs = Prefs(FileKeyValue(java.io.File(dir, "settings.json")))
     I18n.setLanguage(prefs.appLanguage)
     val session = AppSession()
-    session.locked = prefs.appLock && prefs.hasPin
+    session.locked = prefs.appLock
 
     application {
         val state = rememberWindowState(size = DpSize(1280.dp, 840.dp))
@@ -58,12 +58,18 @@ fun main() {
                 window.addWindowFocusListener(object : java.awt.event.WindowFocusListener {
                     override fun windowLostFocus(e: java.awt.event.WindowEvent?) { session.stoppedAt = System.currentTimeMillis() }
                     override fun windowGainedFocus(e: java.awt.event.WindowEvent?) {
-                        if (prefs.appLock && prefs.hasPin && session.store != null && session.stoppedAt > 0 &&
+                        if (prefs.appLock && prefs.lockAfterMin > 0 && session.store != null && session.stoppedAt > 0 &&
                             System.currentTimeMillis() - session.stoppedAt >= prefs.lockAfterMin * 60_000L) session.locked = true
+                        if (session.store != null) vault.pullIfNewer()
                     }
                 })
+                // "Immediately": lock as soon as the window is minimized (it keeps running).
+                window.addWindowStateListener { e ->
+                    if (e.newState and java.awt.Frame.ICONIFIED != 0 && prefs.appLock && session.store != null) session.locked = true
+                }
             }
             val platform = remember { DesktopPlatform(vault, prefs, session, { window }, { uiKey++ }) }
+            LaunchedEffect(prefs.blockScreenshots) { ScreenshotBlocker.apply(window, prefs.blockScreenshots) }
             LedgerlyTheme(prefs.theme) {
                 Box(Modifier.fillMaxSize()) {
                     key(uiKey) { LedgerlyApp(platform) }

@@ -683,6 +683,13 @@ internal object I18nData {
         m["Couldn't start the installer."] = "Kunne ikke starte installationen."
     }
     private fun da6(m: HashMap<String, String>) {
+        m["Also keeps the window out of screen recordings and screen sharing"] = "Holder også vinduet ude af skærmoptagelser og skærmdeling"
+        m["When minimized"] = "Når den minimeres"
+        m["Your Ledgerly password always unlocks too. Typing a wrong PIN 5 times signs you out — then only your password opens the data."] = "Din Ledgerly-adgangskode låser også altid op. Skriver du en forkert pinkode 5 gange, logges du ud — så kan kun din adgangskode åbne dataene."
+        m["An extra layer on top of your password: unlock with your password, app PIN, fingerprint or face, or the device's screen lock."] = "Et ekstra lag oven på din adgangskode: lås op med din adgangskode, app-pinkode, fingeraftryk eller ansigt eller enhedens skærmlås."
+        m["The app lock keeps using the other unlock methods — your password always works."] = "Applåsen bruger fortsat de andre oplåsningsmetoder — din adgangskode virker altid."
+        m["Unlock with password"] = "Lås op med adgangskode"
+        m["Use your password"] = "Brug din adgangskode"
         m["1 {0} = … {1}"] = "1 {0} = … {1}"
         m["4 to 8 digits. Use a different one than your phone's PIN."] = "4 til 8 cifre. Brug en anden end din telefons pinkode."
         m["A blind copy of every e-mail goes to your own address"] = "En skjult kopi af hver e-mail sendes til din egen adresse"
@@ -1654,6 +1661,13 @@ internal object I18nData {
         m["Couldn't start the installer."] = "Kundi ikki byrja installeringina."
     }
     private fun fo6(m: HashMap<String, String>) {
+        m["Also keeps the window out of screen recordings and screen sharing"] = "Heldur eisini vindeygað burtur úr skíggjaupptøkum og skíggjadeiling"
+        m["When minimized"] = "Tá ið hon verður minkað"
+        m["Your Ledgerly password always unlocks too. Typing a wrong PIN 5 times signs you out — then only your password opens the data."] = "Ledgerly-loyniorðið letur altíð eisini upp. Skrivar tú skeiva PIN-kotu 5 ferðir, verður tú ritað/ur út — tá kann bara loyniorðið lata dáturnar upp."
+        m["An extra layer on top of your password: unlock with your password, app PIN, fingerprint or face, or the device's screen lock."] = "Eitt eyka lag oman á loyniorðið: lat upp við loyniorðinum, PIN-kotuni hjá appini, fingramerki ella andliti, ella skíggjalásinum á eindini."
+        m["The app lock keeps using the other unlock methods — your password always works."] = "Applásurin heldur fram at brúka hinar háttirnar — loyniorðið virkar altíð."
+        m["Unlock with password"] = "Lat upp við loyniorði"
+        m["Use your password"] = "Brúka loyniorðið"
         m["1 {0} = … {1}"] = "1 {0} = … {1}"
         m["4 to 8 digits. Use a different one than your phone's PIN."] = "4 til 8 tøl. Nýt eina aðra enn PIN-kotuna á telefonini."
         m["A blind copy of every e-mail goes to your own address"] = "Eitt loynt avrit av hvørjum teldubrævi verður sent til tína egnu adressu"

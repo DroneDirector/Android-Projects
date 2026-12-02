@@ -146,7 +146,7 @@ class DesktopPlatform(
     // ---------- security ----------
     override val canAppLock = false
     override fun promptUnlock(onSuccess: () -> Unit) = onSuccess()
-    override val canBlockScreenshots = false
+    override val canBlockScreenshots = ScreenshotBlocker.available
 
     @Composable
     override fun BackHandler(enabled: Boolean, onBack: () -> Unit) {}

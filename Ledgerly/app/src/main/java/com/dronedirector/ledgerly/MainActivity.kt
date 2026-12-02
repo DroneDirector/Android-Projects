@@ -55,5 +55,7 @@ class MainActivity : FragmentActivity() {
         val s = app.session
         if (p.appLock && s.store != null && s.stoppedAt > 0 &&
             SystemClock.elapsedRealtime() - s.stoppedAt >= p.lockAfterMin * 60_000L) s.locked = true
+        // Back in the app: fetch anything changed on your other devices.
+        if (s.store != null) app.vault.pullIfNewer()
     }
 }

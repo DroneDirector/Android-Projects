@@ -376,6 +376,23 @@ class Vault(
         }
     }
 
+    /** Quietly fetches changes made on your other devices (never pushes). */
+    fun pullIfNewer() {
+        if (account()?.cloud != true || dk == null || syncing) return
+        io.execute {
+            val key = dk ?: return@execute
+            runCatching {
+                val s = ensureSession() ?: return@runCatching
+                val remoteVer = cloud.remoteVersion(s)
+                if (remoteVer != null && remoteVer > acct().optLong("version")) {
+                    setSyncing(true, "Syncing…")
+                    cloud.getVault(s)?.let { pullFrom(it, key) }
+                    setSyncing(false, "Synced " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()))
+                }
+            }
+        }
+    }
+
     private fun pushNow() = io.execute { syncBlocking() }
 
     private fun schedulePush(immediate: Boolean = false) {

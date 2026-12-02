@@ -762,10 +762,8 @@ fun SecurityScreen(ctx: Ctx) {
                 val canBio = remember { ctx.platform.canBiometric }
                 var pinDialog by remember { mutableStateOf(false) }
                 var removePin by remember { mutableStateOf(false) }
-                SwitchRow(tr("Lock Ledgerly Pro"), tr("An extra layer on top of your password: unlock with your app PIN, fingerprint or face, or the device's screen lock."), p.appLock) {
-                    if (!it) p.putAppLock(false)
-                    else if (p.hasPin || canLock || canBio) p.putAppLock(true)
-                    else pinDialog = true // nothing else on this device: a PIN is needed first
+                SwitchRow(tr("Lock Ledgerly Pro"), tr("An extra layer on top of your password: unlock with your password, app PIN, fingerprint or face, or the device's screen lock."), p.appLock) {
+                    p.putAppLock(it)
                 }
                 HorizontalDivider(Modifier.padding(vertical = 6.dp))
                 Text(tr("Unlock with"), style = MaterialTheme.typography.titleMedium)
@@ -784,19 +782,18 @@ fun SecurityScreen(ctx: Ctx) {
                 if (canLock) SwitchRow(tr("Device screen lock"), tr("The PIN, pattern or password you use to unlock the device"), p.useDeviceLock) { p.putUseDeviceLock(it) }
                 else if (!ctx.platform.isDesktop) Text(tr("Device screen lock: none is set up on this device."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
-                Text(tr("Typing a wrong PIN 5 times signs you out — then only your password opens the data."),
+                Text(tr("Your Ledgerly password always unlocks too. Typing a wrong PIN 5 times signs you out — then only your password opens the data."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (pinDialog) PinSetupDialog({ pinDialog = false }) { pin -> p.setPin(pin); p.putAppLock(true); pinDialog = false; ctx.platform.toast(tr("App PIN saved ✓")) }
                 if (removePin) ConfirmDeleteDialog(ctx, tr("Remove the app PIN?"),
-                    if (canLock || (canBio && p.useBiometric)) tr("The app lock keeps using the other unlock methods.") else tr("The app lock is switched off, because this device has nothing else to unlock with."),
+                    tr("The app lock keeps using the other unlock methods — your password always works."),
                     { removePin = false }) {
                     p.setPin(null)
-                    if (!canLock && !(canBio && p.useBiometric)) p.putAppLock(false)
                 }
                 if (p.appLock) {
                     Text(tr("Lock when the app has been in the background for"), style = MaterialTheme.typography.bodyMedium)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(0 to tr("Immediately"), 1 to tr("1 min"), 5 to tr("5 min"), 15 to tr("15 min"), 60 to tr("1 hour")).forEach { (m, l) ->
+                        listOf(0 to (if (ctx.platform.isDesktop) tr("When minimized") else tr("Immediately")), 1 to tr("1 min"), 5 to tr("5 min"), 15 to tr("15 min"), 60 to tr("1 hour")).forEach { (m, l) ->
                             FilterChip(selected = p.lockAfterMin == m, onClick = { p.putLockAfter(m) }, label = { Text(l) })
                         }
                     }
@@ -808,7 +805,7 @@ fun SecurityScreen(ctx: Ctx) {
                 SwitchRow(tr("Delete temporary PDFs and exports"), tr("Copies made for sharing are deleted after an hour and when you sign out"), cleanTemp) {
                     cleanTemp = it; p.putFlag("cleanTemp", it)
                 }
-                if (ctx.platform.canBlockScreenshots) SwitchRow(tr("Block screenshots"), tr("Also hides Ledgerly in the recent-apps view"), p.blockScreenshots) { p.putBlockScreenshots(it) }
+                if (ctx.platform.canBlockScreenshots) SwitchRow(tr("Block screenshots"), if (ctx.platform.isDesktop) tr("Also keeps the window out of screen recordings and screen sharing") else tr("Also hides Ledgerly in the recent-apps view"), p.blockScreenshots) { p.putBlockScreenshots(it) }
             }
             SectionCard(tr("How your data is protected")) {
                 listOf(

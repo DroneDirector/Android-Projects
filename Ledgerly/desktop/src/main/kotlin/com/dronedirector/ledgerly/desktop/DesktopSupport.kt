@@ -39,3 +39,24 @@ fun dataDir(): File {
     val base = System.getenv("APPDATA")?.let { File(it) } ?: File(System.getProperty("user.home"), ".ledgerly")
     return File(base, "Ledgerly").apply { mkdirs() }
 }
+
+/** Windows: keeps the Ledgerly Pro window out of screenshots, screen recordings and screen sharing. */
+object ScreenshotBlocker {
+    private interface User32Ex : com.sun.jna.win32.StdCallLibrary {
+        fun SetWindowDisplayAffinity(hWnd: com.sun.jna.platform.win32.WinDef.HWND, affinity: Int): Boolean
+    }
+    private val lib: User32Ex? = runCatching {
+        if (System.getProperty("os.name").lowercase().contains("win"))
+            com.sun.jna.Native.load("user32", User32Ex::class.java, com.sun.jna.win32.W32APIOptions.DEFAULT_OPTIONS) else null
+    }.getOrNull()
+    val available: Boolean get() = lib != null
+
+    fun apply(window: java.awt.Window, block: Boolean) {
+        val l = lib ?: return
+        runCatching {
+            val hwnd = com.sun.jna.platform.win32.WinDef.HWND(com.sun.jna.Native.getComponentPointer(window))
+            // WDA_EXCLUDEFROMCAPTURE (Windows 10 2004+); falls back to WDA_MONITOR (shows black) on older Windows.
+            if (!l.SetWindowDisplayAffinity(hwnd, if (block) 0x11 else 0)) if (block) l.SetWindowDisplayAffinity(hwnd, 0x01)
+        }
+    }
+}

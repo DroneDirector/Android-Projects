@@ -290,3 +290,11 @@ profit | overskud | vinningur
 {0} — year-end {1} | {0} — årsafslutning {1} | {0} — ársuppgerð {1}
 Delete {0}? | Slet {0}? | Strika {0}?
 Rename company | Omdøb firma | Nýnevn fyritøku
+Also keeps the window out of screen recordings and screen sharing | Holder også vinduet ude af skærmoptagelser og skærmdeling | Heldur eisini vindeygað burtur úr skíggjaupptøkum og skíggjadeiling
+When minimized | Når den minimeres | Tá ið hon verður minkað
+Your Ledgerly password always unlocks too. Typing a wrong PIN 5 times signs you out — then only your password opens the data. | Din Ledgerly-adgangskode låser også altid op. Skriver du en forkert pinkode 5 gange, logges du ud — så kan kun din adgangskode åbne dataene. | Ledgerly-loyniorðið letur altíð eisini upp. Skrivar tú skeiva PIN-kotu 5 ferðir, verður tú ritað/ur út — tá kann bara loyniorðið lata dáturnar upp.
+An extra layer on top of your password: unlock with your password, app PIN, fingerprint or face, or the device's screen lock. | Et ekstra lag oven på din adgangskode: lås op med din adgangskode, app-pinkode, fingeraftryk eller ansigt eller enhedens skærmlås. | Eitt eyka lag oman á loyniorðið: lat upp við loyniorðinum, PIN-kotuni hjá appini, fingramerki ella andliti, ella skíggjalásinum á eindini.
+The app lock keeps using the other unlock methods — your password always works. | Applåsen bruger fortsat de andre oplåsningsmetoder — din adgangskode virker altid. | Applásurin heldur fram at brúka hinar háttirnar — loyniorðið virkar altíð.
+Unlock with password | Lås op med adgangskode | Lat upp við loyniorði
+Use your password | Brug din adgangskode | Brúka loyniorðið
+Wrong password. | Forkert adgangskode. | Skeivt loyniorð.

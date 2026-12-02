@@ -22,7 +22,7 @@ class Prefs(private val kv: KeyValue) {
         private set
     var appLock by mutableStateOf(kv.getBoolean("appLock", false))
         private set
-    var lockAfterMin by mutableStateOf(kv.getInt("lockAfterMin", 1))
+    var lockAfterMin by mutableStateOf(kv.getInt("lockAfterMin", 0))
         private set
     /** App-lock methods (each only used where the device supports it). */
     var useBiometric by mutableStateOf(kv.getBoolean("useBiometric", true))

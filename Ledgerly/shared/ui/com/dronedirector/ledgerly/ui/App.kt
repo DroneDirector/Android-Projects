@@ -220,7 +220,6 @@ private fun LockScreen(platform: PlatformApi, signOut: () -> Unit) {
         when {
             bio -> platform.promptBiometric { unlocked() }
             !pinOn && device -> platform.promptUnlock { unlocked() }
-            !pinOn && !device -> unlocked() // nothing this device can use: don't lock the user out
         }
     }
     fun tryPin(p: String) {
@@ -289,7 +288,30 @@ private fun LockScreen(platform: PlatformApi, signOut: () -> Unit) {
             if (device) androidx.compose.material3.TextButton(onClick = { platform.promptUnlock { unlocked() } }) {
                 Text(tr("Use the device's screen lock"), color = Color.White)
             }
-            androidx.compose.material3.TextButton(onClick = signOut) { Text(tr("Forgot? Sign in with your password"), color = Color.White.copy(alpha = 0.8f)) }
+            // The account password always unlocks.
+            var showPw by remember { mutableStateOf(!pinOn && !bio && !device) }
+            var pw by remember { mutableStateOf("") }
+            var pwErr by remember { mutableStateOf("") }
+            if (showPw) {
+                androidx.compose.material3.OutlinedTextField(
+                    pw, { pw = it; pwErr = "" }, singleLine = true, label = { Text(tr("Your Ledgerly password"), color = Color.White.copy(alpha = 0.8f)) },
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                        focusedBorderColor = Color.White, unfocusedBorderColor = Color.White.copy(alpha = 0.5f), cursorColor = Color.White),
+                )
+                if (pwErr.isNotBlank()) Text(pwErr, color = Color(0xFFFECACA))
+                Button(onClick = {
+                    checking = true
+                    scope.launch {
+                        val ok = withContext(Dispatchers.Default) { platform.vault.checkPassword(pw.toCharArray()) }
+                        checking = false
+                        if (ok) unlocked() else { pwErr = tr("Wrong password."); pw = "" }
+                    }
+                }, enabled = pw.isNotEmpty() && !checking, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) {
+                    Text(tr("Unlock with password"))
+                }
+            } else androidx.compose.material3.TextButton(onClick = { showPw = true }) { Text(tr("Use your password"), color = Color.White.copy(alpha = 0.85f)) }
+            androidx.compose.material3.TextButton(onClick = signOut) { Text(tr("Sign out"), color = Color.White.copy(alpha = 0.7f)) }
         }
     }
 }
@@ -330,6 +352,13 @@ private fun MainShell(ctx: Ctx) {
     LaunchedEffect(st.docs, st.recurring) {
         rem?.saveSchedule(st)
         rem?.check()
+    }
+    // Ledgerly Cloud: pick up changes made on your other devices while the app is open.
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(45_000)
+            if (!platform.session.locked) ctx.vault.pullIfNewer()
+        }
     }
     val pendingRoute = platform.session.pendingRoute
     LaunchedEffect(pendingRoute) {

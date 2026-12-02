@@ -124,6 +124,14 @@ class Store(
 
     fun removeLogo() { logoFile()?.delete(); saveCompany(company.copy(logoPath = "")) }
 
+    // ---------- unsaved edits (kept across app switches / process restarts) ----------
+    fun docToJson(d: Doc): String = docJson(d).toString()
+    fun docFromJson(s: String): Doc = parseDoc(JSONObject(s))
+    fun customerToJson(c: Customer): String = customerJson(c).toString()
+    fun customerFromJson(s: String): Customer = parseCustomer(JSONObject(s))
+    fun companyToJson(c: Company): String = companyJson(c).toString()
+    fun companyFromJson(s: String): Company = parseCompany(JSONObject(s))
+
     // ---------- JSON ----------
     fun exportJson(): String = JSONObject().apply {
         put("version", 1)

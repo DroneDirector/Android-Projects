@@ -46,6 +46,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +63,7 @@ import com.dronedirector.ledgerly.core.fmtMoney
 
 @Composable
 fun CustomersScreen(ctx: Ctx) {
-    var q by remember { mutableStateOf("") }
+    var q by rememberSaveable { mutableStateOf("") }
     val st = ctx.store
     val cur = st.company.currency
     val list = st.customers.filter {
@@ -182,7 +184,8 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
 @Composable
 fun CustomerEditScreen(ctx: Ctx, id: String?) {
     val st = ctx.store
-    var c by remember { mutableStateOf(id?.let { st.customer(it) } ?: Customer()) }
+    val saver = remember { Saver<Customer, String>(save = { st.customerToJson(it) }, restore = { st.customerFromJson(it) }) }
+    var c by rememberSaveable(stateSaver = saver) { mutableStateOf(id?.let { st.customer(it) } ?: Customer()) }
     var err by remember { mutableStateOf("") }
     fun save() {
         if (c.name.isBlank()) { err = "Please enter a name."; return }

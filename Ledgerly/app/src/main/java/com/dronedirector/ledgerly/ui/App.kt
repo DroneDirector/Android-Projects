@@ -76,16 +76,51 @@ sealed interface Route {
     data object Account : Route
     data object Security : Route
     data object Updates : Route
+    data object Recovery : Route
+    data object TwoStep : Route
+
+    companion object {
+        fun encode(r: Route): String = when (r) {
+            Home -> "home"; Customers -> "customers"; More -> "more"; Company -> "company"
+            InvoiceSettings -> "invset"; Templates -> "templates"; Backup -> "backup"; Account -> "account"
+            Security -> "security"; Updates -> "updates"; Recovery -> "recovery"; TwoStep -> "twostep"
+            is Sales -> "sales|${r.type.name}"
+            is DocView -> "docview|${r.id}"
+            is DocEdit -> "docedit|${r.id ?: "-"}|${r.type.name}|${r.customerId.ifBlank { "-" }}"
+            is CustomerView -> "custview|${r.id}"
+            is CustomerEdit -> "custedit|${r.id ?: "-"}"
+        }
+
+        fun decode(s: String): Route? = runCatching {
+            val p = s.split("|")
+            fun opt(i: Int) = p.getOrNull(i)?.takeIf { it != "-" }
+            when (p[0]) {
+                "home" -> Home; "customers" -> Customers; "more" -> More; "company" -> Company
+                "invset" -> InvoiceSettings; "templates" -> Templates; "backup" -> Backup; "account" -> Account
+                "security" -> Security; "updates" -> Updates; "recovery" -> Recovery; "twostep" -> TwoStep
+                "sales" -> Sales(DocType.valueOf(p[1]))
+                "docview" -> DocView(p[1])
+                "docedit" -> DocEdit(opt(1), DocType.valueOf(p[2]), opt(3) ?: "")
+                "custview" -> CustomerView(p[1])
+                "custedit" -> CustomerEdit(opt(1))
+                else -> null
+            }
+        }.getOrNull()
+    }
 }
 
-class Nav {
-    val stack = mutableStateListOf<Route>(Route.Home)
+/**
+ * The screen stack. Saved on every change, so the app reopens on exactly the same screen
+ * after switching apps — even if Android closed it in the background.
+ */
+class Nav(initial: List<Route>, private val onChange: (List<Route>) -> Unit) {
+    val stack = mutableStateListOf<Route>().apply { addAll(initial.ifEmpty { listOf(Route.Home) }) }
     val current: Route get() = stack.last()
     val depth: Int get() = stack.size
-    fun go(r: Route) { stack.add(r) }
-    fun replace(r: Route) { stack.removeAt(stack.lastIndex); stack.add(r) }
-    fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-    fun tab(r: Route) { stack.clear(); stack.add(r) }
+    fun go(r: Route) { stack.add(r); onChange(stack) }
+    fun replace(r: Route) { stack.removeAt(stack.lastIndex); stack.add(r); onChange(stack) }
+    fun back() { if (stack.size > 1) { stack.removeAt(stack.lastIndex); onChange(stack) } }
+    fun tab(r: Route) { stack.clear(); stack.add(r); onChange(stack) }
     val tabRoot: Route get() = stack.first()
 }
 
@@ -101,19 +136,31 @@ private data class Tab(val route: Route, val label: String, val icon: ImageVecto
 
 @Composable
 fun LedgerlyApp(activity: MainActivity, vault: Vault, prefs: Prefs) {
-    var store by remember { mutableStateOf<Store?>(null) }
-    var checked by remember { mutableStateOf(false) }
+    val app = activity.app
+    // The session lives in the Application, so a recreated window just picks it up.
+    var checked by remember { mutableStateOf(app.store != null) }
     LaunchedEffect(Unit) {
-        store = withContext(Dispatchers.IO) { vault.resume() }
+        if (app.store == null) app.store = withContext(Dispatchers.IO) { vault.resume() }
         checked = true
     }
-    val s = store
+    val s = app.store
     when {
         !checked -> Box(Modifier.fillMaxSize().background(HeroGradient))
-        s == null -> AuthScreen(vault) { store = it; activity.locked = false }
-        activity.locked -> LockScreen(activity)
+        s == null -> AuthScreen(vault) { app.store = it; app.locked = false }
+        app.locked -> LockScreen(activity)
         else -> {
-            val ctx = remember(s) { Ctx(activity, vault, prefs, s, Nav()) { vault.signOut(); store = null } }
+            val ctx = remember(s) {
+                val saved = prefs.navStack.split("\n").mapNotNull { Route.decode(it) }
+                    .filter { r -> // drop screens whose item no longer exists
+                        when (r) {
+                            is Route.DocView -> s.doc(r.id) != null
+                            is Route.CustomerView -> s.customer(r.id) != null
+                            else -> true
+                        }
+                    }
+                val nav = Nav(saved) { st -> prefs.putNavStack(st.joinToString("\n") { Route.encode(it) }) }
+                Ctx(activity, vault, prefs, s, nav) { vault.signOut(); prefs.putNavStack(""); app.store = null }
+            }
             MainShell(ctx)
         }
     }
@@ -231,5 +278,7 @@ private fun Screen(r: Route, ctx: Ctx) {
         Route.Account -> AccountScreen(ctx)
         Route.Security -> SecurityScreen(ctx)
         Route.Updates -> UpdatesScreen(ctx)
+        Route.Recovery -> RecoveryScreen(ctx)
+        Route.TwoStep -> TwoStepScreen(ctx)
     }
 }

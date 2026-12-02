@@ -61,6 +61,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,9 +99,9 @@ import java.io.File
 
 @Composable
 fun SalesScreen(ctx: Ctx, initial: DocType) {
-    var type by remember { mutableStateOf(initial) }
-    var filter by remember(type) { mutableStateOf("All") }
-    var query by remember { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf(initial) }
+    var filter by rememberSaveable(type) { mutableStateOf("All") }
+    var query by rememberSaveable { mutableStateOf("") }
     val st = ctx.store
     val now = today()
     val filters = if (type == DocType.INVOICE) listOf("All", "Draft", "Unpaid", "Overdue", "Paid")
@@ -214,7 +216,7 @@ fun DocViewScreen(ctx: Ctx, id: String) {
     val scope = rememberCoroutineScope()
     var pdf by remember { mutableStateOf<File?>(null) }
     var pages by remember { mutableIntStateOf(1) }
-    var page by remember { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableIntStateOf(0) }
     var bmp by remember { mutableStateOf<Bitmap?>(null) }
     var menu by remember { mutableStateOf(false) }
     var payDialog by remember { mutableStateOf(false) }
@@ -394,7 +396,9 @@ private fun PaymentDialog(balance: Double, currency: String, dismiss: () -> Unit
 fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
     val st = ctx.store
     val existing = r.id?.let { st.doc(it) }
-    var d by remember { mutableStateOf(existing ?: st.newDoc(r.type, r.customerId)) }
+    // Unsaved changes survive app switches, rotation, split screen and process restarts.
+    val saver = remember { Saver<Doc, String>(save = { st.docToJson(it) }, restore = { st.docFromJson(it) }) }
+    var d by rememberSaveable(stateSaver = saver) { mutableStateOf(existing ?: st.newDoc(r.type, r.customerId)) }
     var pickCustomer by remember { mutableStateOf(false) }
     var editItem by remember { mutableStateOf<LineItem?>(null) }
     var err by remember { mutableStateOf("") }

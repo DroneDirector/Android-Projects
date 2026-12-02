@@ -73,7 +73,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 
-private enum class AuthMode { WELCOME, CREATE, CLOUD, RESTORE, SIGNIN }
+private enum class AuthMode { WELCOME, CREATE, CLOUD, RESTORE, SIGNIN, FORGOT }
 
 @Composable
 fun AuthScreen(vault: Vault, onReady: (Store) -> Unit) {
@@ -100,7 +100,10 @@ fun AuthScreen(vault: Vault, onReady: (Store) -> Unit) {
                         AuthMode.CREATE -> CreateAccount(vault, onReady) { mode = AuthMode.WELCOME }
                         AuthMode.CLOUD -> CloudSignIn(vault, onReady) { mode = AuthMode.WELCOME }
                         AuthMode.RESTORE -> RestoreBackup(vault, onReady) { mode = AuthMode.WELCOME }
-                        AuthMode.SIGNIN -> SignIn(vault, onReady) { mode = AuthMode.WELCOME }
+                        AuthMode.SIGNIN -> SignIn(vault, onReady, forgot = { mode = AuthMode.FORGOT }) { mode = AuthMode.WELCOME }
+                        AuthMode.FORGOT -> ForgotPassword(vault, onReady) {
+                            mode = if (vault.hasAccount()) AuthMode.SIGNIN else AuthMode.WELCOME
+                        }
                     }
                 }
             }
@@ -132,7 +135,7 @@ private fun FloatingOrbs() {
 }
 
 @Composable
-private fun GlassCard(content: @Composable () -> Unit) {
+fun GlassCard(content: @Composable () -> Unit) {
     Card(
         Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -166,6 +169,7 @@ private fun Welcome(go: (AuthMode) -> Unit) {
             Text("Sign in with Ledgerly Cloud")
         }
         TextButton(onClick = { go(AuthMode.RESTORE) }, Modifier.fillMaxWidth()) { Text("Restore from a backup file") }
+        TextButton(onClick = { go(AuthMode.FORGOT) }, Modifier.fillMaxWidth()) { Text("Forgot your cloud password?") }
     }
 }
 
@@ -195,8 +199,25 @@ private fun CreateAccount(vault: Vault, onReady: (Store) -> Unit, back: () -> Un
     var stay by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
-    var confirmStore by remember { mutableStateOf<Store?>(null) }
+    var created by remember { mutableStateOf<Store?>(null) }
     val scope = rememberCoroutineScope()
+
+    // Step 2: optional password recovery with 3 security questions.
+    created?.let { st ->
+        var saving by remember { mutableStateOf(false) }
+        GlassCard {
+            Text("Password recovery", style = MaterialTheme.typography.titleLarge)
+            Text("Choose 3 security questions. If you ever forget your password, answering one of them lets you set a new one.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            QuestionsEditor(saving, "Save and continue", onSave = { qa ->
+                saving = true
+                scope.launch { withContext(Dispatchers.IO) { vault.setRecovery(qa) }; onReady(st) }
+            }) {
+                TextButton(onClick = { onReady(st) }, Modifier.fillMaxWidth()) { Text("Skip — no password recovery (maximum privacy)") }
+            }
+        }
+        return
+    }
 
     GlassCard {
         Text("Create your account", style = MaterialTheme.typography.titleLarge)
@@ -229,12 +250,12 @@ private fun CreateAccount(vault: Vault, onReady: (Store) -> Unit, back: () -> Un
             scope.launch {
                 if (cloud) {
                     when (val r = withContext(Dispatchers.IO) { vault.createCloudAccount(name, email, pw.toCharArray(), stay) }) {
-                        is Vault.CloudResult.Ready -> onReady(r.store)
-                        is Vault.CloudResult.ConfirmEmail -> confirmStore = r.store
+                        is Vault.CloudResult.Ready -> created = r.store
+                        Vault.CloudResult.NeedsCode -> {}
                         is Vault.CloudResult.Failed -> err = r.message
                     }
                 } else {
-                    onReady(withContext(Dispatchers.IO) { vault.createAccount(name, email, pw.toCharArray(), stay) })
+                    created = withContext(Dispatchers.IO) { vault.createAccount(name, email, pw.toCharArray(), stay) }
                 }
                 busy = false
             }
@@ -242,17 +263,6 @@ private fun CreateAccount(vault: Vault, onReady: (Store) -> Unit, back: () -> Un
         TextButton(onClick = back, Modifier.fillMaxWidth()) { Text("Back") }
     }
 
-    confirmStore?.let { st ->
-        AlertDialog(
-            onDismissRequest = {},
-            icon = { Icon(Icons.Filled.CheckCircle, null, tint = Teal) },
-            title = { Text("Confirm your e-mail") },
-            text = {
-                Text("We sent a link to $email. Tap it to activate Ledgerly Cloud. You can start working right away — when you've confirmed, open Settings → Account → Finish cloud setup and everything uploads.")
-            },
-            confirmButton = { Button(onClick = { onReady(st) }) { Text("Start using Ledgerly") } },
-        )
-    }
 }
 
 @Composable
@@ -262,6 +272,8 @@ private fun CloudSignIn(vault: Vault, onReady: (Store) -> Unit, back: () -> Unit
     var stay by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
+    var needCode by remember { mutableStateOf(false) }
+    var code by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     GlassCard {
         Text("Sign in with Ledgerly Cloud", style = MaterialTheme.typography.titleLarge)
@@ -270,14 +282,19 @@ private fun CloudSignIn(vault: Vault, onReady: (Store) -> Unit, back: () -> Unit
         Field("E-mail", email, { email = it.trim() }, keyboard = KeyboardType.Email)
         Field("Password", pw, { pw = it }, isPassword = true, keyboard = KeyboardType.Password)
         ToggleRow("Stay signed in", "", stay) { stay = it }
+        if (needCode) {
+            Text("Two-step verification is on.", fontWeight = FontWeight.SemiBold)
+            CodeField(code) { code = it }
+        }
         ErrorText(err)
-        PrimaryButton("Sign in", busy) {
+        PrimaryButton(if (needCode) "Verify" else "Sign in", busy) {
             if (!email.contains("@") || pw.isBlank()) { err = "Enter your e-mail and password."; return@PrimaryButton }
+            if (needCode && code.length != 6) { err = "Enter the 6-digit code."; return@PrimaryButton }
             busy = true; err = ""
             scope.launch {
-                when (val r = withContext(Dispatchers.IO) { vault.signInFromCloud(email, pw.toCharArray(), stay) }) {
+                when (val r = withContext(Dispatchers.IO) { vault.signInFromCloud(email, pw.toCharArray(), stay, code.takeIf { needCode }) }) {
                     is Vault.CloudResult.Ready -> onReady(r.store)
-                    is Vault.CloudResult.ConfirmEmail -> onReady(r.store)
+                    Vault.CloudResult.NeedsCode -> needCode = true
                     is Vault.CloudResult.Failed -> err = r.message
                 }
                 busy = false
@@ -333,13 +350,12 @@ private fun RestoreBackup(vault: Vault, onReady: (Store) -> Unit, back: () -> Un
 }
 
 @Composable
-private fun SignIn(vault: Vault, onReady: (Store) -> Unit, startOver: () -> Unit) {
+private fun SignIn(vault: Vault, onReady: (Store) -> Unit, forgot: () -> Unit, startOver: () -> Unit) {
     val acct = remember { vault.account() }
     var pw by remember { mutableStateOf("") }
     var stay by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
-    var forgot by remember { mutableStateOf(false) }
     var wipe by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     GlassCard {
@@ -365,22 +381,10 @@ private fun SignIn(vault: Vault, onReady: (Store) -> Unit, startOver: () -> Unit
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { forgot = true }) { Text("Forgot password?") }
+            TextButton(onClick = forgot) { Text("Forgot password?") }
             TextButton(onClick = { wipe = true }) { Text("Other account") }
         }
     }
-    if (forgot) AlertDialog(
-        onDismissRequest = { forgot = false },
-        title = { Text("Forgot password") },
-        text = {
-            Text(
-                "For your security, your data is encrypted with your password and nobody — not even Ledgerly — can unlock it without it.\n\n" +
-                    "If you have a backup file or Ledgerly Cloud with a password you remember, choose Other account and restore or sign in from there.",
-                textAlign = TextAlign.Start,
-            )
-        },
-        confirmButton = { TextButton(onClick = { forgot = false }) { Text("OK") } },
-    )
     if (wipe) AlertDialog(
         onDismissRequest = { wipe = false },
         title = { Text("Use another account?") },

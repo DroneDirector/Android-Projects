@@ -35,6 +35,8 @@ Ledgerly is an invoicing and bookkeeping app for Android, built so the same core
 - Optional Ledgerly Cloud (Supabase): end-to-end encrypted sync — the server never sees readable data
 - Sign in on a new phone to get everything back
 - App lock (fingerprint, face or phone PIN) with a choice of timeout; hide amounts; block screenshots
+- Optional password recovery with 3 security questions (answers never stored or sent; 5 wrong answers lock recovery for an hour)
+- Optional two-step verification (authenticator app) for Ledgerly Cloud; cloud data requires the second step
 
 ## Backup and export
 - Encrypted backup file (.ledgerly) saved to Google Drive, OneDrive, Dropbox, the phone or any app
@@ -42,5 +44,7 @@ Ledgerly is an invoicing and bookkeeping app for Android, built so the same core
 - CSV export (documents, payments, customers, expenses) and all documents as PDFs
 
 ## App
+- Keeps its exact screen and unsaved edits when switching apps, rotating or in split screen; reopens where you left off even if Android closed it
+- Split-screen and pop-up window support
 - In-app updates from the GitHub releases, with delta patching (bsdiff patches from the last 3 versions, SHA-256 verified, full-download fallback)
 - Light, dark or automatic theme; phone and tablet layouts

@@ -41,6 +41,82 @@ class Cloud(private val baseUrl: String = URL_DEFAULT, private val apiKey: Strin
         return if (o.has("access_token")) session(o) else null
     }
 
+    /** Creates a ready-to-use (confirmed) cloud user through the Ledgerly account function. */
+    fun createUser(email: String, authPw: String, name: String) {
+        fn(JSONObject().put("action", "signup").put("email", email.trim()).put("password", authPw).put("name", name))
+    }
+
+    // ---------- password recovery (security questions) ----------
+
+    data class RecoveryQuestion(val question: String, val saltWrap: String, val saltVerify: String, val iterations: Int)
+    data class Recovered(val wrapped: String, val saltWrap: String, val iterations: Int)
+
+    fun recoveryQuestions(email: String): List<RecoveryQuestion> {
+        val arr = JSONObject(fn(JSONObject().put("action", "questions").put("email", email.trim()))).getJSONArray("questions")
+        return (0 until arr.length()).map { arr.getJSONObject(it) }.map {
+            RecoveryQuestion(it.optString("question"), it.optString("saltWrap"), it.optString("saltVerify"), it.optInt("iterations", Crypto.ITERATIONS))
+        }
+    }
+
+    /** Checks one answer (as a derived verifier) and sets [newAuthPw] on success. */
+    fun recover(email: String, index: Int, verifierB64: String, newAuthPw: String): Recovered {
+        val o = JSONObject(fn(JSONObject().put("action", "recover").put("email", email.trim()).put("index", index)
+            .put("verifier", verifierB64).put("password", newAuthPw)))
+        return Recovered(o.getString("wrapped"), o.getString("saltWrap"), o.optInt("iterations", Crypto.ITERATIONS))
+    }
+
+    fun putRecovery(s: Session, email: String, questions: JSONArray) {
+        val body = JSONObject().put("user_id", s.uid).put("email", email.trim().lowercase()).put("questions", questions)
+            .put("updated_at", "now()")
+        call("POST", "/rest/v1/recovery", JSONArray().put(body).toString(), s.access,
+            mapOf("Prefer" to "resolution=merge-duplicates,return=minimal"))
+    }
+
+    /** This account's own recovery entries (readable only by the signed-in owner). */
+    fun getRecovery(s: Session): JSONArray? {
+        val arr = JSONArray(call("GET", "/rest/v1/recovery?user_id=eq.${s.uid}&select=questions", null, s.access))
+        return if (arr.length() == 0) null else arr.getJSONObject(0).optJSONArray("questions")
+    }
+
+    fun deleteRecovery(s: Session) { call("DELETE", "/rest/v1/recovery?user_id=eq.${s.uid}", null, s.access) }
+
+    // ---------- two-step verification (authenticator app, TOTP) ----------
+
+    data class TotpSetup(val factorId: String, val secret: String, val uri: String)
+
+    /** The verified authenticator factor's id, or null when two-step verification is off. */
+    fun verifiedTotp(s: Session): String? {
+        val f = JSONObject(call("GET", "/auth/v1/user", null, s.access)).optJSONArray("factors") ?: return null
+        return (0 until f.length()).map { f.getJSONObject(it) }
+            .firstOrNull { it.optString("factor_type") == "totp" && it.optString("status") == "verified" }?.optString("id")
+    }
+
+    fun enrollTotp(s: Session): TotpSetup {
+        // Remove half-finished setups first.
+        runCatching {
+            val f = JSONObject(call("GET", "/auth/v1/user", null, s.access)).optJSONArray("factors")
+            if (f != null) (0 until f.length()).map { f.getJSONObject(it) }
+                .filter { it.optString("status") != "verified" }
+                .forEach { call("DELETE", "/auth/v1/factors/${it.optString("id")}", null, s.access) }
+        }
+        val o = JSONObject(call("POST", "/auth/v1/factors", JSONObject().put("factor_type", "totp")
+            .put("friendly_name", "Ledgerly ${System.currentTimeMillis() / 1000}").put("issuer", "Ledgerly").toString(), s.access))
+        val t = o.getJSONObject("totp")
+        return TotpSetup(o.getString("id"), t.optString("secret"), t.optString("uri"))
+    }
+
+    /** Checks a 6-digit code; returns the upgraded (two-step) session. */
+    fun verifyTotp(s: Session, factorId: String, code: String): Session {
+        val ch = JSONObject(call("POST", "/auth/v1/factors/$factorId/challenge", "{}", s.access)).getString("id")
+        val o = JSONObject(call("POST", "/auth/v1/factors/$factorId/verify",
+            JSONObject().put("challenge_id", ch).put("code", code.trim()).toString(), s.access))
+        return session(o)
+    }
+
+    fun unenroll(s: Session, factorId: String) { call("DELETE", "/auth/v1/factors/$factorId", null, s.access) }
+
+    private fun fn(body: JSONObject): String = call("POST", "/functions/v1/ledgerly-account", body.toString())
+
     fun signIn(email: String, authPw: String): Session {
         val body = JSONObject().put("email", email.trim()).put("password", authPw)
         return session(JSONObject(call("POST", "/auth/v1/token?grant_type=password", body.toString())))
@@ -145,12 +221,13 @@ class Cloud(private val baseUrl: String = URL_DEFAULT, private val apiKey: Strin
     private fun errorText(body: String, code: Int): String {
         val o = runCatching { JSONObject(body) }.getOrNull()
         val msg = o?.optString("msg")?.ifBlank { null } ?: o?.optString("error_description")?.ifBlank { null }
-            ?: o?.optString("message")?.ifBlank { null } ?: "Cloud error ($code)"
+            ?: o?.optString("message")?.ifBlank { null } ?: o?.optString("error")?.ifBlank { null } ?: "Cloud error ($code)"
         return when {
             msg.contains("Invalid login", true) -> "Wrong e-mail or password."
             msg.contains("Email not confirmed", true) -> "Please confirm your e-mail first — tap the link we sent you."
             msg.contains("already registered", true) -> "There is already an account with this e-mail. Sign in instead."
             msg.contains("rate limit", true) -> "Too many attempts. Please wait a minute and try again."
+            msg.contains("Invalid TOTP", true) || msg.contains("invalid_code", true) -> "That code isn't right. Check the time on your phone and try again."
             else -> msg
         }
     }

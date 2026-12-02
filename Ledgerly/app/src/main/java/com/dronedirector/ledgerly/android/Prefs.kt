@@ -26,6 +26,10 @@ class Prefs(context: Context) {
     var lastBackup by mutableStateOf(sp.getLong("lastBackup", 0L))
         private set
 
+    /** The open screens, so the app reopens exactly where you were. */
+    val navStack: String get() = sp.getString("navStack", "") ?: ""
+    fun putNavStack(v: String) { sp.edit().putString("navStack", v).apply() }
+
     fun putTheme(v: String) { theme = v; sp.edit().putString("theme", v).apply() }
     fun putAppLock(v: Boolean) { appLock = v; sp.edit().putBoolean("appLock", v).apply() }
     fun putLockAfter(v: Int) { lockAfterMin = v; sp.edit().putInt("lockAfterMin", v).apply() }

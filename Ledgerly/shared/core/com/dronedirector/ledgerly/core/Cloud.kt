@@ -100,7 +100,7 @@ class Cloud(private val baseUrl: String = URL_DEFAULT, private val apiKey: Strin
                 .forEach { call("DELETE", "/auth/v1/factors/${it.optString("id")}", null, s.access) }
         }
         val o = JSONObject(call("POST", "/auth/v1/factors", JSONObject().put("factor_type", "totp")
-            .put("friendly_name", "Ledgerly ${System.currentTimeMillis() / 1000}").put("issuer", "Ledgerly").toString(), s.access))
+            .put("friendly_name", "Ledgerly ${System.currentTimeMillis() / 1000}").put("issuer", "Ledgerly Pro").toString(), s.access))
         val t = o.getJSONObject("totp")
         return TotpSetup(o.getString("id"), t.optString("secret"), t.optString("uri"))
     }
@@ -182,6 +182,24 @@ class Cloud(private val baseUrl: String = URL_DEFAULT, private val apiKey: Strin
     }
 
     // ---------- HTTP ----------
+    // ---------- e-mail "seen" tracking (works without an account) ----------
+    /** Address of the 1×1 picture that tells Ledgerly when an e-mail was opened. */
+    fun trackUrl(token: String) = "$baseUrl/functions/v1/ledgerly-track?t=$token"
+
+    /** token → time first opened (epoch ms) for the tokens that have been opened. */
+    fun opens(tokens: List<String>): Map<String, Long> {
+        if (tokens.isEmpty()) return emptyMap()
+        val body = JSONObject().put("tokens", JSONArray(tokens)).toString()
+        val arr = JSONArray(call("POST", "/rest/v1/rpc/ledgerly_opens", body))
+        val out = HashMap<String, Long>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val t = runCatching { java.time.OffsetDateTime.parse(o.getString("opened_at")).toInstant().toEpochMilli() }.getOrNull() ?: continue
+            out[o.getString("token")] = t
+        }
+        return out
+    }
+
     private fun session(o: JSONObject): Session {
         val u = o.optJSONObject("user") ?: JSONObject()
         return Session(

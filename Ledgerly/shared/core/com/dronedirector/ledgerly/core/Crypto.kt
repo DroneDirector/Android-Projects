@@ -60,8 +60,9 @@ object Backup {
             ZipOutputStream(bos).use { z ->
                 z.putNextEntry(ZipEntry("data.json")); z.write(store.exportJson().toByteArray()); z.closeEntry()
                 z.putNextEntry(ZipEntry("account.txt")); z.write("$accountName\n$accountEmail".toByteArray()); z.closeEntry()
-                store.dir.listFiles()?.filter { it.isFile }?.forEach { f ->
-                    z.putNextEntry(ZipEntry("files/" + f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry()
+                store.dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }?.forEach { f ->
+                    val b = store.attachmentBytes(f.name) ?: return@forEach
+                    z.putNextEntry(ZipEntry("files/" + f.name)); z.write(b); z.closeEntry()
                 }
             }
             bos.toByteArray()
@@ -98,7 +99,7 @@ object Backup {
 
     fun restore(store: Store, c: Content) {
         store.dir.listFiles()?.forEach { it.delete() }
-        c.files.forEach { (n, b) -> File(store.dir, n).writeBytes(b) }
+        c.files.forEach { (n, b) -> store.putAttachment(n, b) }
         store.replaceAll(c.json)
     }
 }
@@ -133,10 +134,32 @@ object CsvExport {
     }
 
     fun expenses(store: Store): String = buildString {
-        appendLine("Date,Vendor,Category,Description,Amount,Tax,Method")
+        appendLine("Date,Vendor,Category,Description,Amount,Tax,Method,Bill no.,Due date,Paid,Project")
         store.expenses.sortedBy { it.date }.forEach { e ->
             appendLine(listOf(fmtDate(e.date), esc(e.vendor), esc(e.category), esc(e.description),
-                num(e.amount), num(e.taxAmount), esc(e.method)).joinToString(","))
+                num(e.amount), num(e.taxAmount), esc(e.method), esc(e.billNumber),
+                if (e.isBill) fmtDate(e.dueDate) else "", if (e.paid) "yes" else "no",
+                esc(store.project(e.projectId)?.name ?: "")).joinToString(","))
         }
+    }
+
+    fun trips(store: Store): String = buildString {
+        appendLine("Date,From,To,Purpose,km,Round trip,Rate,Amount,Project,Customer")
+        store.trips.sortedBy { it.date }.forEach { t ->
+            appendLine(listOf(fmtDate(t.date), esc(t.from), esc(t.to), esc(t.purpose), num(t.distance), if (t.roundTrip) "yes" else "no",
+                num(t.rate), num(t.amount), esc(store.project(t.projectId)?.name ?: ""), esc(store.customer(t.customerId)?.name ?: "")).joinToString(","))
+        }
+    }
+
+    /** One invoice's lines as a spreadsheet. */
+    fun docLines(store: Store, d: Doc): String = buildString {
+        appendLine("Number,Date,Customer,Description,Details,Quantity,Unit,Unit price,Discount %,Tax %,Net,Currency")
+        d.items.forEach { i ->
+            appendLine(listOf(esc(d.number), fmtDate(d.issueDate), esc(store.customer(d.customerId)?.name ?: ""), esc(i.description), esc(i.details),
+                num(i.qty), esc(i.unit), num(i.unitPrice), num(i.discountPct), num(i.taxRate), num(i.net), d.currency).joinToString(","))
+        }
+        appendLine(",,,,,,,,,Total excl. tax,${num(d.net)},${d.currency}")
+        appendLine(",,,,,,,,,Tax,${num(d.tax)},${d.currency}")
+        appendLine(",,,,,,,,,Total,${num(d.total)},${d.currency}")
     }
 }

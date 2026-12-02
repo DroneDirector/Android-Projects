@@ -24,6 +24,13 @@ class Prefs(private val kv: KeyValue) {
         private set
     var lockAfterMin by mutableStateOf(kv.getInt("lockAfterMin", 1))
         private set
+    /** App-lock methods (each only used where the device supports it). */
+    var useBiometric by mutableStateOf(kv.getBoolean("useBiometric", true))
+        private set
+    var useDeviceLock by mutableStateOf(kv.getBoolean("useDeviceLock", true))
+        private set
+    var hasPin by mutableStateOf(kv.getString("pinHash", "").isNotBlank())
+        private set
     var hideAmounts by mutableStateOf(kv.getBoolean("hideAmounts", false))
         private set
     var blockScreenshots by mutableStateOf(kv.getBoolean("blockScreenshots", false))
@@ -44,11 +51,41 @@ class Prefs(private val kv: KeyValue) {
 
     fun flag(key: String): Boolean = kv.getBoolean(key, false)
     fun setFlag(key: String) = kv.putBoolean(key, true)
+    fun putFlag(key: String, v: Boolean) = kv.putBoolean(key, v)
+    fun text(key: String): String = kv.getString(key, "")
+    fun putText(key: String, v: String) = kv.putString(key, v)
 
     fun putAppLanguage(v: String) { appLanguage = v; kv.putString("appLanguage", v) }
     fun putTheme(v: String) { theme = v; kv.putString("theme", v) }
     fun putAppLock(v: Boolean) { appLock = v; kv.putBoolean("appLock", v) }
     fun putLockAfter(v: Int) { lockAfterMin = v; kv.putInt("lockAfterMin", v) }
+    fun putUseBiometric(v: Boolean) { useBiometric = v; kv.putBoolean("useBiometric", v) }
+    fun putUseDeviceLock(v: Boolean) { useDeviceLock = v; kv.putBoolean("useDeviceLock", v) }
+
+    // ---------- Ledgerly's own app PIN (stored only as a salted PBKDF2 hash) ----------
+    fun setPin(pin: String?) {
+        if (pin.isNullOrBlank()) { kv.putString("pinHash", ""); kv.putString("pinSalt", ""); hasPin = false; return }
+        val salt = Crypto.random(16)
+        val h = Crypto.deriveKey(pin.toCharArray(), salt, 60_000).encoded
+        kv.putString("pinSalt", java.util.Base64.getEncoder().encodeToString(salt))
+        kv.putString("pinHash", java.util.Base64.getEncoder().encodeToString(h))
+        kv.putInt("pinFails", 0)
+        kv.putInt("pinLength", pin.length)
+        hasPin = true
+    }
+
+    /** Checks the PIN; counts wrong tries. */
+    fun checkPin(pin: String): Boolean {
+        val salt = runCatching { java.util.Base64.getDecoder().decode(kv.getString("pinSalt", "")) }.getOrNull() ?: return false
+        val want = runCatching { java.util.Base64.getDecoder().decode(kv.getString("pinHash", "")) }.getOrNull() ?: return false
+        val got = Crypto.deriveKey(pin.toCharArray(), salt, 60_000).encoded
+        val ok = java.security.MessageDigest.isEqual(want, got)
+        kv.putInt("pinFails", if (ok) 0 else kv.getInt("pinFails", 0) + 1)
+        return ok
+    }
+    val pinFails: Int get() = kv.getInt("pinFails", 0)
+    val pinLength: Int get() = kv.getInt("pinLength", 0)
+    fun resetPinFails() = kv.putInt("pinFails", 0)
     fun putHideAmounts(v: Boolean) { hideAmounts = v; kv.putBoolean("hideAmounts", v) }
     fun putBlockScreenshots(v: Boolean) { blockScreenshots = v; kv.putBoolean("blockScreenshots", v) }
     fun putAutoUpdateCheck(v: Boolean) { autoUpdateCheck = v; kv.putBoolean("autoUpdateCheck", v) }

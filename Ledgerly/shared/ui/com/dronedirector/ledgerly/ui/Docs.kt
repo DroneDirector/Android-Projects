@@ -132,7 +132,7 @@ fun SalesScreen(ctx: Ctx, initial: DocType) {
             HeroHeader(tr("Sales"), "${list.size} ${type.pluralLabel.lowercase()} · ${if (ctx.prefs.hideAmounts) "•••" else fmtMoney(total, st.company.currency)}${if (type == DocType.INVOICE) " " + tr("open") else ""}") {
                 Spacer(Modifier.height(14.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DocType.entries.forEach { t ->
+                    DocType.entries.filter { it.isSales }.forEach { t ->
                         val sel = t == type && !showRecurring
                         Box(
                             Modifier.clip(RoundedCornerShape(50)).background(if (sel) Color.White else Color.White.copy(alpha = 0.14f))
@@ -228,6 +228,10 @@ fun DocViewScreen(ctx: Ctx, id: String) {
     var payDialog by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var depositDialog by remember { mutableStateOf(false) }
+    var mailDialog by remember { mutableStateOf<Boolean?>(null) } // false = document, true = reminder
+    var exportDialog by remember { mutableStateOf(false) }
+    var poDialog by remember { mutableStateOf(false) }
+    val smtpOn = st.company.smtp.configured
 
     // Re-render whenever the document, company or customer changes.
     LaunchedEffect(d, st.company, customer, page) {
@@ -238,6 +242,7 @@ fun DocViewScreen(ctx: Ctx, id: String) {
     }
 
     fun send() {
+        if (smtpOn) { mailDialog = false; return }
         scope.launch {
             val f = withContext(Dispatchers.IO) { ctx.platform.invoicePdf(d, st) }
             if (d.status == DocStatus.DRAFT) st.saveDoc(d.copy(status = DocStatus.SENT))
@@ -267,6 +272,16 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                             item(tr("Mark as accepted")) { st.saveDoc(d.copy(status = DocStatus.ACCEPTED)) }
                             item(tr("Mark as declined")) { st.saveDoc(d.copy(status = DocStatus.DECLINED)) }
                         }
+                        if (d.type == DocType.PURCHASE_ORDER && d.status != DocStatus.CANCELLED) {
+                            item(tr("Goods received — make bill…")) { poDialog = true }
+                            if (d.status != DocStatus.ACCEPTED) item(tr("Cancel order")) { st.saveDoc(d.copy(status = DocStatus.CANCELLED)) }
+                        }
+                        if (d.type == DocType.INVOICE && d.isOverdue()) {
+                            if (st.company.reminderFee > 0) item(trf("Add reminder fee ({0})", fmtMoney(st.company.reminderFee, st.company.currency))) { st.addReminderFee(d) }
+                            val li = st.lateInterest(d)
+                            if (li > 0) item(trf("Add late interest ({0})", fmtMoney(li, d.currency))) { st.addLateInterest(d) }
+                        }
+                        item(tr("Export…")) { exportDialog = true }
                         if (d.type == DocType.INVOICE) {
                             item(tr("Create credit note")) {
                                 val cn = st.newDoc(DocType.CREDIT_NOTE, d.customerId).copy(
@@ -311,8 +326,8 @@ fun DocViewScreen(ctx: Ctx, id: String) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { pdf?.let { ctx.platform.print(it, "${d.type.label} ${d.number}") } }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("Print")) }
-                OutlinedButton(onClick = { pdf?.let { ctx.platform.share(it, "application/pdf", subject = "${d.type.label} ${d.number}") } }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
-                    Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("PDF"))
+                OutlinedButton(onClick = { exportDialog = true }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) {
+                    Icon(Icons.Filled.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Export"))
                 }
             }
 
@@ -374,8 +389,15 @@ fun DocViewScreen(ctx: Ctx, id: String) {
                     TextButton(onClick = { ctx.nav.go(Route.RecurringEdit(r.id)) }) { Text(tr("Edit schedule")) }
                 }
             }
+            SentMailsCard(ctx, d)
+            st.project(d.projectId)?.let { p ->
+                SectionCard(tr("Project")) {
+                    TextButton(onClick = { ctx.nav.go(Route.ProjectView(p.id)) }) { Text(p.name) }
+                }
+            }
             if (d.type == DocType.INVOICE && d.status == DocStatus.SENT && d.balance > 0.005) {
                 OutlinedButton(onClick = {
+                    if (smtpOn) { mailDialog = true; return@OutlinedButton }
                     scope.launch {
                         val f = withContext(Dispatchers.IO) { ctx.platform.invoicePdf(d, st) }
                         ctx.platform.share(f, "application/pdf",
@@ -392,6 +414,9 @@ fun DocViewScreen(ctx: Ctx, id: String) {
         }
     }
 
+    mailDialog?.let { rem -> SendEmailDialog(ctx, d, rem) { mailDialog = null } }
+    if (exportDialog) ExportDialog(ctx, d) { exportDialog = false }
+    if (poDialog) ConvertPoDialog(ctx, d) { poDialog = false }
     if (payDialog) PaymentDialog(d.balance, d.currency, { payDialog = false }) { p ->
         val nd = d.copy(payments = d.payments + p)
         st.saveDoc(nd.copy(status = if (nd.balance <= 0.005) DocStatus.PAID else DocStatus.SENT))
@@ -424,13 +449,9 @@ fun DocViewScreen(ctx: Ctx, id: String) {
             dismissButton = { TextButton(onClick = { depositDialog = false }) { Text(tr("Cancel")) } },
         )
     }
-    if (confirmDelete) AlertDialog(
-        onDismissRequest = { confirmDelete = false },
-        title = { Text(trf("Delete {0} {1}?", d.type.label.lowercase(), d.number)) },
-        text = { Text(tr("This can't be undone. For invoices that were already sent, it's usually better to cancel them or issue a credit note, so your bookkeeping stays complete.")) },
-        confirmButton = { TextButton(onClick = { confirmDelete = false; st.deleteDoc(d.id); ctx.nav.back() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Cancel")) } },
-    )
+    if (confirmDelete) ConfirmDeleteDialog(ctx, trf("Delete {0} {1}?", d.type.label.lowercase(), d.number),
+        tr("This can't be undone. For invoices that were already sent, it's usually better to cancel them or issue a credit note, so your bookkeeping stays complete."),
+        { confirmDelete = false }) { st.deleteDoc(d.id); ctx.nav.back() }
 }
 
 @Composable
@@ -476,7 +497,7 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
     val isNew = existing == null
 
     fun save(view: Boolean) {
-        if (d.customerId.isBlank()) { err = tr("Choose a customer first."); return }
+        if (d.customerId.isBlank()) { err = if (d.type == DocType.PURCHASE_ORDER) tr("Choose a supplier first.") else tr("Choose a customer first."); return }
         if (d.items.isEmpty()) { err = tr("Add at least one line item."); return }
         st.saveDoc(d)
         if (view) ctx.nav.replace(Route.DocView(d.id)) else ctx.nav.back()
@@ -494,7 +515,7 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
             }
             Column(Modifier.padding(16.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 // Customer
-                SectionCard(if (d.type == DocType.INVOICE || d.type == DocType.CREDIT_NOTE) tr("Bill to") else tr("Prepared for")) {
+                SectionCard(if (d.type == DocType.PURCHASE_ORDER) tr("Supplier") else if (d.type == DocType.INVOICE || d.type == DocType.CREDIT_NOTE) tr("Bill to") else tr("Prepared for")) {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { pickCustomer = true }
                             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)).padding(12.dp),
@@ -512,7 +533,7 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
                         } else {
                             Icon(Icons.Filled.Person, null, tint = Teal)
                             Spacer(Modifier.width(12.dp))
-                            Text(tr("Choose customer"), color = Teal, fontWeight = FontWeight.SemiBold)
+                            Text(if (d.type == DocType.PURCHASE_ORDER) tr("Choose supplier") else tr("Choose customer"), color = Teal, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -522,7 +543,7 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         DateField(tr("Date"), d.issueDate, { v -> v?.let { d = d.copy(issueDate = it) } }, Modifier.weight(1f))
                         if (d.type != DocType.CREDIT_NOTE) DateField(
-                            if (d.type == DocType.INVOICE) tr("Due date") else tr("Valid until"), d.dueDate,
+                            when (d.type) { DocType.INVOICE -> tr("Due date"); DocType.PURCHASE_ORDER -> tr("Delivery by"); else -> tr("Valid until") }, d.dueDate,
                             { v -> v?.let { d = d.copy(dueDate = it) } }, Modifier.weight(1f),
                         )
                     }
@@ -537,7 +558,38 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
                     if (co.showDeliveryDate || d.deliveryDate != null || d.type == DocType.INVOICE)
                         DateField(tr("Delivery date (optional)"), d.deliveryDate, { d = d.copy(deliveryDate = it) }, clearable = true)
                     Field(tr("Reference / PO number (optional)"), d.reference, { d = d.copy(reference = it) })
+                    ProjectPicker(ctx, d.projectId) { d = d.copy(projectId = it) }
                 }
+
+                SectionCard(tr("Currency")) {
+                    var fetching by remember { mutableStateOf(false) }
+                    var rateVersion by remember { mutableIntStateOf(0) }
+                    val scope = rememberCoroutineScope()
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (listOf(co.currency) + Currencies.filter { it != co.currency }).forEach { k ->
+                            FilterChip(selected = d.currency == k, onClick = {
+                                d = d.copy(currency = k, exchangeRate = if (k == co.currency) 1.0 else d.exchangeRate.takeIf { d.currency == k } ?: 1.0)
+                                if (k != co.currency) {
+                                    fetching = true
+                                    scope.launch {
+                                        val r = withContext(Dispatchers.IO) { com.dronedirector.ledgerly.core.Rates.fetch(k, co.currency) }
+                                        if (r != null && d.currency == k) { d = d.copy(exchangeRate = r); rateVersion++ }
+                                        fetching = false
+                                    }
+                                }
+                            }, label = { Text(k) })
+                        }
+                    }
+                    if (d.currency != co.currency) {
+                        androidx.compose.runtime.key(rateVersion) {
+                            NumField(trf("1 {0} = … {1}", d.currency, co.currency), d.exchangeRate, { d = d.copy(exchangeRate = if (it > 0) it else 1.0) }, Modifier.fillMaxWidth())
+                        }
+                        Text(if (fetching) tr("Getting today's rate…") else trf("Total in {0}: {1}. Reports and tax use this rate.", co.currency, fmtMoney(d.toBase(d.total), co.currency)),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+
+                CustomFieldInputs(ctx, "document", d.custom) { d = d.copy(custom = it) }
 
                 if (d.type == DocType.PROPOSAL || d.type == DocType.QUOTE) {
                     SectionCard(if (d.type == DocType.PROPOSAL) tr("Proposal introduction") else tr("Introduction (optional)")) {
@@ -605,7 +657,10 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
         }
     }
 
-    if (pickCustomer) CustomerPicker(ctx, { pickCustomer = false }) { c -> d = d.copy(customerId = c.id); pickCustomer = false; err = "" }
+    if (pickCustomer) CustomerPicker(ctx, { pickCustomer = false }, suppliers = d.type == DocType.PURCHASE_ORDER) { c ->
+        d = d.copy(customerId = c.id, currency = if (d.items.isEmpty() && c.currency.isNotBlank()) c.currency else d.currency)
+        pickCustomer = false; err = ""
+    }
     editItem?.let { item ->
         ItemDialog(item, co.taxName, { editItem = null },
             onDelete = { d = d.copy(items = d.items.filterNot { it.id == item.id }); editItem = null },
@@ -716,14 +771,15 @@ fun ProductPicker(products: List<com.dronedirector.ledgerly.core.Product>, dismi
 }
 
 @Composable
-fun CustomerPicker(ctx: Ctx, dismiss: () -> Unit, pick: (Customer) -> Unit) {
+fun CustomerPicker(ctx: Ctx, dismiss: () -> Unit, suppliers: Boolean = false, pick: (Customer) -> Unit) {
     var q by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
-    var nc by remember { mutableStateOf(Customer()) }
-    val list = ctx.store.customers.filter { q.isBlank() || it.name.contains(q, true) || it.email.contains(q, true) }.sortedBy { it.name.lowercase() }
+    var nc by remember { mutableStateOf(Customer(kind = if (suppliers) "supplier" else "customer")) }
+    val list = ctx.store.customers.filter { if (suppliers) it.isSupplier else it.isCustomer }
+        .filter { q.isBlank() || it.name.contains(q, true) || it.email.contains(q, true) }.sortedBy { it.name.lowercase() }
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(if (adding) tr("New customer") else tr("Choose customer")) },
+        title = { Text(if (suppliers) (if (adding) tr("New supplier") else tr("Choose supplier")) else if (adding) tr("New customer") else tr("Choose customer")) },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 if (adding) {
@@ -742,13 +798,13 @@ fun CustomerPicker(ctx: Ctx, dismiss: () -> Unit, pick: (Customer) -> Unit) {
                             Column { Text(c.name, fontWeight = FontWeight.SemiBold); if (c.email.isNotBlank()) Text(c.email, style = MaterialTheme.typography.bodyMedium) }
                         }
                     }
-                    if (list.isEmpty()) Text(tr("No customers yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (list.isEmpty()) Text(if (suppliers) tr("No suppliers yet.") else tr("No customers yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         },
         confirmButton = {
             if (adding) Button(onClick = { if (nc.name.isNotBlank()) { ctx.store.saveCustomer(nc); pick(nc) } }) { Text(tr("Add")) }
-            else Button(onClick = { adding = true }) { Icon(Icons.Filled.Add, null); Text(tr("New customer")) }
+            else Button(onClick = { adding = true }) { Icon(Icons.Filled.Add, null); Text(if (suppliers) tr("New supplier") else tr("New customer")) }
         },
         dismissButton = { TextButton(onClick = { if (adding) adding = false else dismiss() }) { Text(if (adding) tr("Back") else tr("Close")) } },
     )

@@ -86,7 +86,7 @@ fun AuthScreen(platform: PlatformApi, onReady: (Store) -> Unit) {
             Spacer(Modifier.height(36.dp))
             LogoMark()
             Spacer(Modifier.height(14.dp))
-            Text(tr("Ledgerly"), style = MaterialTheme.typography.headlineLarge, color = Color.White)
+            Text("Ledgerly Pro", style = MaterialTheme.typography.headlineLarge, color = Color.White)
             Text(tr("Invoices · Quotes · Bookkeeping"), color = Color.White.copy(alpha = 0.75f))
             Spacer(Modifier.height(28.dp))
             Box(Modifier.widthIn(max = 480.dp)) {

@@ -47,6 +47,11 @@ object DocLabels {
         "of" to ("af" to "av"),
         "continued" to ("fortsat" to "framhald"),
         "Deposit" to ("Depositum" to "Forgjald"),
+        "PURCHASE ORDER" to ("INDKØBSORDRE" to "BÍLEGGING"),
+        "Purchase order no." to ("Ordrenr." to "Bílegging nr."),
+        "Supplier" to ("Leverandør" to "Veitari"),
+        "Delivery by" to ("Leveres senest" to "Útflýggjað í seinasta lagi"),
+        "in" to ("i" to "í"),
     )
 
     fun tr(lang: String, s: String): String = when (lang) {

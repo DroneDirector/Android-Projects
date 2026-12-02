@@ -65,15 +65,21 @@ import com.dronedirector.ledgerly.core.fmtMoney
 @Composable
 fun CustomersScreen(ctx: Ctx) {
     var q by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf("all") }
     val st = ctx.store
     val cur = st.company.currency
-    val list = st.customers.filter {
+    val list = st.customers.filter { when (kind) { "customers" -> it.isCustomer; "suppliers" -> it.isSupplier; else -> true } }.filter {
         q.isBlank() || it.name.contains(q, true) || it.email.contains(q, true) || it.contact.contains(q, true) || it.phone.contains(q)
     }.sortedBy { it.name.lowercase() }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            HeroHeader(tr("Customers"), trf("{0} in total", st.customers.size))
+            HeroHeader(tr("Customers"), trf("{0} in total", st.customers.size)) {
+                if (st.customers.any { it.isSupplier }) {
+                    Spacer(Modifier.height(12.dp))
+                    HeaderChips(listOf(tr("All") to "all", tr("Customers") to "customers", tr("Suppliers") to "suppliers"), kind) { kind = it }
+                }
+            }
             OutlinedTextField(
                 q, { q = it }, placeholder = { Text(tr("Search name, e-mail or phone")) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp),
@@ -169,16 +175,10 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
             }
         }
     }
-    if (confirmDelete) AlertDialog(
-        onDismissRequest = { confirmDelete = false },
-        title = { Text(trf("Delete {0}?", c.name)) },
-        text = {
-            Text(if (docs.isEmpty()) tr("This can't be undone.")
-            else trf("This customer has {0} documents. They stay in your records, but will show “No customer”. This can't be undone.", docs.size))
-        },
-        confirmButton = { TextButton(onClick = { confirmDelete = false; st.deleteCustomer(c.id); ctx.nav.back() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Cancel")) } },
-    )
+    if (confirmDelete) ConfirmDeleteDialog(ctx, trf("Delete {0}?", c.name),
+        if (docs.isEmpty()) tr("This can't be undone.")
+        else trf("This customer has {0} documents. They stay in your records, but will show “No customer”. This can't be undone.", docs.size),
+        { confirmDelete = false }) { st.deleteCustomer(c.id); ctx.nav.back() }
 }
 
 @Composable
@@ -192,11 +192,16 @@ fun CustomerEditScreen(ctx: Ctx, id: String?) {
         st.saveCustomer(c); ctx.nav.back()
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        HeroHeader(if (id == null) tr("New customer") else tr("Edit customer"), c.name, onBack = { ctx.nav.back() }, actions = {
+        HeroHeader(if (c.kind == "supplier") (if (id == null) tr("New supplier") else tr("Edit supplier")) else if (id == null) tr("New customer") else tr("Edit customer"), c.name, onBack = { ctx.nav.back() }, actions = {
             IconButton(onClick = { save() }) { Icon(Icons.Filled.Check, tr("Save"), tint = Color.White) }
         })
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionCard(tr("Customer")) {
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("customer" to tr("Customer"), "supplier" to tr("Supplier"), "both" to tr("Both")).forEach { (k, l) ->
+                        androidx.compose.material3.FilterChip(selected = c.kind == k, onClick = { c = c.copy(kind = k) }, label = { Text(l) })
+                    }
+                }
                 Field(tr("Company or full name"), c.name, { c = c.copy(name = it) })
                 Field(tr("Contact person"), c.contact, { c = c.copy(contact = it) })
                 Field(trf("{0} / tax ID", st.company.taxIdLabel), c.taxId, { c = c.copy(taxId = it) })
@@ -214,6 +219,19 @@ fun CustomerEditScreen(ctx: Ctx, id: String?) {
                     }
                 }
             }
+            SectionCard(tr("Currency & e-invoicing")) {
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.material3.FilterChip(selected = c.currency.isBlank(), onClick = { c = c.copy(currency = "") }, label = { Text(trf("Default ({0})", st.company.currency)) })
+                    Currencies.filter { it != st.company.currency }.forEach { k ->
+                        androidx.compose.material3.FilterChip(selected = c.currency == k, onClick = { c = c.copy(currency = k) }, label = { Text(k) })
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Field(tr("Peppol ID / EAN (optional)"), c.peppolId, { c = c.copy(peppolId = it.trim()) }, Modifier.weight(2f))
+                    Field(tr("Country"), c.countryCode, { c = c.copy(countryCode = it.uppercase().take(2)) }, Modifier.weight(1f))
+                }
+            }
+            CustomFieldInputs(ctx, "customer", c.custom) { c = c.copy(custom = it) }
             SectionCard(tr("Notes")) {
                 Field(tr("Private notes (not shown on documents)"), c.notes, { c = c.copy(notes = it) }, singleLine = false, minLines = 2)
             }

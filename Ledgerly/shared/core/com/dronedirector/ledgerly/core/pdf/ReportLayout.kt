@@ -64,7 +64,7 @@ object ReportLayout {
 
         newPage()
         // Header
-        val logo = st.logoFile()?.let { runCatching { f.image(it.readBytes()) }.getOrNull() }
+        val logo = st.logoBytes()?.let { runCatching { f.image(it) }.getOrNull() }
         var top = y
         if (logo != null) {
             val s = minOf(130f / logo.width, 50f / logo.height)

@@ -75,7 +75,7 @@ jobs:
           awk '/^## Unreleased/{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md | sed '/^[[:space:]]*$/d' > notes.txt || true
           [ -s notes.txt ] || echo "- Maintenance and stability improvements." > notes.txt
           {
-            echo "## What's new in Ledgerly $VER"
+            echo "## What's new in Ledgerly Pro $VER"
             echo
             cat notes.txt
             echo
@@ -84,6 +84,6 @@ jobs:
           } > release-notes.md
           gh release create "ledgerly-$VER" "Ledgerly-$VER.apk" "Ledgerly-$VER.apk.sha256" deltas/*.delta \
             -R "${{ github.repository }}" \
-            --title "Ledgerly $VER" \
+            --title "Ledgerly Pro $VER" \
             --notes-file release-notes.md \
             --latest=false

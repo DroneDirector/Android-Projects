@@ -1,6 +1,27 @@
-# Ledgerly changelog
+# Ledgerly Pro changelog
 
 ## Unreleased
+- Now called Ledgerly Pro, by Pixel Norma
+- Several companies: keep up to 10 companies in one account, each with its own customers, invoices, expenses, settings and logo; switch in Settings → Companies or with the company button on the Home screen
+- Projects / jobs: group quotes, invoices, expenses and trips per job and see invoiced, costs, profit and budget
+- Mileage log: trips with distance, purpose and rate per km; counts as a cost in reports and can be billed to customers
+- Send invoices, quotes and reminders straight from the app with your own e-mail account (Gmail, Outlook, iCloud, your web host…)
+- "Seen" status: see when the customer has opened the e-mail
+- Optional automatic payment reminders by e-mail, with optional reminder fee and late interest
+- Multiple currencies on documents, with today's exchange rate fetched automatically; reports and tax use your own currency
+- Stock: track stock on products, adjust it, and get low-stock warnings on the Home screen
+- Suppliers, purchase orders and supplier bills: send orders, turn them into bills when the goods arrive, track due dates and mark bills paid
+- Cash-flow forecast for the next 13 weeks from open invoices, recurring invoices and unpaid bills
+- Year-end pack: one zip with the year's report, every document as PDF, spreadsheets and all receipt photos for your accountant
+- Custom fields on customers and documents, optionally printed on the PDF
+- Export documents as PDF, PNG, JPEG, e-invoice (Peppol BIS 3.0 UBL XML) or CSV
+- Home-screen widget on the phone: outstanding, overdue and bills to pay, plus Scan receipt and New invoice buttons
+- Every delete asks "Are you sure?" and needs your password
+- App lock: your own app PIN, fingerprint or face (only where the device has it) and the device's screen lock; 5 wrong PINs signs you out
+- Receipt photos and your logo are now encrypted on the device too
+- Optional: delete temporary PDFs and exports after an hour and when you sign out
+
+## Earlier
 - Ledgerly for Windows: the same app on your PC — same screens, invoices, reports, languages and encryption; sign in with Ledgerly Cloud to work on the same data as your phone
 - Windows: save, print and e-mail PDFs, file dialogs for backups, exports, logo and receipt images, and in-app updates via the Windows installer
 - Phone and PC now share one code base, so new features come to both

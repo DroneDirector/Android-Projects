@@ -29,15 +29,15 @@ compose.desktop {
         jvmArgs += listOf("-Dledgerly.version=1.0.$versionCode", "-Dledgerly.build=$versionCode")
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
-            packageName = "Ledgerly"
+            packageName = "Ledgerly Pro"
             packageVersion = "1.0.$versionCode"
-            vendor = "Azurafiles"
+            vendor = "Pixel Norma"
             description = "Invoices, quotes and bookkeeping"
-            copyright = "© Azurafiles"
+            copyright = "© Pixel Norma"
             modules("java.sql", "java.naming", "jdk.crypto.ec", "jdk.unsupported", "java.prefs", "java.desktop")
             windows {
                 menu = true
-                menuGroup = "Ledgerly"
+                menuGroup = "Ledgerly Pro"
                 shortcut = true
                 perUserInstall = true
                 dirChooser = false

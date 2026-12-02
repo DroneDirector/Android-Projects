@@ -56,6 +56,17 @@ class DesktopPlatform(
         }
     }.getOrNull()
 
+    override fun pdfPageImage(f: File, index: Int, widthPx: Int, jpeg: Boolean): ByteArray? = runCatching {
+        Loader.loadPDF(f).use { doc ->
+            val i = index.coerceIn(0, doc.numberOfPages - 1)
+            val pageW = doc.getPage(i).mediaBox.width
+            val img = PDFRenderer(doc).renderImage(i, widthPx / pageW, org.apache.pdfbox.rendering.ImageType.RGB)
+            val out = java.io.ByteArrayOutputStream()
+            javax.imageio.ImageIO.write(img, if (jpeg) "jpg" else "png", out)
+            out.toByteArray()
+        }
+    }.getOrNull()
+
     /** Saves the file in Documents\Ledgerly, shows it in Explorer and opens a new e-mail with the text ready. */
     override fun share(f: File, mime: String, subject: String, text: String, email: String) {
         val docs = File(System.getProperty("user.home"), "Documents" + File.separator + "Ledgerly").apply { mkdirs() }

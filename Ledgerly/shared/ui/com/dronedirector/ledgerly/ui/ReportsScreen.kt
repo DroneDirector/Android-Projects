@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-private enum class ReportTab(val label: String) { MVG("MVG"), PNL("Profit & loss"), AGING("Unpaid"), CUSTOMERS("Customers") }
+private enum class ReportTab(val label: String) { MVG("MVG"), PNL("Profit & loss"), AGING("Unpaid"), CUSTOMERS("Customers"), CASH("Cash flow"), YEAR("Year-end pack") }
 
 @Composable
 fun ReportsScreen(ctx: Ctx) {
@@ -174,6 +174,8 @@ fun ReportsScreen(ctx: Ctx) {
                         }
                     }
                 }
+                ReportTab.CASH -> CashFlowTab(ctx)
+                ReportTab.YEAR -> YearEndTab(ctx)
                 ReportTab.CUSTOMERS -> {
                     val bc = Reports.byCustomer(st, p)
                     val total = bc.sumOf { it.second }
@@ -185,7 +187,7 @@ fun ReportsScreen(ctx: Ctx) {
             }
 
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Teal)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (tab != ReportTab.CASH && tab != ReportTab.YEAR) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = {
                     busy = true
                     scope.launch {
@@ -227,6 +229,107 @@ private fun CategoryBar(label: String, value: Double, total: Double, valueText: 
         Spacer(Modifier.height(4.dp))
         Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
             Box(Modifier.fillMaxWidth(anim).height(6.dp).clip(CircleShape).background(color))
+        }
+    }
+}
+
+@Composable
+private fun CashFlowTab(ctx: Ctx) {
+    val st = ctx.store
+    val co = st.company
+    val cur = co.currency
+    val hide = ctx.prefs.hideAmounts
+    fun m(v: Double) = if (hide) "•••" else fmtMoney(v, cur)
+    var bal by remember { mutableStateOf(co.bankBalance) }
+    val weeks = Reports.cashFlow(st)
+    SectionCard(tr("Bank balance today")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            NumField(tr("Money in the bank now"), co.bankBalance, { bal = it }, Modifier.weight(1f), suffix = cur)
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = { st.saveCompany(co.copy(bankBalance = bal, bankBalanceDate = today())) },
+                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Update")) }
+        }
+        if (co.bankBalanceDate > 0) Text(trf("Last updated {0}", com.dronedirector.ledgerly.core.fmtDate(co.bankBalanceDate)),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    val low = weeks.minByOrNull { it.balance }
+    SectionCard(tr("Next 13 weeks")) {
+        if (low != null) {
+            Text(tr("Lowest expected balance"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(m(low.balance), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = if (low.balance < 0) Rose else Green)
+            Text(trf("Week of {0}", com.dronedirector.ledgerly.core.fmtDate(low.start)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(10.dp))
+        }
+        val maxAbs = weeks.maxOfOrNull { kotlin.math.abs(it.balance) }?.takeIf { it > 0 } ?: 1.0
+        weeks.forEach { w ->
+            var open by remember(w.start) { mutableStateOf(false) }
+            Column(Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(com.dronedirector.ledgerly.core.fmtDate(w.start), Modifier.width(92.dp), style = MaterialTheme.typography.bodyMedium)
+                    Column(Modifier.weight(1f)) {
+                        if (w.inflow > 0) Text("+" + m(w.inflow), color = Green, style = MaterialTheme.typography.labelSmall)
+                        if (w.outflow > 0) Text("−" + m(w.outflow), color = Rose, style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text(m(w.balance), fontWeight = FontWeight.Bold, color = if (w.balance < 0) Rose else MaterialTheme.colorScheme.onSurface)
+                }
+                Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                    Box(Modifier.fillMaxWidth((kotlin.math.abs(w.balance) / maxAbs).toFloat().coerceIn(0f, 1f)).height(5.dp).clip(CircleShape)
+                        .background(if (w.balance < 0) Rose else Teal))
+                }
+                if (open) w.items.forEach { (label, v) ->
+                    Row(Modifier.padding(start = 92.dp, top = 2.dp)) {
+                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text((if (v >= 0) "+" else "−") + m(kotlin.math.abs(v)), style = MaterialTheme.typography.bodyMedium, color = if (v >= 0) Green else Rose)
+                    }
+                }
+            }
+        }
+    }
+    Text(tr("Expected from open invoices (by due date), recurring invoices and unpaid supplier bills. Overdue amounts are placed in this week. Tap a week to see what's in it."),
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun YearEndTab(ctx: Ctx) {
+    val st = ctx.store
+    val now = LocalDate.now()
+    var year by rememberSaveable { mutableStateOf(if (now.monthValue <= 4) now.year - 1 else now.year) }
+    var progress by remember { mutableStateOf(-1f) }
+    val scope = rememberCoroutineScope()
+    val save = ctx.platform.rememberSaveFile("application/zip") { ok -> if (ok) ctx.platform.toast(tr("Saved ✓")) }
+    val from = LocalDate.of(year, 1, 1).toEpochDay(); val to = LocalDate.of(year, 12, 31).toEpochDay()
+    val docCount = st.docs.count { it.issueDate in from..to && it.status != com.dronedirector.ledgerly.core.DocStatus.DRAFT }
+    val exps = st.expenses.filter { it.date in from..to }
+    fun build(then: (String, ByteArray) -> Unit) {
+        progress = 0f
+        scope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching { com.dronedirector.ledgerly.core.YearEnd.build(ctx.platform.pdf, ctx.platform.workDir, st, year) { progress = it } }.getOrNull()
+            }
+            progress = -1f
+            if (bytes == null) ctx.platform.toast(tr("Couldn't make the year-end pack.")) else then("${st.company.name.ifBlank { "Ledgerly" }.replace(Regex("[^A-Za-z0-9æøåÆØÅ_-]"), "_")}-year-end-$year.zip", bytes)
+        }
+    }
+    SectionCard(tr("Year-end pack")) {
+        Text(tr("One zip file with everything your accountant needs for the year: the report, every document as PDF, spreadsheets and all receipt photos."),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (now.year downTo now.year - 5).forEach { y ->
+                androidx.compose.material3.FilterChip(selected = year == y, onClick = { year = y }, label = { Text("$y") })
+            }
+        }
+        Line(tr("Documents"), "$docCount")
+        Line(tr("Expenses and bills"), "${exps.size}")
+        Line(tr("Receipt photos"), "${exps.sumOf { it.receiptPaths.size }}")
+        Line(tr("Trips"), "${st.trips.count { it.date in from..to }}")
+        Spacer(Modifier.height(10.dp))
+        if (progress >= 0f) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = Teal)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = { build { n, b -> ctx.platform.share(ctx.platform.workFile(n, b), "application/zip", subject = trf("{0} — year-end {1}", st.company.name, year)) } },
+                enabled = progress < 0f, modifier = Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Icon(Icons.Filled.Share, null); Spacer(Modifier.width(8.dp)); Text(tr("Share")) }
+            OutlinedButton(onClick = { build { n, b -> save(n, b) } }, enabled = progress < 0f,
+                modifier = Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(14.dp)) { Text(tr("Save")) }
         }
     }
 }

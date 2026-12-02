@@ -8,11 +8,11 @@
 
     <application
         android:name=".LedgerlyApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:resizeableActivity="true"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"
-        android:label="Ledgerly"
+        android:label="Ledgerly Pro"
         android:supportsRtl="true"
         android:theme="@style/Theme.Ledgerly">
 
@@ -36,6 +36,18 @@
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="ocr" />
+
+        <receiver
+            android:name=".android.LedgerlyWidget"
+            android:label="Ledgerly Pro"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

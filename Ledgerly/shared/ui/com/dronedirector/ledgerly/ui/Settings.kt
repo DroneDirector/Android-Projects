@@ -31,6 +31,9 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Create
@@ -85,6 +88,7 @@ import com.dronedirector.ledgerly.core.LineItem
 import com.dronedirector.ledgerly.core.Payment
 import com.dronedirector.ledgerly.core.TemplateId
 import com.dronedirector.ledgerly.core.today
+import com.dronedirector.ledgerly.core.fmtMoney
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -116,9 +120,15 @@ fun SettingsScreen(ctx: Ctx) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionCard(tr("Business")) {
                 NavRow(Icons.Filled.Home, tr("Company profile"), tr("Name, address, logo, bank details")) { ctx.nav.go(Route.Company) }
+                NavRow(Icons.Filled.AccountCircle, tr("Companies"),
+                    if (ctx.store.multiCompany) trf("{0} companies · working in {1}", ctx.store.books.size, ctx.store.company.name.ifBlank { tr("Unnamed company") })
+                    else trf("Off — switch on to keep up to {0} companies", com.dronedirector.ledgerly.core.Store.MAX_COMPANIES)) { ctx.nav.go(Route.Companies) }
                 NavRow(Icons.AutoMirrored.Filled.List, tr("Invoices & quotes"), tr("Numbering, tax, payment terms, reminders, e-mail text")) { ctx.nav.go(Route.InvoiceSettings) }
                 NavRow(Icons.Filled.Create, tr("Templates & branding"), tr("Invoice design and accent colour")) { ctx.nav.go(Route.Templates) }
                 NavRow(Icons.Filled.Star, tr("Products & services"), trf("{0} saved — add to invoices with one tap", ctx.store.products.size)) { ctx.nav.go(Route.Products) }
+                NavRow(Icons.Filled.Build, tr("Projects"), trf("{0} active — group quotes, invoices, expenses and trips", ctx.store.projects.count { it.status == com.dronedirector.ledgerly.core.ProjectStatus.ACTIVE })) { ctx.nav.go(Route.Projects) }
+                NavRow(Icons.Filled.Email, tr("E-mail sending"), if (ctx.store.company.smtp.configured) trf("Sending from {0}", ctx.store.company.smtp.fromEmail) else tr("Send invoices and automatic reminders from the app")) { ctx.nav.go(Route.EmailSettings) }
+                NavRow(Icons.Filled.Create, tr("Custom fields"), trf("{0} fields on customers and documents", ctx.store.company.customFields.size)) { ctx.nav.go(Route.CustomFields) }
             }
             SectionCard(tr("Bookkeeping")) {
                 NavRow(Icons.Filled.Info, tr("Reports"), trf("{0} return, profit & loss, unpaid invoices", ctx.store.company.taxName)) { ctx.nav.go(Route.Reports) }
@@ -156,7 +166,7 @@ fun SettingsScreen(ctx: Ctx) {
                 Icon(Icons.AutoMirrored.Filled.ExitToApp, null); Spacer(Modifier.width(8.dp)); Text(tr("Sign out"))
             }
             Text(
-                trf("Ledgerly {0} · by Azurafiles", ctx.platform.versionName),
+                trf("Ledgerly Pro {0} · by Pixel Norma", ctx.platform.versionName),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
             )
@@ -216,7 +226,7 @@ fun CompanyScreen(ctx: Ctx) {
     var logo by remember { mutableStateOf<ImageBitmap?>(null) }
     var logoVersion by remember { mutableStateOf(0) }
     LaunchedEffect(logoVersion, ctx.store.company.logoPath) {
-        logo = withContext(Dispatchers.IO) { ctx.store.logoFile()?.let { ctx.platform.decodeImage(it.readBytes(), 600) } }
+        logo = withContext(Dispatchers.IO) { ctx.store.logoBytes()?.let { ctx.platform.decodeImage(it, 600) } }
     }
     val pick = ctx.platform.rememberPickImage { bytes -> if (bytes != null) { ctx.store.importLogo(bytes); logoVersion++ } }
     CompanyEditor(ctx, tr("Company profile")) { c, set ->
@@ -311,6 +321,26 @@ fun InvoiceSettingsScreen(ctx: Ctx) {
                 Field(tr("Credit note prefix"), c.creditPrefix, { set(c.copy(creditPrefix = it)) }, Modifier.weight(1f))
                 Field(tr("Next no."), c.nextCreditNo.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(nextCreditNo = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field(tr("Purchase order prefix"), c.poPrefix, { set(c.copy(poPrefix = it)) }, Modifier.weight(1f))
+                Field(tr("Next no."), c.nextPoNo.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(nextPoNo = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
+            }
+        }
+        SectionCard(tr("Mileage")) {
+            NumField(tr("Allowance per km"), c.mileageRate, { set(c.copy(mileageRate = it)) }, Modifier.fillMaxWidth(), suffix = c.currency)
+            Text(tr("Used for new trips in the mileage log. In Denmark the tax-free rate is set every year."),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        SectionCard(tr("E-invoicing (Peppol / EAN)")) {
+            Field(tr("Your Peppol ID or EAN number (optional)"), c.peppolId, { set(c.copy(peppolId = it.trim())) },
+                supporting = tr("E.g. 0088:5790000000000 or a 13-digit EAN"))
+            Field(tr("Country code"), c.countryCode, { set(c.copy(countryCode = it.uppercase().take(2))) })
+        }
+        SectionCard(tr("Late payment")) {
+            NumField(tr("Reminder fee"), c.reminderFee, { set(c.copy(reminderFee = it)) }, Modifier.fillMaxWidth(), suffix = c.currency)
+            NumField(tr("Late interest per month"), c.lateInterestPct, { set(c.copy(lateInterestPct = it.coerceIn(0.0, 10.0))) }, Modifier.fillMaxWidth(), suffix = "%")
+            Text(tr("Optional. You add them to an overdue invoice with one tap — or automatically with automatic reminders."),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         SectionCard(tr("Terms")) {
             Field(tr("Payment terms (days)"), c.paymentTermsDays.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(paymentTermsDays = it)) } }, keyboard = KeyboardType.Number)
@@ -357,7 +387,7 @@ fun TemplatesScreen(ctx: Ctx) {
             val bmp = withContext(Dispatchers.IO) {
                 val d = sampleDoc(st.company, t).copy(number = "preview-${t.name}")
                 val f = com.dronedirector.ledgerly.core.pdf.InvoiceLayout.write(ctx.platform.pdf,
-                    java.io.File(ctx.platform.workDir, "preview-${t.name}.pdf"), d, st.company, sampleCustomer, st.logoFile()?.readBytes())
+                    java.io.File(ctx.platform.workDir, "preview-${t.name}.pdf"), d, st.company, sampleCustomer, st.logoBytes())
                 ctx.platform.pdfPage(f, 0, 700)
             }
             if (bmp != null) previews.value = previews.value + (t to bmp)
@@ -729,8 +759,39 @@ fun SecurityScreen(ctx: Ctx) {
                 NavRow(Icons.Filled.Refresh, tr("Password recovery"), if (ctx.vault.recoveryQuestionsShown().isEmpty()) tr("Off") else tr("On — 3 security questions")) { ctx.nav.go(Route.Recovery) }
             }
             SectionCard(tr("App lock")) {
-                SwitchRow(tr("Lock with fingerprint, face or PIN"), if (canLock) tr("Uses your phone's own screen lock") else tr("Set up a screen lock on your phone first"), p.appLock && canLock) {
-                    if (canLock) p.putAppLock(it)
+                val canBio = remember { ctx.platform.canBiometric }
+                var pinDialog by remember { mutableStateOf(false) }
+                var removePin by remember { mutableStateOf(false) }
+                SwitchRow(tr("Lock Ledgerly Pro"), tr("An extra layer on top of your password: unlock with your app PIN, fingerprint or face, or the device's screen lock."), p.appLock) {
+                    if (!it) p.putAppLock(false)
+                    else if (p.hasPin || canLock || canBio) p.putAppLock(true)
+                    else pinDialog = true // nothing else on this device: a PIN is needed first
+                }
+                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                Text(tr("Unlock with"), style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("App PIN"), style = MaterialTheme.typography.titleMedium)
+                        Text(if (p.hasPin) tr("On — 4 to 8 digits, only for Ledgerly Pro") else tr("Works on every device, also without fingerprint"),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { pinDialog = true }) { Text(if (p.hasPin) tr("Change") else tr("Set PIN")) }
+                    if (p.hasPin) TextButton(onClick = { removePin = true }) { Text(tr("Remove")) }
+                }
+                if (canBio) SwitchRow(tr("Fingerprint or face"), tr("Found on this device"), p.useBiometric) { p.putUseBiometric(it) }
+                else Text(tr("Fingerprint / face: not available on this device — it won't be used here."),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+                if (canLock) SwitchRow(tr("Device screen lock"), tr("The PIN, pattern or password you use to unlock the device"), p.useDeviceLock) { p.putUseDeviceLock(it) }
+                else if (!ctx.platform.isDesktop) Text(tr("Device screen lock: none is set up on this device."),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
+                Text(tr("Typing a wrong PIN 5 times signs you out — then only your password opens the data."),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (pinDialog) PinSetupDialog({ pinDialog = false }) { pin -> p.setPin(pin); p.putAppLock(true); pinDialog = false; ctx.platform.toast(tr("App PIN saved ✓")) }
+                if (removePin) ConfirmDeleteDialog(ctx, tr("Remove the app PIN?"),
+                    if (canLock || (canBio && p.useBiometric)) tr("The app lock keeps using the other unlock methods.") else tr("The app lock is switched off, because this device has nothing else to unlock with."),
+                    { removePin = false }) {
+                    p.setPin(null)
+                    if (!canLock && !(canBio && p.useBiometric)) p.putAppLock(false)
                 }
                 if (p.appLock) {
                     Text(tr("Lock when the app has been in the background for"), style = MaterialTheme.typography.bodyMedium)
@@ -743,6 +804,10 @@ fun SecurityScreen(ctx: Ctx) {
             }
             SectionCard(tr("Privacy")) {
                 SwitchRow(tr("Hide amounts on overview screens"), tr("Shows ••• instead of totals — handy in public"), p.hideAmounts) { p.putHideAmounts(it) }
+                var cleanTemp by remember { mutableStateOf(p.flag("cleanTemp")) }
+                SwitchRow(tr("Delete temporary PDFs and exports"), tr("Copies made for sharing are deleted after an hour and when you sign out"), cleanTemp) {
+                    cleanTemp = it; p.putFlag("cleanTemp", it)
+                }
                 if (ctx.platform.canBlockScreenshots) SwitchRow(tr("Block screenshots"), tr("Also hides Ledgerly in the recent-apps view"), p.blockScreenshots) { p.putBlockScreenshots(it) }
             }
             SectionCard(tr("How your data is protected")) {
@@ -818,7 +883,7 @@ fun UpdatesScreen(ctx: Ctx) {
                 SwitchRow(tr("Check automatically"), tr("Looks for a new version each time the app opens"), ctx.prefs.autoUpdateCheck) { ctx.prefs.putAutoUpdateCheck(it) }
             }
             SectionCard(tr("About")) {
-                Row { Icon(Icons.Filled.Info, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(tr("Ledgerly by Azurafiles")) }
+                Row { Icon(Icons.Filled.Info, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(tr("Ledgerly Pro by Pixel Norma")) }
                 Row(Modifier.padding(top = 6.dp)) { Icon(Icons.Filled.Build, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(trf("Version {0} (build {1})", ctx.platform.versionName, current)) }
             }
         }
@@ -856,4 +921,141 @@ private fun PaymentRemindersCard(ctx: Ctx) {
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+// ======================= e-mail sending =======================
+
+@Composable
+fun EmailSettingsScreen(ctx: Ctx) {
+    val scope = rememberCoroutineScope()
+    var testing by remember { mutableStateOf(false) }
+    var testMsg by remember { mutableStateOf("") }
+    CompanyEditor(ctx, tr("E-mail sending")) { c, set ->
+        val m = c.smtp
+        fun sm(n: com.dronedirector.ledgerly.core.SmtpSettings) = set(c.copy(smtp = n))
+        SectionCard(tr("Your mail account")) {
+            Text(tr("Ledgerly sends invoices and reminders from your own e-mail address. For Gmail, Outlook and iCloud use an app password (made in your account's security settings)."),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Field(tr("Your e-mail address"), m.fromEmail, { v ->
+                val g = com.dronedirector.ledgerly.core.Smtp.guess(v.trim())
+                sm(if (m.host.isBlank() || m.host == com.dronedirector.ledgerly.core.Smtp.guess(m.fromEmail)?.host) (g ?: m).copy(fromEmail = v.trim(), user = v.trim(), password = m.password, fromName = m.fromName, bccSelf = m.bccSelf)
+                else m.copy(fromEmail = v.trim()))
+            }, keyboard = KeyboardType.Email)
+            Field(tr("Name shown to customers"), m.fromName, { sm(m.copy(fromName = it)) }, supporting = c.name)
+            Field(tr("Password / app password"), m.password, { sm(m.copy(password = it)) }, isPassword = true)
+        }
+        SectionCard(tr("Server")) {
+            Field(tr("SMTP server"), m.host, { sm(m.copy(host = it.trim())) })
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Field(tr("Port"), m.port.toString(), { v -> v.toIntOrNull()?.let { sm(m.copy(port = it)) } }, Modifier.weight(1f), keyboard = KeyboardType.Number)
+                Field(tr("User name"), m.user, { sm(m.copy(user = it.trim())) }, Modifier.weight(2f))
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("starttls" to "STARTTLS (587)", "ssl" to "SSL (465)", "none" to tr("None")).forEach { (k, l) ->
+                    FilterChip(selected = m.security == k, onClick = {
+                        sm(m.copy(security = k, port = when (k) { "ssl" -> 465; "starttls" -> 587; else -> m.port }))
+                    }, label = { Text(l) })
+                }
+            }
+            SwitchRow(tr("Send me a copy"), tr("A blind copy of every e-mail goes to your own address"), m.bccSelf) { sm(m.copy(bccSelf = it)) }
+            OutlinedButton(onClick = {
+                testing = true; testMsg = ""
+                scope.launch {
+                    testMsg = withContext(Dispatchers.IO) {
+                        runCatching { com.dronedirector.ledgerly.core.Mailer.test(m); trf("Test e-mail sent to {0} ✓", m.fromEmail) }
+                            .getOrElse { tr(it.message ?: "Sending failed.") }
+                    }
+                    testing = false
+                }
+            }, enabled = m.configured && !testing, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                Text(if (testing) tr("Sending…") else tr("Send a test e-mail"))
+            }
+            if (testMsg.isNotBlank()) Text(testMsg, color = if (testMsg.endsWith("✓")) Teal else MaterialTheme.colorScheme.error)
+        }
+        SectionCard(tr("Seen by customer")) {
+            SwitchRow(tr("Show when an e-mail is opened"), tr("Adds an invisible picture to e-mails, so Ledgerly can show “Seen” on the invoice. Some mail programs block pictures, so “not seen” isn't certain."),
+                c.emailTracking) { set(c.copy(emailTracking = it)) }
+        }
+        SectionCard(tr("Automatic reminders")) {
+            SwitchRow(tr("Send payment reminders automatically"), tr("Sent when you open Ledgerly Pro — your data is encrypted, so nothing can read it while the app is closed."), c.autoReminders) {
+                set(c.copy(autoReminders = it))
+            }
+            if (c.autoReminders) {
+                if (!m.configured) Text(tr("Set up your mail account above first."), color = MaterialTheme.colorScheme.error)
+                Field(tr("First reminder, days after due date"), c.autoFirstAfterDays.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(autoFirstAfterDays = it.coerceIn(0, 120))) } }, keyboard = KeyboardType.Number)
+                Field(tr("Then every (days)"), c.autoEveryDays.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(autoEveryDays = it.coerceIn(1, 120))) } }, keyboard = KeyboardType.Number)
+                Field(tr("At most this many reminders"), c.autoMaxCount.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(autoMaxCount = it.coerceIn(1, 10))) } }, keyboard = KeyboardType.Number)
+                SwitchRow(tr("Add reminder fee and late interest"), trf("Fee {0}, interest {1}% per month — set in Invoices & quotes → Late payment", fmtMoney(c.reminderFee, c.currency), com.dronedirector.ledgerly.core.fmtQty(c.lateInterestPct)),
+                    c.autoAddFee) { set(c.copy(autoAddFee = it)) }
+            }
+        }
+    }
+}
+
+// ======================= custom fields =======================
+
+@Composable
+fun CustomFieldsScreen(ctx: Ctx) {
+    CompanyEditor(ctx, tr("Custom fields")) { c, set ->
+        Text(tr("Add your own fields — e.g. “Flight permit no.” on documents or “Account manager” on customers. Fill them in when editing; they can be printed on the PDF."),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        listOf("document" to tr("On documents"), "customer" to tr("On customers")).forEach { (kind, title) ->
+            SectionCard(title) {
+                c.customFields.filter { it.appliesTo == kind }.forEach { f ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Field(tr("Label"), f.label, { v -> set(c.copy(customFields = c.customFields.map { if (it.id == f.id) it.copy(label = v) else it })) }, Modifier.weight(1f))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Switch(f.onPdf, { v -> set(c.copy(customFields = c.customFields.map { if (it.id == f.id) it.copy(onPdf = v) else it })) })
+                            Text(tr("On PDF"), style = MaterialTheme.typography.labelSmall)
+                        }
+                        IconButton(onClick = { set(c.copy(customFields = c.customFields.filterNot { it.id == f.id })) }) { Icon(Icons.Filled.Close, tr("Remove")) }
+                    }
+                }
+                TextButton(onClick = { set(c.copy(customFields = c.customFields + com.dronedirector.ledgerly.core.CustomField(appliesTo = kind))) }) {
+                    Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); Text(tr("Add field"))
+                }
+            }
+        }
+    }
+}
+
+/** Inputs for the custom fields of one kind ("customer" or "document"). */
+@Composable
+fun CustomFieldInputs(ctx: Ctx, kind: String, values: Map<String, String>, onChange: (Map<String, String>) -> Unit) {
+    val fields = ctx.store.company.customFields.filter { it.appliesTo == kind && it.label.isNotBlank() }
+    if (fields.isEmpty()) return
+    SectionCard(tr("Custom fields")) {
+        fields.forEach { f -> Field(f.label, values[f.id] ?: "", { onChange(values + (f.id to it)) }) }
+    }
+}
+
+@Composable
+private fun PinSetupDialog(dismiss: () -> Unit, save: (String) -> Unit) {
+    var a by remember { mutableStateOf("") }
+    var b by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        icon = { Icon(Icons.Filled.Lock, null) },
+        title = { Text(tr("Choose an app PIN")) },
+        text = {
+            Column {
+                Text(tr("4 to 8 digits. Use a different one than your phone's PIN."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Field(tr("PIN"), a, { v -> a = v.filter { it.isDigit() }.take(8); err = "" }, keyboard = KeyboardType.NumberPassword, isPassword = true)
+                Field(tr("Repeat PIN"), b, { v -> b = v.filter { it.isDigit() }.take(8); err = "" }, keyboard = KeyboardType.NumberPassword, isPassword = true)
+                if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                when {
+                    a.length < 4 -> err = tr("The PIN needs at least 4 digits.")
+                    a.toSet().size == 1 || "0123456789".contains(a) || "9876543210".contains(a) -> err = tr("Too easy to guess — avoid 1111 or 1234.")
+                    a != b -> err = tr("The two PINs are not the same.")
+                    else -> save(a)
+                }
+            }) { Text(tr("Save")) }
+        },
+        dismissButton = { TextButton(onClick = dismiss) { Text(tr("Cancel")) } },
+    )
 }

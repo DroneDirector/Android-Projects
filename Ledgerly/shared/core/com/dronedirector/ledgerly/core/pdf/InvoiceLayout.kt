@@ -82,6 +82,7 @@ object InvoiceLayout {
         fun title(): String = L(when (doc.type) {
             DocType.INVOICE -> "INVOICE"; DocType.QUOTE -> "QUOTE"
             DocType.PROPOSAL -> "PROPOSAL"; DocType.CREDIT_NOTE -> "CREDIT NOTE"
+            DocType.PURCHASE_ORDER -> "PURCHASE ORDER"
         })
 
         fun render(p: PdfDoc): Int {
@@ -209,9 +210,16 @@ object InvoiceLayout {
             val to = if (cu == null) listOf("—") else listOf(cu.name) +
                 listOfNotNull(cu.contact.takeIf { it.isNotBlank() }?.let { "${L("Att.:")} $it" }) +
                 cu.address.split("\n") + listOfNotNull(cu.email.takeIf { it.isNotBlank() },
-                    cu.taxId.takeIf { it.isNotBlank() }?.let { "${co.taxIdLabel}: $it" })
+                    cu.taxId.takeIf { it.isNotBlank() }?.let { "${co.taxIdLabel}: $it" },
+                    cu.peppolId.takeIf { it.isNotBlank() }?.let { "EAN/Peppol: $it" }) +
+                co.customFields.filter { it.appliesTo == "customer" && it.onPdf }
+                    .mapNotNull { f -> cu.custom[f.id]?.takeIf { it.isNotBlank() }?.let { "${f.label}: $it" } }
             val y1 = block(L("From"), from, left, y, colW - 12f)
-            val y2 = block(L(if (doc.type == DocType.QUOTE || doc.type == DocType.PROPOSAL) "Prepared for" else "Bill to"), to, left + colW, y, colW - 12f)
+            val y2 = block(L(when (doc.type) {
+                DocType.QUOTE, DocType.PROPOSAL -> "Prepared for"
+                DocType.PURCHASE_ORDER -> "Supplier"
+                else -> "Bill to"
+            }), to, left + colW, y, colW - 12f)
             // Details column
             val meta = mutableListOf<Pair<String, String>>()
             meta += L("${doc.type.title} no.") to doc.number
@@ -220,9 +228,13 @@ object InvoiceLayout {
                 DocType.INVOICE -> meta += L("Due date") to fmtDate(doc.dueDate)
                 DocType.QUOTE, DocType.PROPOSAL -> meta += L("Valid until") to fmtDate(doc.dueDate)
                 DocType.CREDIT_NOTE -> {}
+                DocType.PURCHASE_ORDER -> meta += L("Delivery by") to fmtDate(doc.dueDate)
             }
             doc.deliveryDate?.let { meta += L("Delivery date") to fmtDate(it) }
             if (doc.reference.isNotBlank()) meta += L("Reference") to doc.reference
+            co.customFields.filter { it.appliesTo == "document" && it.onPdf }.forEach { f ->
+                doc.custom[f.id]?.takeIf { it.isNotBlank() }?.let { meta += f.label to it }
+            }
             c.drawText(L("Details").uppercase(), right, y, paint(7.5f, accent, true, Align.RIGHT).apply { letterSpacing = 0.15f })
             var yy = y + 15f
             meta.forEach { (k, v) ->
@@ -299,6 +311,9 @@ object InvoiceLayout {
             if (doc.discountPct > 0) rows += Triple(L("Net"), fmtMoney(doc.net, cur), false)
             doc.taxByRate.forEach { (rate, amt) -> rows += Triple("${co.taxName} ${fmtQty(rate)}%", fmtMoney(amt, cur), false) }
             if (doc.taxByRate.isEmpty()) rows += Triple(co.taxName, fmtMoney(0.0, cur), false)
+            // Foreign currency: the tax also in the company currency, with the rate used.
+            if (doc.currency != co.currency && doc.tax > 0)
+                rows += Triple("${co.taxName} ${L("in")} ${co.currency} (${fmtQty(doc.exchangeRate)})", fmtMoney(doc.toBase(doc.tax), co.currency), false)
             ensure(rows.size * 15f + 70f)
             val lx = right - 220f
             rows.forEach { (k, v, _) ->

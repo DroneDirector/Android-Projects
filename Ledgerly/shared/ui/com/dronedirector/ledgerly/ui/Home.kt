@@ -26,6 +26,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
@@ -85,6 +87,7 @@ fun HomeScreen(ctx: Ctx) {
             title = "Hi, $firstName",
             subtitle = co.name.ifBlank { tr("Let's set up your company") },
             actions = {
+                CompanySwitcherButton(ctx)
                 IconButton(onClick = { ctx.nav.go(Route.Reports) }) { Icon(Icons.Filled.DateRange, tr("Reports"), tint = Color.White) }
                 if (ctx.vault.account()?.cloud == true) {
                     IconButton(onClick = { ctx.vault.syncNow() }) { Icon(Icons.Filled.Refresh, tr("Sync now"), tint = Color.White) }
@@ -158,6 +161,33 @@ fun HomeScreen(ctx: Ctx) {
                     QuickAction(tr("Quote"), Icons.Filled.Edit, listOf(Color(0xFF0369A1), Sky)) { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE)) }
                     QuickAction(tr("Proposal"), Icons.Filled.ThumbUp, listOf(Violet, Color(0xFFC084FC))) { ctx.nav.go(Route.DocEdit(null, DocType.PROPOSAL)) }
                     QuickAction(tr("Customer"), Icons.Filled.Person, listOf(Color(0xFFB45309), Amber)) { ctx.nav.go(Route.CustomerEdit(null)) }
+                    QuickAction(tr("Projects"), Icons.Filled.Build, listOf(Color(0xFF0F766E), Teal)) { ctx.nav.go(Route.Projects) }
+                    QuickAction(tr("Trip"), Icons.Filled.LocationOn, listOf(Color(0xFF475569), Color(0xFF94A3B8))) { ctx.nav.go(Route.TripEdit(null)) }
+                }
+            }
+
+            // Needs attention: bills due soon and low stock.
+            val now = com.dronedirector.ledgerly.core.today()
+            val billsDue = st.expenses.filter { it.unpaid && it.dueDate <= now + 7 }.sortedBy { it.dueDate }
+            val low = st.lowStock()
+            if (billsDue.isNotEmpty() || low.isNotEmpty()) {
+                Reveal(2) {
+                    SectionCard(tr("Needs attention")) {
+                        billsDue.take(4).forEach { e ->
+                            Row(Modifier.fillMaxWidth().clickable { ctx.nav.go(Route.ExpenseEdit(e.id)) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Warning, null, tint = if (e.dueDate < now) Rose else Amber); Spacer(Modifier.width(10.dp))
+                                Text(trf("Bill from {0} due {1}", st.customer(e.supplierId)?.name ?: e.vendor, com.dronedirector.ledgerly.core.fmtDate(e.dueDate)), Modifier.weight(1f))
+                                Text(if (ctx.prefs.hideAmounts) "•••" else com.dronedirector.ledgerly.core.fmtMoney(e.amount, e.currency), fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        low.take(4).forEach { p ->
+                            Row(Modifier.fillMaxWidth().clickable { ctx.nav.go(Route.Products) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.ShoppingCart, null, tint = Rose); Spacer(Modifier.width(10.dp))
+                                Text(trf("Low stock: {0}", p.name), Modifier.weight(1f))
+                                Text(com.dronedirector.ledgerly.core.fmtQty(st.stockOf(p)), fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             }
 

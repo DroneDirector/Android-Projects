@@ -77,6 +77,23 @@ class AndroidPlatform(
         }
     }.getOrNull()
 
+    override fun pdfPageImage(f: File, index: Int, widthPx: Int, jpeg: Boolean): ByteArray? = runCatching {
+        ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            PdfRenderer(fd).use { r ->
+                r.openPage(index.coerceIn(0, r.pageCount - 1)).use { p ->
+                    val h = (widthPx * p.height.toFloat() / p.width).toInt()
+                    val bmp = Bitmap.createBitmap(widthPx, h, Bitmap.Config.ARGB_8888)
+                    bmp.eraseColor(Color.WHITE)
+                    p.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                    val out = java.io.ByteArrayOutputStream()
+                    bmp.compress(if (jpeg) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG, 92, out)
+                    bmp.recycle()
+                    out.toByteArray()
+                }
+            }
+        }
+    }.getOrNull()
+
     override fun share(f: File, mime: String, subject: String, text: String, email: String) =
         Platform.share(activity, f, mime, subject, text, email)
 
@@ -142,7 +159,25 @@ class AndroidPlatform(
 
     // ---------- security ----------
     override val canAppLock: Boolean
-        get() = BiometricManager.from(activity).canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+        get() = (activity.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager).isDeviceSecure
+
+    override val canBiometric: Boolean
+        get() = BiometricManager.from(activity).canAuthenticate(BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
+
+    override fun promptBiometric(onSuccess: () -> Unit) {
+        if (!canBiometric) return
+        val p = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
+        })
+        p.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(tr("Unlock Ledgerly Pro"))
+                .setSubtitle(tr("Use your fingerprint or face"))
+                .setNegativeButtonText(tr("Use PIN"))
+                .setAllowedAuthenticators(BIOMETRIC_WEAK)
+                .build()
+        )
+    }
 
     override fun promptUnlock(onSuccess: () -> Unit) {
         val p = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {
@@ -150,7 +185,7 @@ class AndroidPlatform(
         })
         p.authenticate(
             BiometricPrompt.PromptInfo.Builder()
-                .setTitle(tr("Unlock Ledgerly"))
+                .setTitle(tr("Unlock Ledgerly Pro"))
                 .setSubtitle(tr("Use your fingerprint, face or phone PIN"))
                 .setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
                 .build()
@@ -240,4 +275,6 @@ class AndroidPlatform(
             }
         }
     }
+
+    override fun publishSummary(st: Store, hideAmounts: Boolean) = LedgerlyWidget.publish(ctx, st, hideAmounts)
 }

@@ -20,6 +20,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         intent?.getStringExtra(Reminders.EXTRA_DOC)?.let { app.session.pendingDoc = it }
+        intent?.getStringExtra(com.dronedirector.ledgerly.android.LedgerlyWidget.EXTRA_ROUTE)?.let { app.session.pendingRoute = it }
         val prefs = app.prefs
         val platform = AndroidPlatform(this, app.vault, prefs, app.session)
         setContent {
@@ -36,6 +37,7 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(Reminders.EXTRA_DOC)?.let { app.session.pendingDoc = it }
+        intent.getStringExtra(com.dronedirector.ledgerly.android.LedgerlyWidget.EXTRA_ROUTE)?.let { app.session.pendingRoute = it }
     }
 
     override fun onStop() {

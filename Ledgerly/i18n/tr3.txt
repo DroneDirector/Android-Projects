@@ -1,0 +1,292 @@
+1 {0} = … {1} | 1 {0} = … {1} | 1 {0} = … {1}
+4 to 8 digits. Use a different one than your phone's PIN. | 4 til 8 cifre. Brug en anden end din telefons pinkode. | 4 til 8 tøl. Nýt eina aðra enn PIN-kotuna á telefonini.
+A blind copy of every e-mail goes to your own address | En skjult kopi af hver e-mail sendes til din egen adresse | Eitt loynt avrit av hvørjum teldubrævi verður sent til tína egnu adressu
+A project groups quotes, invoices, expenses and trips for one job, so you can see what it earned. | Et projekt samler tilbud, fakturaer, udgifter og ture for én opgave, så du kan se, hvad den tjente. | Ein verkætlan savnar tilboð, rokningar, útreiðslur og ferðir fyri eitt arbeiði, so tú sært, hvat tað gav.
+ALLOWANCE {0} | GODTGØRELSE {0} | ENDURGJALD {0}
+Active | Aktiv | Virkin
+Active — you're working in this one | Aktiv — du arbejder i denne | Virkin — tú arbeiðir í hesi
+Add adjustment | Tilføj regulering | Legg tillaging afturat
+Add company | Tilføj firma | Legg fyritøku afturat
+Add field | Tilføj felt | Legg teig afturat
+Add late interest ({0}) | Tilføj morarenter ({0}) | Legg seinkingarrentu afturat ({0})
+Add reminder fee ({0}) | Tilføj rykkergebyr ({0}) | Legg áminningargjald afturat ({0})
+Add reminder fee and late interest | Tilføj rykkergebyr og morarenter | Legg áminningargjald og seinkingarrentu afturat
+Add reminder fee and late interest to the invoice first | Tilføj rykkergebyr og morarenter til fakturaen først | Legg áminningargjald og seinkingarrentu at rokningini fyrst
+Add supplier bills you pay later — Ledgerly keeps the due dates and shows them in the cash-flow forecast. | Tilføj leverandørregninger, du betaler senere — Ledgerly holder styr på forfaldsdatoerne og viser dem i likviditetsprognosen. | Legg veitararokningar, tú gjaldar seinni, afturat — Ledgerly goymir gjalddagarnar og vísir tær í peningastreymsætlanini.
+Add the items to stock | Læg varerne på lager | Legg vørurnar á goymslu
+Add to project | Tilføj til projekt | Legg at verkætlan
+Add your own fields — e.g. “Flight permit no.” on documents or “Account manager” on customers. Fill them in when editing; they can be printed on the PDF. | Tilføj dine egne felter — f.eks. “Flyvetilladelse nr.” på dokumenter eller “Kundeansvarlig” på kunder. Udfyld dem, når du redigerer; de kan udskrives på PDF'en. | Legg tínar egnu teigar afturat — t.d. “Flogloyvi nr.” á skjølum ella “Kundaábyrgdari” á kundum. Fyll tær út, tá ið tú rættar; tær kunnu prentast á PDF-skjalið.
+Adds an invisible picture to e-mails, so Ledgerly can show “Seen” on the invoice. Some mail programs block pictures, so “not seen” isn't certain. | Tilføjer et usynligt billede til e-mails, så Ledgerly kan vise “Set” på fakturaen. Nogle mailprogrammer blokerer billeder, så “ikke set” er ikke sikkert. | Leggur eina ósjónliga mynd í teldubrøv, so Ledgerly kann vísa “Sædd” á rokningini. Summi postforrit forða myndum, so “ikki sædd” er ikki víst.
+Adjust stock (+ received, − used/broken) | Reguler lager (+ modtaget, − brugt/ødelagt) | Tillaga goymslu (+ móttikið, − brúkt/oyðilagt)
+All of this company's customers, invoices, expenses and settings are deleted. This can't be undone — make a backup first if you're unsure. | Alle dette firmas kunder, fakturaer, udgifter og indstillinger slettes. Det kan ikke fortrydes — tag en backup først, hvis du er i tvivl. | Allir kundar, rokningar, útreiðslur og stillingar hjá hesi fyritøkuni verða strikaði. Tað kann ikki angrast — tak eitt trygdarrit fyrst, um tú ert í iva.
+Allowance per km | Godtgørelse pr. km | Endurgjald fyri hvønn km
+An extra layer on top of your password: unlock with your app PIN, fingerprint or face, or the device's screen lock. | Et ekstra lag oven på din adgangskode: lås op med din app-pinkode, fingeraftryk eller ansigt eller enhedens skærmlås. | Eitt eyka lag oman á loyniorðið: lat upp við PIN-kotuni hjá appini, fingramerki ella andliti, ella skíggjalásinum á eindini.
+Anna Hansen | Anna Hansen | Anna Hansen
+App PIN | App-pinkode | PIN-kota til appina
+App PIN saved ✓ | App-pinkode gemt ✓ | PIN-kota goymd ✓
+Are you sure you want to delete? | Er du sikker på, at du vil slette? | Ert tú vís/ur í, at tú vilt strika?
+At most this many reminders | Højst så mange rykkere | Í mesta lagi so nógvar áminningar
+Automatic reminders | Automatiske rykkere | Sjálvvirkandi áminningar
+Bank balance today | Banksaldo i dag | Bankasaldo í dag
+Belongs to | Hører til | Hoyrir til
+Bill from {0} due {1} | Regning fra {0} forfalder {1} | Rokning frá {0} fellur til gjaldingar {1}
+Bill number | Regningsnummer | Rokningarnummar
+Bill to pay later | Regning til senere betaling | Rokning at gjalda seinni
+Bill trips | Fakturér ture | Rokna ferðir
+Bill {0} trips to customers… | Fakturér {0} ture til kunder… | Rokna {0} ferðir til kundar…
+Billed on {0} | Faktureret på {0} | Roknað á {0}
+Bills | Regninger | Rokningar
+Both | Begge | Bæði
+Budget (optional, excl. tax) | Budget (valgfrit, ekskl. moms) | Fíggjarætlan (valfrítt, uttan MVG)
+Budget left | Budget tilbage | Eftir av fíggjarætlanini
+Cancel order | Annullér ordre | Ógilda bílegging
+Cash flow | Likviditet | Peningastreymur
+Check seen | Tjek set | Kanna sædd
+Choose | Vælg | Vel
+Choose a supplier first. | Vælg en leverandør først. | Vel ein veitara fyrst.
+Choose an app PIN | Vælg en app-pinkode | Vel eina PIN-kotu til appina
+Choose supplier | Vælg leverandør | Vel veitara
+Choose supplier (optional) | Vælg leverandør (valgfrit) | Vel veitara (valfrítt)
+Companies | Firmaer | Fyritøkur
+Copies made for sharing are deleted after an hour and when you sign out | Kopier lavet til deling slettes efter en time, og når du logger ud | Avrit gjørd til deiling verða strikaði eftir ein tíma, og tá ið tú ritar út
+Copy settings (tax, templates, e-mail texts) from the current company | Kopiér indstillinger (moms, skabeloner, e-mailtekster) fra det nuværende firma | Avrita stillingar (MVG, skabelónir, teldupostteksir) frá núverandi fyritøkuni
+Couldn't make the year-end pack. | Kunne ikke lave årsafslutningspakken. | Kundi ikki gera ársuppgerðarpakkan.
+Country | Land | Land
+Country code | Landekode | Landskota
+Create invoices | Opret fakturaer | Stovna rokningar
+Creates an unpaid supplier bill for {0} with the same amount and due date. | Opretter en ubetalt leverandørregning for {0} med samme beløb og forfaldsdato. | Stovnar eina ógoldna veitararokning fyri {0} við somu upphædd og gjalddegi.
+Currency & e-invoicing | Valuta og e-fakturering | Gjaldoyra og e-rokningar
+Custom fields | Egne felter | Egnir teigar
+Customer (optional) | Kunde (valgfrit) | Kundi (valfrítt)
+Customer to bill (optional) | Kunde, der skal faktureres (valgfrit) | Kundi at rokna (valfrítt)
+DKK | DKK | DKK
+Default ({0}) | Standard ({0}) | Vanligt ({0})
+Delete project | Slet projekt | Strika verkætlan
+Delete temporary PDFs and exports | Slet midlertidige PDF'er og eksporter | Strika fyribils PDF-skjøl og útflutningar
+Delete this bill? | Slet denne regning? | Strika hesa rokningina?
+Delete this project? | Slet dette projekt? | Strika hesa verkætlanina?
+Delete this trip? | Slet denne tur? | Strika hesa ferðina?
+Delete trip | Slet tur | Strika ferð
+Delivery by | Levering senest | Útflýggjað í seinasta lagi
+Device screen lock | Enhedens skærmlås | Skíggjalásur á eindini
+Device screen lock: none is set up on this device. | Enhedens skærmlås: ingen er sat op på denne enhed. | Skíggjalásur: eingin er settur upp á hesi eindini.
+Distance | Afstand | Fjarstøða
+Documents | Dokumenter | Skjøl
+Due {0} | Forfalder {0} | Gjalddagur {0}
+E-invoice (XML) | E-faktura (XML) | E-rokning (XML)
+E-invoicing (Peppol / EAN) | E-fakturering (Peppol / EAN) | E-rokningar (Peppol / EAN)
+E-mail sending | Afsendelse af e-mail | Sending av teldubrævi
+E-mails | E-mails | Teldubrøv
+E.g. 0088:5790000000000 or a 13-digit EAN | F.eks. 0088:5790000000000 eller et 13-cifret EAN | T.d. 0088:5790000000000 ella eitt 13-sifrað EAN
+EUR | EUR | EUR
+Each customer gets a draft invoice with the trips as lines (no tax). | Hver kunde får en fakturakladde med turene som linjer (uden moms). | Hvør kundi fær eitt rokningaruppskot við ferðunum sum linjum (uttan MVG).
+Edit bill | Redigér regning | Rætta rokning
+Edit project | Redigér projekt | Rætta verkætlan
+Edit supplier | Redigér leverandør | Rætta veitara
+Edit trip | Redigér tur | Rætta ferð
+Enter an e-mail address. | Indtast en e-mailadresse. | Skriva eina teldupostadressu.
+Enter the distance. | Indtast afstanden. | Skriva fjarstøðuna.
+Enter your app PIN | Indtast din app-pinkode | Skriva PIN-kotuna hjá appini
+Enter your password to delete. | Indtast din adgangskode for at slette. | Skriva loyniorðið fyri at strika.
+Expected from open invoices (by due date), recurring invoices and unpaid supplier bills. Overdue amounts are placed in this week. Tap a week to see what's in it. | Forventet ud fra åbne fakturaer (efter forfaldsdato), gentagne fakturaer og ubetalte leverandørregninger. Forfaldne beløb lægges i denne uge. Tryk på en uge for at se, hvad den indeholder. | Væntað út frá opnum rokningum (eftir gjalddegi), endurtakandi rokningum og ógoldnum veitararokningum. Upphæddir farnar um gjalddag verða lagdar í hesa vikuna. Trýst á eina viku fyri at síggja innihaldið.
+Expenses (excl. tax) | Udgifter (ekskl. moms) | Útreiðslur (uttan MVG)
+Expenses and bills | Udgifter og regninger | Útreiðslur og rokningar
+Export {0} | Eksportér {0} | Flyt {0} út
+Export… | Eksportér… | Flyt út…
+Fee {0}, interest {1}% per month — set in Invoices & quotes → Late payment | Gebyr {0}, rente {1}% pr. måned — indstilles i Fakturaer og tilbud → Sen betaling | Gjald {0}, renta {1}% um mánaðin — stillast í Rokningar og tilboð → Sein gjalding
+Fingerprint / face: not available on this device — it won't be used here. | Fingeraftryk / ansigt: findes ikke på denne enhed — det bruges ikke her. | Fingramerki / andlit: finst ikki á hesi eindini — tað verður ikki brúkt her.
+Fingerprint or face | Fingeraftryk eller ansigt | Fingramerki ella andlit
+Finished | Afsluttet | Liðug
+First reminder, days after due date | Første rykker, dage efter forfald | Fyrsta áminning, dagar eftir gjalddag
+For e-mail and printing | Til e-mail og udskrift | Til teldupost og prenting
+Forgot? Sign in with your password | Glemt? Log ind med din adgangskode | Gloymt? Rita inn við loyniorðinum
+Found on this device | Fundet på denne enhed | Funnið á hesi eindini
+From purchase order {0} | Fra indkøbsordre {0} | Frá keypsbílegging {0}
+From {0} · the PDF is attached | Fra {0} · PDF'en er vedhæftet | Frá {0} · PDF-skjalið er viðheft
+GBP | GBP | GBP
+Getting today's rate… | Henter dagens kurs… | Heintar kurs dagsins…
+Give the project a name. | Giv projektet et navn. | Gev verkætlanini eitt navn.
+Goods received — make a bill | Varer modtaget — lav en regning | Vørur móttiknar — ger eina rokning
+Goods received — make bill… | Varer modtaget — lav regning… | Vørur móttiknar — ger rokning…
+IBAN | IBAN | IBAN
+ISK | ISK | ISK
+In stock now: {0} | På lager nu: {0} | Á goymslu nú: {0}
+Invoiced (excl. tax) | Faktureret (ekskl. moms) | Roknað (uttan MVG)
+It's removed from your saved products. Documents that already use it keep their lines. | Den fjernes fra dine gemte produkter. Dokumenter, der allerede bruger den, beholder deres linjer. | Hon verður tikin úr tínum goymdu vørum. Skjøl, ið longu brúka hana, halda sínar linjur.
+Its documents, expenses and trips are kept — they just won't belong to a project any more. | Dets dokumenter, udgifter og ture bevares — de hører bare ikke længere til et projekt. | Skjølini, útreiðslurnar og ferðirnar verða varðveitt — tey hoyra bara ikki til nakra verkætlan longur.
+Keep track of stock | Hold styr på lager | Fylg við goymsluni
+Keep up to {0} companies in one account — each with its own customers, invoices, expenses, settings and logo. | Hav op til {0} firmaer på én konto — hver med egne kunder, fakturaer, udgifter, indstillinger og logo. | Hav upp til {0} fyritøkur á einari kontu — hvør við sínum egnu kundum, rokningum, útreiðslum, stillingum og logo.
+Label | Navn | Heiti
+Last updated {0} | Sidst opdateret {0} | Seinast dagført {0}
+Late interest per month | Morarente pr. måned | Seinkingarrenta um mánaðin
+Late payment | Sen betaling | Sein gjalding
+Ledgerly Cloud | Ledgerly Cloud | Ledgerly Cloud
+Ledgerly Pro is locked | Ledgerly Pro er låst | Ledgerly Pro er læst
+Ledgerly sends invoices and reminders from your own e-mail address. For Gmail, Outlook and iCloud use an app password (made in your account's security settings). | Ledgerly sender fakturaer og rykkere fra din egen e-mailadresse. Til Gmail, Outlook og iCloud bruges en app-adgangskode (laves i kontoens sikkerhedsindstillinger). | Ledgerly sendir rokningar og áminningar frá tíni egnu teldupostadressu. Til Gmail, Outlook og iCloud nýt eitt app-loyniorð (gjørt í trygdarstillingunum á kontuni).
+Lock Ledgerly Pro | Lås Ledgerly Pro | Læs Ledgerly Pro
+Log business trips with distance and purpose. They count as a cost in your reports and can be billed to a customer. | Registrér erhvervsture med afstand og formål. De tæller som en udgift i dine rapporter og kan faktureres til en kunde. | Skráset vinnuferðir við fjarstøðu og endamáli. Tær telja sum ein útreiðsla í frágreiðingunum og kunnu roknast til ein kunda.
+Low stock: {0} | Lavt lager: {0} | Lítið á goymslu: {0}
+Lowest expected balance | Laveste forventede saldo | Lægsta væntaða saldo
+Make bill | Lav regning | Ger rokning
+Manage companies… | Administrér firmaer… | Umsit fyritøkur…
+Mark paid | Markér betalt | Merk goldið
+Maximum {0} companies | Højst {0} firmaer | Í mesta lagi {0} fyritøkur
+Mileage | Kørsel | Koyring
+Money in the bank now | Penge i banken nu | Pengar í bankanum nú
+NOK | NOK | NOK
+Name shown to customers | Navn, kunderne ser | Navn, ið kundarnir síggja
+Needs attention | Kræver opmærksomhed | Krevur ans
+New bill | Ny regning | Nýggj rokning
+New company | Nyt firma | Nýggj fyritøka
+New project | Nyt projekt | Nýggj verkætlan
+New project… | Nyt projekt… | Nýggj verkætlan…
+New purchase order | Ny indkøbsordre | Nýggj keypsbílegging
+New supplier | Ny leverandør | Nýggjur veitari
+New trip | Ny tur | Nýggj ferð
+Next 13 weeks | Næste 13 uger | Næstu 13 vikurnar
+No bills to pay | Ingen regninger at betale | Ongar rokningar at gjalda
+No finished projects | Ingen afsluttede projekter | Ongar liðugar verkætlanir
+No paid bills | Ingen betalte regninger | Ongar goldnar rokningar
+No project | Intet projekt | Eingin verkætlan
+No projects yet | Ingen projekter endnu | Ongar verkætlanir enn
+No purchase orders yet | Ingen indkøbsordrer endnu | Ongar keypsbíleggingar enn
+No suppliers yet. | Ingen leverandører endnu. | Ongir veitarar enn.
+No trips yet | Ingen ture endnu | Ongar ferðir enn
+None | Ingen | Eingin
+Not opened yet | Ikke åbnet endnu | Ikki latið upp enn
+Not seen yet | Ikke set endnu | Ikki sædd enn
+Nothing overdue | Intet forfaldent | Einki farið um gjalddag
+Now working in {0} | Arbejder nu i {0} | Arbeiðir nú í {0}
+OK | OK | OK
+ON ORDER | I ORDRE | BÍLEGT
+Off — switch on to keep up to {0} companies | Fra — slå til for at have op til {0} firmaer | Sløkt — tendra fyri at hava upp til {0} fyritøkur
+On PDF | På PDF | Á PDF
+On customers | På kunder | Á kundum
+On documents | På dokumenter | Á skjølum
+On — 4 to 8 digits, only for Ledgerly Pro | Til — 4 til 8 cifre, kun til Ledgerly Pro | Tendrað — 4 til 8 tøl, bara til Ledgerly Pro
+One zip file with everything your accountant needs for the year: the report, every document as PDF, spreadsheets and all receipt photos. | Én zip-fil med alt, hvad din revisor skal bruge for året: rapporten, alle dokumenter som PDF, regneark og alle kvitteringsbilleder. | Ein zip-fíla við øllum, ið grannskoðarin hevur brúk fyri til árið: frágreiðingina, øll skjøl sum PDF, rokniark og allar kvittanarmyndir.
+Open the app once | Åbn appen én gang | Lat appina upp eina ferð
+Opening stock | Startlager | Byrjanargoymsla
+Optional. You add them to an overdue invoice with one tap — or automatically with automatic reminders. | Valgfrit. Du tilføjer dem til en forfalden faktura med ét tryk — eller automatisk med automatiske rykkere. | Valfrítt. Tú leggur tey at eini rokning, ið er farin um gjalddag, við einum trýsti — ella sjálvvirkandi við sjálvvirkandi áminningum.
+Other app… | Anden app… | Onnur app…
+Overview | Overblik | Yvirlit
+PIN | Pinkode | PIN-kota
+PROFIT SO FAR | OVERSKUD INDTIL NU | VINNINGUR HIGARTIL
+Paid on | Betalt den | Goldið tann
+Paid {0} | Betalt {0} | Goldið {0}
+Password / app password | Adgangskode / app-adgangskode | Loyniorð / app-loyniorð
+Payment reminders sent: {0} | Betalingsrykkere sendt: {0} | Gjaldsáminningar sendar: {0}
+Peppol BIS 3.0 / OIOUBL-ready UBL for NemHandel and accounting systems | Peppol BIS 3.0 / OIOUBL-klar UBL til NemHandel og regnskabsprogrammer | Peppol BIS 3.0 / OIOUBL-klárt UBL til NemHandel og roknskaparskipanir
+Peppol ID / EAN (optional) | Peppol-ID / EAN (valgfrit) | Peppol-ID / EAN (valfrítt)
+Port | Port | Portur
+Profit | Overskud | Vinningur
+Project | Projekt | Verkætlan
+Projects | Projekter | Verkætlanir
+Purchase order | Indkøbsordre | Keypsbílegging
+Purchase order prefix | Præfiks for indkøbsordrer | Forliður til keypsbíleggingar
+Purchase orders | Indkøbsordrer | Keypsbíleggingar
+Purpose | Formål | Endamál
+Quoted | Tilbudt | Boðið
+Rate per km | Sats pr. km | Satsur fyri hvønn km
+Receipt photos | Kvitteringsbilleder | Kvittanarmyndir
+Reminder | Rykker | Áminning
+Reminder fee | Rykkergebyr | Áminningargjald
+Remove the app PIN? | Fjern app-pinkoden? | Tak PIN-kotuna burtur?
+Rename | Omdøb | Nýnevn
+Rename company | Omdøb firma | Nýnevn fyritøku
+Repeat PIN | Gentag pinkode | Endurtak PIN-kotu
+Return trip (counts the distance twice) | Tur-retur (tæller afstanden to gange) | Aftur og fram (telur fjarstøðuna tvær ferðir)
+SEK | SEK | SEK
+SMTP server | SMTP-server | SMTP-ambætari
+SWIFT / BIC | SWIFT / BIC | SWIFT / BIC
+Save project | Gem projekt | Goym verkætlan
+Save trip | Gem tur | Goym ferð
+Seen by customer | Set af kunden | Sædd av kundanum
+Seen {0} | Set {0} | Sædd {0}
+Send a test e-mail | Send en test-e-mail | Send eitt royndarteldubræv
+Send invoices and automatic reminders from the app | Send fakturaer og automatiske rykkere fra appen | Send rokningar og sjálvvirkandi áminningar úr appini
+Send me a copy | Send mig en kopi | Send mær eitt avrit
+Send orders to your suppliers. When the goods arrive, turn the order into a bill and add the items to stock. | Send ordrer til dine leverandører. Når varerne kommer, gøres ordren til en regning, og varerne lægges på lager. | Send bíleggingar til tínar veitarar. Tá ið vørurnar koma, ger bíleggingina til eina rokning og legg vørurnar á goymslu.
+Send payment reminders automatically | Send betalingsrykkere automatisk | Send gjaldsáminningar sjálvvirkandi
+Send {0} {1} | Send {0} {1} | Send {0} {1}
+Sending from {0} | Sender fra {0} | Sendir frá {0}
+Sending… | Sender… | Sendir…
+Sent to {0} ✓ | Sendt til {0} ✓ | Sent til {0} ✓
+Sent when you open Ledgerly Pro — your data is encrypted, so nothing can read it while the app is closed. | Sendes, når du åbner Ledgerly Pro — dine data er krypterede, så intet kan læse dem, mens appen er lukket. | Sent, tá ið tú letur Ledgerly Pro upp — dáturnar eru bronglaðar, so einki kann lesa tær, meðan appin er stongd.
+Separate several addresses with a comma | Adskil flere adresser med komma | Skil fleiri adressur sundur við komma
+Server | Server | Ambætari
+Set PIN | Vælg pinkode | Set PIN-kotu
+Set up your mail account above first. | Opsæt din mailkonto ovenfor først. | Set teldupostkontuna omanfyri upp fyrst.
+Set your rate per km in Settings → Invoices & quotes. | Angiv din kilometersats i Indstillinger → Fakturaer og tilbud. | Set km-satsin í Stillingar → Rokningar og tilboð.
+Several companies | Flere firmaer | Fleiri fyritøkur
+Share | Del | Deil
+Sharp picture — one per page | Skarpt billede — ét pr. side | Skørp mynd — ein fyri hvørja síðu
+Show when an e-mail is opened | Vis, når en e-mail åbnes | Vís, tá ið eitt teldubræv verður latið upp
+Smaller picture — one per page | Mindre billede — ét pr. side | Minni mynd — ein fyri hvørja síðu
+Start date | Startdato | Byrjunardagur
+Supplier | Leverandør | Veitari
+Suppliers | Leverandører | Veitarar
+Switch company | Skift firma | Skift fyritøku
+Switch to it now | Skift til det nu | Skift til hana nú
+TO PAY | AT BETALE | AT GJALDA
+Tap to switch | Tryk for at skifte | Trýst fyri at skifta
+Test e-mail sent to {0} ✓ | Test-e-mail sendt til {0} ✓ | Royndarteldubræv sent til {0} ✓
+The PIN needs at least 4 digits. | Pinkoden skal have mindst 4 cifre. | PIN-kotan má hava í minsta lagi 4 tøl.
+The PIN, pattern or password you use to unlock the device | Den pinkode, det mønster eller den adgangskode, du låser enheden op med | PIN-kotan, mynstrið ella loyniorðið, tú letur eindina upp við
+The app lock is switched off, because this device has nothing else to unlock with. | Applåsen slås fra, fordi denne enhed ikke har andet at låse op med. | Applásurin verður sløktur, tí hendan eindin hevur einki annað at lata upp við.
+The app lock keeps using the other unlock methods. | Applåsen bruger fortsat de andre oplåsningsmetoder. | Applásurin heldur fram at brúka hinar háttirnar at lata upp.
+The lines as a spreadsheet | Linjerne som regneark | Linjurnar sum rokniark
+The two PINs are not the same. | De to pinkoder er ikke ens. | Tær báðar PIN-koturnar eru ikki tær somu.
+Then every (days) | Derefter hver (dage) | Síðan hvønn (dagar)
+This is a supplier bill | Dette er en leverandørregning | Hetta er ein veitararokning
+Tip: switch quickly with the company button at the top of the Home screen. | Tip: skift hurtigt med firmaknappen øverst på startskærmen. | Ráð: skift skjótt við fyritøkuknøttinum ovast á heimaskíggjanum.
+Too easy to guess — avoid 1111 or 1234. | For let at gætte — undgå 1111 eller 1234. | Ov lætt at gita — sleppa undan 1111 ella 1234.
+Too many wrong PINs — sign in with your password. | For mange forkerte pinkoder — log ind med din adgangskode. | Ov nógvar skeivar PIN-kotur — rita inn við loyniorðinum.
+Total in {0}: {1}. Reports and tax use this rate. | Total i {0}: {1}. Rapporter og moms bruger denne kurs. | Íalt í {0}: {1}. Frágreiðingar og MVG brúka henda kursin.
+Track the due date and whether you've paid it. | Hold styr på forfaldsdatoen, og om du har betalt. | Fylg við gjalddegnum, og um tú hevur goldið.
+Trip | Tur | Ferð
+Trips | Ture | Ferðir
+Typing a wrong PIN 5 times signs you out — then only your password opens the data. | Skriver du en forkert pinkode 5 gange, logges du ud — så kan kun din adgangskode åbne dataene. | Skrivar tú skeiva PIN-kotu 5 ferðir, verður tú ritað/ur út — tá kann bara loyniorðið lata dáturnar upp.
+USD | USD | USD
+Unlock Ledgerly Pro | Lås Ledgerly Pro op | Lat Ledgerly Pro upp
+Unlock with | Lås op med | Lat upp við
+Unnamed company | Unavngivet firma | Ónevnd fyritøka
+Unpaid bill | Ubetalt regning | Ógoldin rokning
+Untitled project | Unavngivet projekt | Ónevnd verkætlan
+Update | Opdatér | Dagfør
+Use PIN | Brug pinkode | Brúka PIN-kotu
+Use fingerprint or face | Brug fingeraftryk eller ansigt | Brúka fingramerki ella andlit
+Use the device's screen lock | Brug enhedens skærmlås | Brúka skíggjalásin á eindini
+Use your fingerprint or face | Brug dit fingeraftryk eller ansigt | Brúka fingramerkið ella andlitið
+Used for new trips in the mileage log. In Denmark the tax-free rate is set every year. | Bruges til nye ture i kørselsbogen. I Danmark fastsættes den skattefri sats hvert år. | Brúkt til nýggjar ferðir í koyribókini. Í Danmark verður skattfría satsurin ásettur hvørt ár.
+User name | Brugernavn | Brúkaranavn
+Warn at | Advar ved | Ávara við
+Week of {0} | Ugen fra {0} | Vikan frá {0}
+Work in | Arbejd i | Arbeið í
+Works on every device, also without fingerprint | Virker på alle enheder, også uden fingeraftryk | Virkar á øllum eindum, eisini uttan fingramerki
+Wrong PIN — {0} tries left | Forkert pinkode — {0} forsøg tilbage | Skeiv PIN-kota — {0} royndir eftir
+Year-end pack | Årsafslutningspakke | Ársuppgerðarpakki
+You have {0} companies. Switch this on again to see and use them — nothing has been deleted. | Du har {0} firmaer. Slå dette til igen for at se og bruge dem — intet er slettet. | Tú hevur {0} fyritøkur. Tendra hetta aftur fyri at síggja og brúka tær — einki er strikað.
+You'll see “Seen” when the customer opens it. | Du ser “Set”, når kunden åbner den. | Tú sært “Sædd”, tá ið kundin letur hana upp.
+Your Ledgerly password | Din Ledgerly-adgangskode | Ledgerly-loyniorð títt
+Your Peppol ID or EAN number (optional) | Dit Peppol-ID eller EAN-nummer (valgfrit) | Títt Peppol-ID ella EAN-nummar (valfrítt)
+Your e-mail address | Din e-mailadresse | Tín teldupostadressa
+Your mail account | Din mailkonto | Teldupostkonta tín
+automatic | automatisk | sjálvvirkandi
+billed | faktureret | roknað
+profit | overskud | vinningur
+{0} active | {0} aktive | {0} virknar
+{0} active — group quotes, invoices, expenses and trips | {0} aktive — saml tilbud, fakturaer, udgifter og ture | {0} virknar — savna tilboð, rokningar, útreiðslur og ferðir
+{0} bills to pay | {0} regninger at betale | {0} rokningar at gjalda
+{0} companies · working in {1} | {0} firmaer · arbejder i {1} | {0} fyritøkur · arbeiðir í {1}
+{0} fields on customers and documents | {0} felter på kunder og dokumenter | {0} teigar á kundum og skjølum
+{0} in stock | {0} på lager | {0} á goymslu
+{0} km in {1} | {0} km i {1} | {0} km í {1}
+{0} of {1} | {0} af {1} | {0} av {1}
+{0} of {1} budget invoiced | {0} af {1} budget faktureret | {0} av {1} fíggjarætlan roknað
+{0} open | {0} åbne | {0} opnar
+{0} overdue | {0} forfaldne | {0} farnar um gjalddag
+{0} unpaid | {0} ubetalte | {0} ógoldnar
+{0} — year-end {1} | {0} — årsafslutning {1} | {0} — ársuppgerð {1}
+Delete {0}? | Slet {0}? | Strika {0}?
+Rename company | Omdøb firma | Nýnevn fyritøku

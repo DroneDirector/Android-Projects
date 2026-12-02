@@ -393,7 +393,8 @@ class Vault(
         val uploaded = o.optJSONArray("uploaded").toSet().toMutableSet()
         val local = attachDir.listFiles()?.filter { it.isFile }?.map { it.name }?.toSet() ?: emptySet()
         (local - uploaded).forEach { n ->
-            cloud.uploadFile(s, n, Crypto.encrypt(Crypto.keyOf(key), File(attachDir, n).readBytes()))
+            val plain = st.attachmentBytes(n) ?: return@forEach
+            cloud.uploadFile(s, n, Crypto.encrypt(Crypto.keyOf(key), plain))
             uploaded += n
         }
         (uploaded - local).forEach { n -> runCatching { cloud.deleteFile(s, n) }; uploaded -= n }
@@ -416,7 +417,10 @@ class Vault(
         val names = runCatching { cloud.listFiles(s) }.getOrDefault(emptyList())
         names.forEach { n ->
             val f = File(attachDir, File(n).name)
-            if (!f.exists()) runCatching { f.writeBytes(Crypto.decrypt(Crypto.keyOf(key), cloud.downloadFile(s, n))) }
+            if (!f.exists()) runCatching {
+                val plain = Crypto.decrypt(Crypto.keyOf(key), cloud.downloadFile(s, n))
+                store?.putAttachment(f.name, plain) ?: f.writeBytes(plain)
+            }
         }
         val o = acct()
         o.put("version", remote.version); o.put("uploaded", JSONArray(names))
@@ -468,7 +472,10 @@ class Vault(
             dir = attachDir,
             read = { if (dataFile.exists()) String(Crypto.decrypt(k, dataFile.readBytes())) else null },
             write = { json -> atomicWrite(dataFile, Crypto.encrypt(k, json.toByteArray())); schedulePush() },
+            seal = { Crypto.encrypt(k, it) },
+            unseal = { Crypto.decrypt(k, it) },
         )
+        runCatching { st.sealAttachments() }
         store = st
         return st
     }

@@ -29,6 +29,8 @@ interface PlatformApi {
     val pdf: PdfFactory
     fun pdfPageCount(f: File): Int
     fun pdfPage(f: File, index: Int, widthPx: Int): ImageBitmap?
+    /** One PDF page as a PNG or JPEG file (white background), [widthPx] wide. */
+    fun pdfPageImage(f: File, index: Int, widthPx: Int, jpeg: Boolean): ByteArray?
     /** Phone: share sheet (e-mail, Drive…). PC: e-mail with the file attached when possible, else save + open the mail program. */
     fun share(f: File, mime: String, subject: String = "", text: String = "", email: String = "")
     fun print(f: File, jobName: String)
@@ -54,8 +56,14 @@ interface PlatformApi {
     suspend fun readReceiptText(bytes: ByteArray): String
 
     // ---------- security ----------
+    /** The device has a screen lock (PIN, pattern, password) that can unlock Ledgerly. */
     val canAppLock: Boolean
+    /** Unlock with the device's screen lock (fingerprint/face allowed too). */
     fun promptUnlock(onSuccess: () -> Unit)
+    /** A fingerprint or face is set up on this device. */
+    val canBiometric: Boolean get() = false
+    /** Fingerprint / face only. */
+    fun promptBiometric(onSuccess: () -> Unit) {}
     val canBlockScreenshots: Boolean
 
     // ---------- navigation ----------
@@ -71,6 +79,10 @@ interface PlatformApi {
     fun downloadUpdate(r: Updates.Release, progress: (Float) -> Unit): File
     /** Returns a message when something must happen first (e.g. allow installs), else starts the install. */
     fun installUpdate(f: File): String?
+
+    // ---------- home-screen widget (phone only) ----------
+    /** Saves the small summary the home-screen widget shows. */
+    fun publishSummary(st: Store, hideAmounts: Boolean) {}
 }
 
 interface RemindersApi {
@@ -94,6 +106,8 @@ class AppSession {
     var locked by mutableStateOf(false)
     /** An invoice to open (from a reminder notification). */
     var pendingDoc by mutableStateOf<String?>(null)
+    /** A screen to open (from the home-screen widget), as Route.encode text. */
+    var pendingRoute by mutableStateOf<String?>(null)
     var stoppedAt = 0L
 }
 
@@ -101,7 +115,7 @@ class AppSession {
 fun PlatformApi.invoicePdf(d: com.dronedirector.ledgerly.core.Doc, st: Store): File =
     com.dronedirector.ledgerly.core.pdf.InvoiceLayout.write(
         pdf, File(workDir, com.dronedirector.ledgerly.core.pdf.InvoiceLayout.fileName(d)),
-        d, st.company, st.customer(d.customerId), st.logoFile()?.readBytes(),
+        d, st.company, st.customer(d.customerId), st.logoBytes(),
     )
 
 /** A file in the work folder with [bytes] (for sharing exports). */

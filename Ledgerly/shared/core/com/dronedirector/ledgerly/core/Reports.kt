@@ -64,7 +64,7 @@ object Reports {
         val docs = st.docs.filter { counted(it) && p.contains(it.issueDate) }
         val byRate = mutableMapOf<Double, Pair<Double, Double>>()
         docs.forEach { d ->
-            val f = (1 - d.discountPct / 100.0) * sign(d)
+            val f = (1 - d.discountPct / 100.0) * sign(d) * d.exchangeRate
             d.items.groupBy { it.taxRate }.forEach { (rate, list) ->
                 val base = list.sumOf { it.net } * f
                 val cur = byRate[rate] ?: (0.0 to 0.0)
@@ -94,12 +94,16 @@ object Reports {
     /** All amounts excl. MVG, except [received] / [paidOut] (cash actually in and out, incl. MVG). */
     fun pnl(st: Store, p: Period): Pnl {
         val docs = st.docs.filter { counted(it) && p.contains(it.issueDate) }
-        val sales = docs.filter { it.type == DocType.INVOICE }.sumOf { it.net }
-        val credits = docs.filter { it.type == DocType.CREDIT_NOTE }.sumOf { it.net }
+        val sales = docs.filter { it.type == DocType.INVOICE }.sumOf { it.toBase(it.net) }
+        val credits = docs.filter { it.type == DocType.CREDIT_NOTE }.sumOf { it.toBase(it.net) }
         val exp = st.expenses.filter { p.contains(it.date) }
-        val byCat = exp.groupBy { it.category }.map { (c, l) -> c to r2(l.sumOf { it.net }) }.sortedByDescending { it.second }
-        val received = st.docs.filter { it.type == DocType.INVOICE }.flatMap { it.payments }.filter { p.contains(it.date) }.sumOf { it.amount }
-        return Pnl(r2(sales), r2(credits), byCat, r2(received), r2(exp.sumOf { it.amount }))
+        val km = st.trips.filter { p.contains(it.date) }.sumOf { it.amount }
+        val byCat = (exp.groupBy { it.category }.map { (c, l) -> c to r2(l.sumOf { it.net }) } +
+            (if (km > 0) listOf("Mileage" to r2(km)) else emptyList())).sortedByDescending { it.second }
+        val received = st.docs.filter { it.type == DocType.INVOICE }
+            .flatMap { d -> d.payments.map { it.date to d.toBase(it.amount) } }.filter { p.contains(it.first) }.sumOf { it.second }
+        val paidOut = st.expenses.filter { e -> if (e.isBill) e.paid && p.contains(e.paidDate ?: e.date) else p.contains(e.date) }.sumOf { it.amount }
+        return Pnl(r2(sales), r2(credits), byCat, r2(received), r2(paidOut))
     }
 
     /** Result per month inside the period (for the chart). */
@@ -131,7 +135,7 @@ object Reports {
             list.forEach { d ->
                 val late = now - d.dueDate
                 val i = when { late <= 0 -> 0; late <= 30 -> 1; late <= 60 -> 2; late <= 90 -> 3; else -> 4 }
-                b[i] += d.balance
+                b[i] += d.toBase(d.balance)
             }
             AgingRow(st.customer(cid)?.name ?: "No customer", b, list.size)
         }.sortedByDescending { it.total }
@@ -142,8 +146,44 @@ object Reports {
     fun byCustomer(st: Store, p: Period): List<Pair<String, Double>> =
         st.docs.filter { counted(it) && p.contains(it.issueDate) }
             .groupBy { it.customerId }
-            .map { (cid, l) -> (st.customer(cid)?.name ?: "No customer") to r2(l.sumOf { it.net * sign(it) }) }
+            .map { (cid, l) -> (st.customer(cid)?.name ?: "No customer") to r2(l.sumOf { it.toBase(it.net) * sign(it) }) }
             .sortedByDescending { it.second }
+
+    // ---------------- cash-flow forecast ----------------
+
+    data class Week(val start: Long, val inflow: Double, val outflow: Double, val balance: Double, val items: List<Pair<String, Double>>)
+
+    /**
+     * Expected money in and out per week for the next [weeks] weeks: open invoices by due date,
+     * recurring invoices on their schedule, and unpaid supplier bills by due date. Anything
+     * already overdue is placed in the first week. Starts from the bank balance you entered.
+     */
+    fun cashFlow(st: Store, weeks: Int = 13, now: Long = today()): List<Week> {
+        val end = now + weeks * 7L
+        val events = mutableListOf<Triple<Long, Double, String>>() // day, amount (+in / −out), label
+        st.docs.filter { it.type == DocType.INVOICE && it.status == DocStatus.SENT && it.balance > 0.005 }
+            .forEach { events += Triple(maxOf(now, it.dueDate), it.toBase(it.balance), "${it.number} · ${st.customer(it.customerId)?.name ?: ""}") }
+        st.recurring.filter { it.active }.forEach { r ->
+            var d = r.nextDate
+            val total = r.items.groupBy { it.taxRate }.entries.sumOf { (rate, l) -> l.sumOf { it.net } * (1 - r.discountPct / 100.0) * (1 + rate / 100.0) }
+            var guard = 0
+            while (d <= end && guard++ < 60) {
+                if (r.endDate != null && d > r.endDate) break
+                if (d >= now) events += Triple(d + r.paymentTermsDays, r2(total), "Recurring · ${st.customer(r.customerId)?.name ?: r.name}")
+                d = r.frequency.next(d)
+            }
+        }
+        st.expenses.filter { it.unpaid }.forEach { events += Triple(maxOf(now, it.dueDate), -it.amount, "Bill · ${it.vendor} ${it.billNumber}".trim()) }
+        var bal = st.company.bankBalance
+        return (0 until weeks).map { w ->
+            val s0 = now + w * 7L
+            val inWeek = events.filter { it.first >= s0 && it.first < s0 + 7 }
+            val inn = inWeek.filter { it.second > 0 }.sumOf { it.second }
+            val out = -inWeek.filter { it.second < 0 }.sumOf { it.second }
+            bal += inn - out
+            Week(s0, r2(inn), r2(out), r2(bal), inWeek.map { it.third to it.second })
+        }
+    }
 
     // ---------------- CSV ----------------
 
@@ -171,5 +211,10 @@ object Reports {
         appendLine()
         appendLine("Unpaid invoices;" + agingLabels.joinToString(";") + ";Total")
         aging(st).forEach { a -> appendLine(a.customer.replace(";", ",") + ";" + a.buckets.joinToString(";") { n(it) } + ";" + n(a.total)) }
+        appendLine()
+        appendLine("Mileage;Date;From;To;Purpose;km;Rate;Amount")
+        st.trips.filter { p.contains(it.date) }.sortedBy { it.date }.forEach { t ->
+            appendLine(";${fmtDate(t.date)};${t.from.replace(";", ",")};${t.to.replace(";", ",")};${t.purpose.replace(";", ",")};${n(t.distance)};${n(t.rate)};${n(t.amount)}")
+        }
     }
 }

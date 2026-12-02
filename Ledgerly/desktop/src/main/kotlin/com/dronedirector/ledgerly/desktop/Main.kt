@@ -41,6 +41,7 @@ fun main() {
     val prefs = Prefs(FileKeyValue(java.io.File(dir, "settings.json")))
     I18n.setLanguage(prefs.appLanguage)
     val session = AppSession()
+    session.locked = prefs.appLock && prefs.hasPin
 
     application {
         val state = rememberWindowState(size = DpSize(1280.dp, 840.dp))
@@ -48,10 +49,20 @@ fun main() {
         Window(
             onCloseRequest = { vault.touchSession(); exitApplication() },
             state = state,
-            title = "Ledgerly",
+            title = "Ledgerly Pro",
             icon = painterResource("icon.png"),
         ) {
-            LaunchedEffect(Unit) { window.minimumSize = Dimension(420, 560) }
+            LaunchedEffect(Unit) {
+                window.minimumSize = Dimension(420, 560)
+                // App lock on PC: lock when Ledgerly Pro has been in the background long enough.
+                window.addWindowFocusListener(object : java.awt.event.WindowFocusListener {
+                    override fun windowLostFocus(e: java.awt.event.WindowEvent?) { session.stoppedAt = System.currentTimeMillis() }
+                    override fun windowGainedFocus(e: java.awt.event.WindowEvent?) {
+                        if (prefs.appLock && prefs.hasPin && session.store != null && session.stoppedAt > 0 &&
+                            System.currentTimeMillis() - session.stoppedAt >= prefs.lockAfterMin * 60_000L) session.locked = true
+                    }
+                })
+            }
             val platform = remember { DesktopPlatform(vault, prefs, session, { window }, { uiKey++ }) }
             LedgerlyTheme(prefs.theme) {
                 Box(Modifier.fillMaxSize()) {

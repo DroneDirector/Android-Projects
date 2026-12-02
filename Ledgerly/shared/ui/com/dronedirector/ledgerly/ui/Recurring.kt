@@ -262,13 +262,9 @@ fun RecurringEditScreen(ctx: Ctx, id: String?) {
             editItem = null; err = ""
         }
     }
-    if (confirmDelete) AlertDialog(
-        onDismissRequest = { confirmDelete = false },
-        title = { Text(tr("Delete this schedule?")) },
-        text = { Text(tr("No more invoices will be created. Invoices it already made are kept.")) },
-        confirmButton = { TextButton(onClick = { confirmDelete = false; existing?.let { st.deleteRecurring(it.id) }; ctx.nav.back() }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Cancel")) } },
-    )
+    if (confirmDelete) ConfirmDeleteDialog(ctx, tr("Delete this schedule?"),
+        tr("No more invoices will be created. Invoices it already made are kept."),
+        { confirmDelete = false }) { existing?.let { st.deleteRecurring(it.id) }; ctx.nav.back() }
 }
 
 // ======================= products & services =======================
@@ -278,6 +274,7 @@ fun ProductsScreen(ctx: Ctx) {
     val st = ctx.store
     var q by rememberSaveable { mutableStateOf("") }
     var editing by remember { mutableStateOf<Product?>(null) }
+    var deletingProduct by remember { mutableStateOf<Product?>(null) }
     val list = st.products.filter { q.isBlank() || it.name.contains(q, true) || it.sku.contains(q, true) || it.details.contains(q, true) }
         .sortedBy { it.name.lowercase() }
     Box(Modifier.fillMaxSize()) {
@@ -306,7 +303,14 @@ fun ProductsScreen(ctx: Ctx) {
                                 Text(listOf(p.sku, p.details).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "${st.company.taxName} ${fmtQty(p.taxRate)}%" },
                                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
-                            Text(fmtNum(p.price) + if (p.unit.isNotBlank()) " / ${p.unit}" else "", fontWeight = FontWeight.Bold)
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(fmtNum(p.price) + if (p.unit.isNotBlank()) " / ${p.unit}" else "", fontWeight = FontWeight.Bold)
+                                if (p.trackStock) {
+                                    val n = st.stockOf(p)
+                                    Text(trf("{0} in stock", fmtQty(n)), style = MaterialTheme.typography.labelSmall,
+                                        color = if (n <= p.lowStockAt) Rose else MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
                     }
                 }
@@ -341,15 +345,47 @@ fun ProductsScreen(ctx: Ctx) {
                     }
                     key(v) { NumField(tr("Tax rate"), p.taxRate, { p = p.copy(taxRate = it) }, Modifier.fillMaxWidth(), suffix = "%") }
                     Field(tr("Item no. / SKU (optional)"), p.sku, { p = p.copy(sku = it) })
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                        Text(tr("Keep track of stock"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        androidx.compose.material3.Switch(p.trackStock, { p = p.copy(trackStock = it) })
+                    }
+                    if (p.trackStock) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NumField(tr("Opening stock"), p.openingStock, { p = p.copy(openingStock = it) }, Modifier.weight(1f))
+                            NumField(tr("Warn at"), p.lowStockAt, { p = p.copy(lowStockAt = it) }, Modifier.weight(1f))
+                        }
+                        if (!isNew) {
+                            Text(trf("In stock now: {0}", fmtQty(st.stockOf(p))), fontWeight = FontWeight.SemiBold)
+                            var adj by remember(p0.id) { mutableStateOf(0.0) }
+                            var note by remember(p0.id) { mutableStateOf("") }
+                            var av by remember(p0.id) { mutableIntStateOf(0) }
+                            key(av) { NumField(tr("Adjust stock (+ received, − used/broken)"), adj, { adj = it }, Modifier.fillMaxWidth()) }
+                            Field(tr("Note (optional)"), note, { note = it })
+                            TextButton(onClick = {
+                                if (adj != 0.0) {
+                                    p = p.copy(adjustments = p.adjustments + com.dronedirector.ledgerly.core.StockAdjustment(qty = adj, note = note))
+                                    adj = 0.0; note = ""; av++
+                                }
+                            }) { Text(tr("Add adjustment")) }
+                            p.adjustments.takeLast(5).reversed().forEach { a ->
+                                Text("${com.dronedirector.ledgerly.core.fmtDate(a.date)} · ${if (a.qty > 0) "+" else ""}${fmtQty(a.qty)}${if (a.note.isNotBlank()) " · ${a.note}" else ""}",
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = { Button(onClick = { if (p.name.isNotBlank()) { st.saveProduct(p); editing = null } }) { Text(tr("Save")) } },
             dismissButton = {
                 Row {
-                    if (!isNew) TextButton(onClick = { st.deleteProduct(p.id); editing = null }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
+                    if (!isNew) TextButton(onClick = { deletingProduct = p }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
                     TextButton(onClick = { editing = null }) { Text(tr("Cancel")) }
                 }
             },
         )
+    }
+    deletingProduct?.let { p ->
+        ConfirmDeleteDialog(ctx, trf("Delete {0}?", p.name), tr("It's removed from your saved products. Documents that already use it keep their lines."),
+            { deletingProduct = null }) { st.deleteProduct(p.id); editing = null }
     }
 }

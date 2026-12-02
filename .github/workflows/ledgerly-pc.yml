@@ -62,15 +62,15 @@ jobs:
           VER="1.0.${{ github.run_number }}"
           awk '/^## Unreleased/{f=1;next} /^## /{if(f)exit} f' ../CHANGELOG.md | sed '/^[[:space:]]*$/d' > notes.txt || true
           {
-            echo "## Ledgerly for Windows $VER"
+            echo "## Ledgerly Pro for Windows $VER"
             echo
-            echo "**Install:** download **Ledgerly-PC-$VER.msi** below and open it. It installs for your Windows user (no admin needed) and adds Ledgerly to the Start menu."
+            echo "**Install:** download **Ledgerly-PC-$VER.msi** below and open it. It installs for your Windows user (no admin needed) and adds Ledgerly Pro to the Start menu."
             echo "Sign in with your Ledgerly Cloud account to get everything from your phone, or restore a backup file."
             echo
             cat notes.txt
           } > release-notes.md
           gh release create "ledgerly-pc-$VER" "Ledgerly-PC-$VER.msi" "Ledgerly-PC-$VER.msi.sha256" \
             -R "${{ github.repository }}" \
-            --title "Ledgerly for Windows $VER" \
+            --title "Ledgerly Pro for Windows $VER" \
             --notes-file release-notes.md \
             --latest=false

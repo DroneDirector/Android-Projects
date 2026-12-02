@@ -56,6 +56,9 @@ import com.dronedirector.ledgerly.core.Vault
 import com.dronedirector.ledgerly.core.Store
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 
 sealed interface Route {
     data object Home : Route
@@ -76,18 +79,29 @@ sealed interface Route {
     data object Recovery : Route
     data object TwoStep : Route
     data object Expenses : Route
-    data class ExpenseEdit(val id: String?, val scan: Boolean = false) : Route
+    data class ExpenseEdit(val id: String?, val scan: Boolean = false, val bill: Boolean = false, val project: String = "") : Route
     data object Products : Route
     data object Reports : Route
     data class RecurringEdit(val id: String?) : Route
+    data object Companies : Route
+    data object Projects : Route
+    data class ProjectView(val id: String) : Route
+    data class ProjectEdit(val id: String?) : Route
+    data class TripEdit(val id: String?, val project: String = "") : Route
+    data object EmailSettings : Route
+    data object CustomFields : Route
 
     companion object {
         fun encode(r: Route): String = when (r) {
             Home -> "home"; Customers -> "customers"; More -> "more"; Company -> "company"
             InvoiceSettings -> "invset"; Templates -> "templates"; Backup -> "backup"; Account -> "account"
             Security -> "security"; Updates -> "updates"; Recovery -> "recovery"; TwoStep -> "twostep"
-            Expenses -> "expenses"; Products -> "products"; Reports -> "reports"
-            is ExpenseEdit -> "expedit|${r.id ?: "-"}"
+            Expenses -> "expenses"; Products -> "products"; Reports -> "reports"; Companies -> "companies"
+            Projects -> "projects"; EmailSettings -> "emailset"; CustomFields -> "customfields"
+            is ProjectView -> "projview|${r.id}"
+            is ProjectEdit -> "projedit|${r.id ?: "-"}"
+            is TripEdit -> "tripedit|${r.id ?: "-"}|${r.project.ifBlank { "-" }}"
+            is ExpenseEdit -> "expedit|${r.id ?: "-"}|${if (r.bill) "b" else "-"}|${r.project.ifBlank { "-" }}|${if (r.scan) "s" else "-"}"
             is RecurringEdit -> "recedit|${r.id ?: "-"}"
             is Sales -> "sales|${r.type.name}"
             is DocView -> "docview|${r.id}"
@@ -103,8 +117,12 @@ sealed interface Route {
                 "home" -> Home; "customers" -> Customers; "more" -> More; "company" -> Company
                 "invset" -> InvoiceSettings; "templates" -> Templates; "backup" -> Backup; "account" -> Account
                 "security" -> Security; "updates" -> Updates; "recovery" -> Recovery; "twostep" -> TwoStep
-                "expenses" -> Expenses; "products" -> Products; "reports" -> Reports
-                "expedit" -> ExpenseEdit(opt(1))
+                "expenses" -> Expenses; "products" -> Products; "reports" -> Reports; "companies" -> Companies
+                "projects" -> Projects; "emailset" -> EmailSettings; "customfields" -> CustomFields
+                "projview" -> ProjectView(p[1])
+                "projedit" -> ProjectEdit(opt(1))
+                "tripedit" -> TripEdit(opt(1), opt(2) ?: "")
+                "expedit" -> ExpenseEdit(opt(1), bill = opt(2) == "b", project = opt(3) ?: "", scan = opt(4) == "s")
                 "recedit" -> RecurringEdit(opt(1))
                 "sales" -> Sales(DocType.valueOf(p[1]))
                 "docview" -> DocView(p[1])
@@ -152,6 +170,8 @@ fun LedgerlyApp(platform: PlatformApi) {
     // The session outlives windows, so a recreated window just picks it up.
     var checked by remember { mutableStateOf(app.store != null) }
     LaunchedEffect(Unit) {
+        // PDFs and exports made for sharing are temporary: don't leave readable copies lying around.
+        if (prefs.flag("cleanTemp")) withContext(Dispatchers.IO) { runCatching { platform.workDir.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 60 * 60_000L) it.deleteRecursively() } } }
         if (app.store == null) app.store = withContext(Dispatchers.IO) { vault.resume() }
         checked = true
     }
@@ -159,7 +179,9 @@ fun LedgerlyApp(platform: PlatformApi) {
     when {
         !checked -> Box(Modifier.fillMaxSize().background(HeroGradient))
         s == null -> AuthScreen(platform) { app.store = it; app.locked = false }
-        app.locked -> LockScreen(platform)
+        app.locked -> LockScreen(platform) {
+            vault.signOut(); prefs.putNavStack(""); platform.reminders?.clear(); app.store = null; app.locked = false
+        }
         else -> {
             val ctx = remember(s) {
                 val saved = prefs.navStack.split("\n").mapNotNull { Route.decode(it) }
@@ -167,11 +189,15 @@ fun LedgerlyApp(platform: PlatformApi) {
                         when (r) {
                             is Route.DocView -> s.doc(r.id) != null
                             is Route.CustomerView -> s.customer(r.id) != null
+                            is Route.ProjectView -> s.project(r.id) != null
                             else -> true
                         }
                     }
                 val nav = Nav(saved) { st -> prefs.putNavStack(st.joinToString("\n") { Route.encode(it) }) }
-                Ctx(platform, s, nav) { vault.signOut(); prefs.putNavStack(""); platform.reminders?.clear(); app.store = null }
+                Ctx(platform, s, nav) {
+                    vault.signOut(); prefs.putNavStack(""); platform.reminders?.clear(); app.store = null
+                    if (prefs.flag("cleanTemp")) runCatching { platform.workDir.listFiles()?.forEach { it.deleteRecursively() } }
+                }
             }
             MainShell(ctx)
         }
@@ -179,19 +205,97 @@ fun LedgerlyApp(platform: PlatformApi) {
 }
 
 @Composable
-private fun LockScreen(platform: PlatformApi) {
-    LaunchedEffect(Unit) { platform.promptUnlock { platform.session.locked = false } }
-    Box(Modifier.fillMaxSize().background(HeroGradient), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(64.dp))
-            Text(tr("Ledgerly is locked"), style = MaterialTheme.typography.headlineMedium, color = Color.White)
-            Button(onClick = { platform.promptUnlock { platform.session.locked = false } },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) {
-                Text(tr("Unlock"))
+private fun LockScreen(platform: PlatformApi, signOut: () -> Unit) {
+    val prefs = platform.prefs
+    val session = platform.session
+    val bio = prefs.useBiometric && platform.canBiometric
+    val device = prefs.useDeviceLock && platform.canAppLock
+    val pinOn = prefs.hasPin
+    var pin by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf("") }
+    var checking by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun unlocked() { prefs.resetPinFails(); session.locked = false }
+    LaunchedEffect(Unit) {
+        when {
+            bio -> platform.promptBiometric { unlocked() }
+            !pinOn && device -> platform.promptUnlock { unlocked() }
+            !pinOn && !device -> unlocked() // nothing this device can use: don't lock the user out
+        }
+    }
+    fun tryPin(p: String) {
+        checking = true
+        scope.launch {
+            val ok = withContext(Dispatchers.Default) { prefs.checkPin(p) }
+            checking = false
+            if (ok) unlocked() else {
+                pin = ""
+                val left = 5 - prefs.pinFails
+                if (left <= 0) { prefs.resetPinFails(); platform.toast(tr("Too many wrong PINs — sign in with your password.")); signOut() }
+                else err = trf("Wrong PIN — {0} tries left", left)
             }
         }
     }
+    Box(Modifier.fillMaxSize().background(HeroGradient), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(24.dp)) {
+            Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(56.dp))
+            Text(tr("Ledgerly Pro is locked"), style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            if (pinOn) {
+                Text(tr("Enter your app PIN"), color = Color.White.copy(alpha = 0.8f))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    repeat(maxOf(4, pin.length)) { i ->
+                        Box(Modifier.size(14.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(if (i < pin.length) Color.White else Color.White.copy(alpha = 0.25f)))
+                    }
+                }
+                if (err.isNotBlank()) Text(err, color = Color(0xFFFECACA))
+                val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "bio", "0", "del")
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    keys.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                            row.forEach { k ->
+                                Box(
+                                    Modifier.size(66.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(if (k == "bio" && !bio) Color.Transparent else Color.White.copy(alpha = 0.12f))
+                                        .clickable(enabled = !checking && !(k == "bio" && !bio)) {
+                                            when (k) {
+                                                "del" -> pin = pin.dropLast(1)
+                                                "bio" -> platform.promptBiometric { unlocked() }
+                                                else -> if (pin.length < 8) { pin += k; err = ""; if (pin.length >= 4) scope.launch {
+                                                    // Try automatically once the PIN could be complete (4–8 digits).
+                                                    kotlinx.coroutines.delay(350)
+                                                    if (pin.length >= 4 && !checking && pin.length == prefsPinLength(prefs)) tryPin(pin)
+                                                } }
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    when (k) {
+                                        "del" -> Text("⌫", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                                        "bio" -> if (bio) Text("☝", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                                        else -> Text(k, color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Button(onClick = { tryPin(pin) }, enabled = pin.length >= 4 && !checking,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) { Text(tr("Unlock")) }
+            } else {
+                if (bio) Button(onClick = { platform.promptBiometric { unlocked() } },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) { Text(tr("Use fingerprint or face")) }
+            }
+            if (device) androidx.compose.material3.TextButton(onClick = { platform.promptUnlock { unlocked() } }) {
+                Text(tr("Use the device's screen lock"), color = Color.White)
+            }
+            androidx.compose.material3.TextButton(onClick = signOut) { Text(tr("Forgot? Sign in with your password"), color = Color.White.copy(alpha = 0.8f)) }
+        }
+    }
 }
+
+/** Length of the saved PIN, so it unlocks as soon as the last digit is typed. */
+private fun prefsPinLength(p: Prefs): Int = p.pinLength
 
 @Composable
 private fun MainShell(ctx: Ctx) {
@@ -201,11 +305,19 @@ private fun MainShell(ctx: Ctx) {
     val st = ctx.store
     val rem = platform.reminders
     val askNotify = rem?.rememberAskPermission { ok -> if (ok) rem.check() }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(st.activeBook) {
         // Recurring invoices that are due.
         val made = st.runRecurring()
         if (made.isNotEmpty()) platform.toast(
             if (made.size == 1) trf("Recurring invoice {0} created", made[0].number) else trf("{0} recurring invoices created", made.size))
+        // Automatic payment reminders by e-mail (optional), and "seen" status of sent e-mails.
+        if (st.company.autoReminders && st.company.smtp.configured) {
+            val sent = withContext(Dispatchers.IO) {
+                runCatching { com.dronedirector.ledgerly.core.Mailer.runAutoReminders(st) { platform.invoicePdf(it, st) } }.getOrDefault(emptyList())
+            }
+            if (sent.isNotEmpty()) platform.toast(trf("Payment reminders sent: {0}", sent.joinToString(", ")))
+        }
+        withContext(Dispatchers.IO) { runCatching { com.dronedirector.ledgerly.core.Mailer.refreshSeen(st) } }
         // Daily payment reminders (phone).
         if (rem != null) {
             rem.schedule()
@@ -218,6 +330,16 @@ private fun MainShell(ctx: Ctx) {
     LaunchedEffect(st.docs, st.recurring) {
         rem?.saveSchedule(st)
         rem?.check()
+    }
+    val pendingRoute = platform.session.pendingRoute
+    LaunchedEffect(pendingRoute) {
+        if (pendingRoute != null) {
+            platform.session.pendingRoute = null
+            Route.decode(pendingRoute)?.let { nav.go(it) }
+        }
+    }
+    LaunchedEffect(st.docs, st.expenses, st.company, st.activeBook, ctx.prefs.hideAmounts) {
+        withContext(Dispatchers.IO) { runCatching { platform.publishSummary(st, ctx.prefs.hideAmounts) } }
     }
     val pending = platform.session.pendingDoc
     LaunchedEffect(pending) {
@@ -316,5 +438,12 @@ private fun Screen(r: Route, ctx: Ctx) {
         Route.Products -> ProductsScreen(ctx)
         Route.Reports -> ReportsScreen(ctx)
         is Route.RecurringEdit -> RecurringEditScreen(ctx, r.id)
+        Route.Companies -> CompaniesScreen(ctx)
+        Route.Projects -> ProjectsScreen(ctx)
+        is Route.ProjectView -> ProjectViewScreen(ctx, r.id)
+        is Route.ProjectEdit -> ProjectEditScreen(ctx, r.id)
+        is Route.TripEdit -> TripEditScreen(ctx, r)
+        Route.EmailSettings -> EmailSettingsScreen(ctx)
+        Route.CustomFields -> CustomFieldsScreen(ctx)
     }
 }

@@ -49,6 +49,8 @@ data class Company(
     val quotePrefix: String = "QUO-",
     val proposalPrefix: String = "PRO-",
     val creditPrefix: String = "CN-",
+    val poPrefix: String = "PO-",
+    val nextPoNo: Int = 1001,
     val nextInvoiceNo: Int = 1001,
     val nextQuoteNo: Int = 1001,
     val nextProposalNo: Int = 1001,
@@ -67,6 +69,30 @@ data class Company(
     val mvgPeriodMonths: Int = 2,
     /** Language of invoices, quotes etc.: "en", "da" or "fo" (customers can override). */
     val docLanguage: String = "en",
+    /** Your own extra fields on customers and documents. */
+    val customFields: List<CustomField> = emptyList(),
+    /** Mileage allowance per km (in [currency]). */
+    val mileageRate: Double = 0.0,
+    /** Sending e-mail from the app through your own mail account. */
+    val smtp: SmtpSettings = SmtpSettings(),
+    /** Show when a customer has opened an e-mailed invoice (needs Ledgerly Cloud). */
+    val emailTracking: Boolean = true,
+    val autoReminders: Boolean = false,
+    val autoFirstAfterDays: Int = 3,
+    val autoEveryDays: Int = 14,
+    val autoMaxCount: Int = 3,
+    /** Reminder fee added to an overdue invoice (0 = none), optionally with each automatic reminder. */
+    val reminderFee: Double = 0.0,
+    val autoAddFee: Boolean = false,
+    /** Late interest in % per month on overdue balances (0 = none). */
+    val lateInterestPct: Double = 0.0,
+    /** Bank balance you entered for the cash-flow forecast, and when. */
+    val bankBalance: Double = 0.0,
+    val bankBalanceDate: Long = 0L,
+    /** Your company's Peppol / EAN endpoint for e-invoices (optional). */
+    val peppolId: String = "",
+    /** Two-letter country code (FO = Faroe Islands), used in e-invoices. */
+    val countryCode: String = "FO",
     val template: String = TemplateId.CLASSIC.name,
     val accent: Long = Accents.first().argb,
 )
@@ -83,13 +109,29 @@ data class Customer(
     val created: Long = today(),
     /** Document language for this customer; blank = the company default. */
     val language: String = "",
-)
+    /** "customer", "supplier" or "both". */
+    val kind: String = "customer",
+    /** Default currency for this customer's documents; blank = the company currency. */
+    val currency: String = "",
+    /** EAN / GLN or Peppol ID for e-invoices (public customers). */
+    val peppolId: String = "",
+    /** Two-letter country code; blank = same as your company. */
+    val countryCode: String = "",
+    val custom: Map<String, String> = emptyMap(),
+) {
+    val isSupplier: Boolean get() = kind == "supplier" || kind == "both"
+    val isCustomer: Boolean get() = kind != "supplier"
+}
 
 enum class DocType(val title: String, val plural: String) {
     INVOICE("Invoice", "Invoices"),
     QUOTE("Quote", "Quotes"),
     PROPOSAL("Proposal", "Proposals"),
-    CREDIT_NOTE("Credit note", "Credit notes");
+    CREDIT_NOTE("Credit note", "Credit notes"),
+    PURCHASE_ORDER("Purchase order", "Purchase orders");
+
+    /** Sales documents (purchase orders go to suppliers). */
+    val isSales: Boolean get() = this != PURCHASE_ORDER
 
     /** In the app's language ([title] stays English for internal use). */
     val label: String get() = tr(title)
@@ -109,6 +151,8 @@ data class LineItem(
     val unitPrice: Double = 0.0,
     val taxRate: Double = 25.0,
     val discountPct: Double = 0.0,
+    /** The product this line came from (for stock). */
+    val productId: String = "",
 ) {
     val net: Double get() = r2(qty * unitPrice * (1 - discountPct / 100.0))
 }
@@ -145,9 +189,18 @@ data class Doc(
     val depositPct: Double = 0.0,
     /** Set when the invoice was made by a recurring profile. */
     val recurringId: String = "",
+    val projectId: String = "",
+    /** Company-currency units per 1 unit of [currency] (1.0 when it's the company currency). */
+    val exchangeRate: Double = 1.0,
+    val custom: Map<String, String> = emptyMap(),
+    /** E-mails sent from the app for this document (invoice and reminders). */
+    val sent: List<SentMail> = emptyList(),
     val created: Long = System.currentTimeMillis(),
 ) {
     val isDeposit: Boolean get() = depositOf.isNotBlank()
+    val reminderCount: Int get() = sent.count { it.kind == "reminder" }
+    /** Converts an amount in this document's currency to the company currency. */
+    fun toBase(v: Double): Double = r2(v * exchangeRate)
 
     val subtotal: Double get() = r2(items.sumOf { it.net })
     val discountAmount: Double get() = r2(subtotal * discountPct / 100.0)
@@ -215,8 +268,19 @@ data class Expense(
     val notes: String = "",
     val receiptPaths: List<String> = emptyList(),
     val created: Long = System.currentTimeMillis(),
+    val projectId: String = "",
+    /** A supplier bill to pay later (otherwise an expense that's already paid). */
+    val isBill: Boolean = false,
+    val billNumber: String = "",
+    val supplierId: String = "",
+    val dueDate: Long = today() + 14,
+    val paid: Boolean = true,
+    val paidDate: Long? = null,
+    /** The purchase order this bill came from. */
+    val purchaseOrderId: String = "",
 ) {
     val net: Double get() = r2(amount - taxAmount)
+    val unpaid: Boolean get() = isBill && !paid
 }
 
 /** Something you sell, ready to add to any document. */
@@ -228,9 +292,15 @@ data class Product(
     val price: Double = 0.0,
     val taxRate: Double = 25.0,
     val sku: String = "",
+    val trackStock: Boolean = false,
+    val openingStock: Double = 0.0,
+    val lowStockAt: Double = 0.0,
+    val adjustments: List<StockAdjustment> = emptyList(),
 ) {
-    fun toLine(): LineItem = LineItem(description = name, details = details, unit = unit, unitPrice = price, taxRate = taxRate)
+    fun toLine(): LineItem = LineItem(description = name, details = details, unit = unit, unitPrice = price, taxRate = taxRate, productId = id)
 }
+
+data class StockAdjustment(val id: String = newId(), val date: Long = today(), val qty: Double = 0.0, val note: String = "")
 
 enum class Frequency(val label: String, val months: Int, val days: Int) {
     WEEKLY("Every week", 0, 7),
@@ -274,3 +344,76 @@ fun fillTemplate(t: String, d: Doc, c: Company, customer: Customer?): String = t
     .replace("{customer}", customer?.contact?.ifBlank { null } ?: customer?.name ?: "")
     .replace("{total}", fmtMoney(d.total, d.currency)).replace("{balance}", fmtMoney(d.balance, d.currency))
     .replace("{due}", fmtDate(d.dueDate)).replace("{date}", fmtDate(d.issueDate))
+
+/** Your own extra field, e.g. "Project location" or "Flight permit no.". */
+data class CustomField(
+    val id: String = newId(),
+    val label: String = "",
+    /** "customer" or "document". */
+    val appliesTo: String = "document",
+    val onPdf: Boolean = true,
+)
+
+data class SmtpSettings(
+    val host: String = "",
+    val port: Int = 587,
+    /** "starttls" (port 587), "ssl" (port 465) or "none". */
+    val security: String = "starttls",
+    val user: String = "",
+    val password: String = "",
+    val fromName: String = "",
+    val fromEmail: String = "",
+    /** Send yourself a copy of every e-mail. */
+    val bccSelf: Boolean = false,
+) {
+    val configured: Boolean get() = host.isNotBlank() && fromEmail.contains("@")
+}
+
+data class SentMail(
+    val id: String = newId(),
+    val at: Long = System.currentTimeMillis(),
+    val to: String = "",
+    /** "document" or "reminder". */
+    val kind: String = "document",
+    /** Tracking token (blank when tracking was off). */
+    val token: String = "",
+    val auto: Boolean = false,
+    /** When the customer first opened it (0 = not seen yet / unknown). */
+    val openedAt: Long = 0,
+)
+
+enum class ProjectStatus(val label: String) { ACTIVE("Active"), DONE("Finished") }
+
+/** A job — e.g. one drone shoot — that quotes, invoices, expenses and trips can belong to. */
+data class Project(
+    val id: String = newId(),
+    val name: String = "",
+    val customerId: String = "",
+    val status: ProjectStatus = ProjectStatus.ACTIVE,
+    val budget: Double = 0.0,
+    val startDate: Long = today(),
+    val notes: String = "",
+)
+
+/** A business trip for the mileage log. */
+data class Trip(
+    val id: String = newId(),
+    val date: Long = today(),
+    val from: String = "",
+    val to: String = "",
+    val purpose: String = "",
+    val km: Double = 0.0,
+    /** Rate per km used for this trip (company currency). */
+    val rate: Double = 0.0,
+    val roundTrip: Boolean = false,
+    val projectId: String = "",
+    val customerId: String = "",
+    /** The invoice the trip was billed on, if any. */
+    val billedOn: String = "",
+) {
+    val distance: Double get() = if (roundTrip) km * 2 else km
+    val amount: Double get() = r2(distance * rate)
+}
+
+/** One of up to 10 companies in the account. [data] holds a non-active company's data (JSON). */
+data class Book(val id: String, val name: String, val data: String? = null)

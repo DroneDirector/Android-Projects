@@ -231,6 +231,7 @@ object InvoiceLayout {
                 DocType.QUOTE, DocType.PROPOSAL -> meta += L("Valid until") to fmtDate(doc.dueDate)
                 DocType.CREDIT_NOTE -> {}
                 DocType.PURCHASE_ORDER -> meta += L("Delivery by") to fmtDate(doc.dueDate)
+                DocType.SALES_RECEIPT -> doc.payments.firstOrNull()?.let { meta += L("Paid with") to L(it.method) }
             }
             doc.deliveryDate?.let { meta += L("Delivery date") to fmtDate(it) }
             if (doc.reference.isNotBlank()) meta += L("Reference") to doc.reference

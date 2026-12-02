@@ -26,12 +26,12 @@ class Prefs(context: Context) {
     var lastBackup by mutableStateOf(sp.getLong("lastBackup", 0L))
         private set
 
-    fun setTheme(v: String) { theme = v; sp.edit().putString("theme", v).apply() }
-    fun setAppLock(v: Boolean) { appLock = v; sp.edit().putBoolean("appLock", v).apply() }
-    fun setLockAfter(v: Int) { lockAfterMin = v; sp.edit().putInt("lockAfterMin", v).apply() }
-    fun setHideAmounts(v: Boolean) { hideAmounts = v; sp.edit().putBoolean("hideAmounts", v).apply() }
-    fun setBlockScreenshots(v: Boolean) { blockScreenshots = v; sp.edit().putBoolean("blockScreenshots", v).apply() }
-    fun setAutoUpdateCheck(v: Boolean) { autoUpdateCheck = v; sp.edit().putBoolean("autoUpdateCheck", v).apply() }
-    fun setBackupReminder(v: Boolean) { backupReminder = v; sp.edit().putBoolean("backupReminder", v).apply() }
+    fun putTheme(v: String) { theme = v; sp.edit().putString("theme", v).apply() }
+    fun putAppLock(v: Boolean) { appLock = v; sp.edit().putBoolean("appLock", v).apply() }
+    fun putLockAfter(v: Int) { lockAfterMin = v; sp.edit().putInt("lockAfterMin", v).apply() }
+    fun putHideAmounts(v: Boolean) { hideAmounts = v; sp.edit().putBoolean("hideAmounts", v).apply() }
+    fun putBlockScreenshots(v: Boolean) { blockScreenshots = v; sp.edit().putBoolean("blockScreenshots", v).apply() }
+    fun putAutoUpdateCheck(v: Boolean) { autoUpdateCheck = v; sp.edit().putBoolean("autoUpdateCheck", v).apply() }
+    fun putBackupReminder(v: Boolean) { backupReminder = v; sp.edit().putBoolean("backupReminder", v).apply() }
     fun markBackup() { lastBackup = System.currentTimeMillis(); sp.edit().putLong("lastBackup", lastBackup).apply() }
 }

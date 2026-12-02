@@ -135,7 +135,7 @@ fun SettingsScreen(ctx: Ctx) {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
                 Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("system" to "Automatic", "light" to "Light", "dark" to "Dark").forEach { (k, l) ->
-                        FilterChip(selected = ctx.prefs.theme == k, onClick = { ctx.prefs.setTheme(k) }, label = { Text(l) })
+                        FilterChip(selected = ctx.prefs.theme == k, onClick = { ctx.prefs.putTheme(k) }, label = { Text(l) })
                     }
                 }
                 HorizontalDivider()
@@ -446,7 +446,7 @@ fun BackupScreen(ctx: Ctx) {
                     colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text("Save backup to… (Drive, OneDrive, Dropbox, phone)") }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { askPw = "share" }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Send backup with another app") }
-                SwitchRow("Remind me every 30 days", "", ctx.prefs.backupReminder) { ctx.prefs.setBackupReminder(it) }
+                SwitchRow("Remind me every 30 days", "", ctx.prefs.backupReminder) { ctx.prefs.putBackupReminder(it) }
             }
             SectionCard("Restore") {
                 Text("Replace everything in the app with the contents of a backup file.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -698,20 +698,20 @@ fun SecurityScreen(ctx: Ctx) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionCard("App lock") {
                 SwitchRow("Lock with fingerprint, face or PIN", if (canLock) "Uses your phone's own screen lock" else "Set up a screen lock on your phone first", p.appLock && canLock) {
-                    if (canLock) p.setAppLock(it)
+                    if (canLock) p.putAppLock(it)
                 }
                 if (p.appLock) {
                     Text("Lock when the app has been in the background for", style = MaterialTheme.typography.bodyMedium)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(0 to "Immediately", 1 to "1 min", 5 to "5 min", 15 to "15 min", 60 to "1 hour").forEach { (m, l) ->
-                            FilterChip(selected = p.lockAfterMin == m, onClick = { p.setLockAfter(m) }, label = { Text(l) })
+                            FilterChip(selected = p.lockAfterMin == m, onClick = { p.putLockAfter(m) }, label = { Text(l) })
                         }
                     }
                 }
             }
             SectionCard("Privacy") {
-                SwitchRow("Hide amounts on overview screens", "Shows ••• instead of totals — handy in public", p.hideAmounts) { p.setHideAmounts(it) }
-                SwitchRow("Block screenshots", "Also hides Ledgerly in the recent-apps view", p.blockScreenshots) { p.setBlockScreenshots(it) }
+                SwitchRow("Hide amounts on overview screens", "Shows ••• instead of totals — handy in public", p.hideAmounts) { p.putHideAmounts(it) }
+                SwitchRow("Block screenshots", "Also hides Ledgerly in the recent-apps view", p.blockScreenshots) { p.putBlockScreenshots(it) }
             }
             SectionCard("How your data is protected") {
                 listOf(
@@ -785,7 +785,7 @@ fun UpdatesScreen(ctx: Ctx) {
                     if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(Icons.Filled.Refresh, null)
                     Spacer(Modifier.width(8.dp)); Text("Check now")
                 }
-                SwitchRow("Check automatically", "Looks for a new version each time the app opens", ctx.prefs.autoUpdateCheck) { ctx.prefs.setAutoUpdateCheck(it) }
+                SwitchRow("Check automatically", "Looks for a new version each time the app opens", ctx.prefs.autoUpdateCheck) { ctx.prefs.putAutoUpdateCheck(it) }
             }
             SectionCard("About") {
                 Row { Icon(Icons.Filled.Info, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text("Ledgerly by Azurafiles") }

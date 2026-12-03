@@ -177,7 +177,7 @@ fun SettingsScreen(ctx: Ctx) {
                 Icon(Icons.AutoMirrored.Filled.ExitToApp, null); Spacer(Modifier.width(8.dp)); Text(tr("Sign out"))
             }
             Text(
-                trf("Ledgerly Pro {0} · by Pixel Norma", ctx.platform.versionName),
+                trf("© Ledgerly Pro {0} · by Pixel Norma", ctx.platform.versionName),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
             )
@@ -950,7 +950,7 @@ fun UpdatesScreen(ctx: Ctx) {
                 SwitchRow(tr("Check automatically"), tr("Looks for a new version each time the app opens"), ctx.prefs.autoUpdateCheck) { ctx.prefs.putAutoUpdateCheck(it) }
             }
             SectionCard(tr("About")) {
-                Row { Icon(Icons.Filled.Info, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(tr("Ledgerly Pro by Pixel Norma")) }
+                Row { Icon(Icons.Filled.Info, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(tr("© Ledgerly Pro by Pixel Norma")) }
                 Row(Modifier.padding(top = 6.dp)) { Icon(Icons.Filled.Build, null, tint = Teal); Spacer(Modifier.width(8.dp)); Text(trf("Version {0} (build {1})", ctx.platform.versionName, current)) }
             }
         }

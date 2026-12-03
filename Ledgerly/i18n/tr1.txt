@@ -244,10 +244,10 @@ Ledgerly Cloud is on ✓ | Ledgerly Cloud er slået til ✓ | Ledgerly Cloud er 
 Ledgerly Cloud only ever receives encrypted data — not even the server can read your invoices. | Ledgerly Cloud modtager kun krypterede data — ikke engang serveren kan læse dine fakturaer. | Ledgerly Cloud fær bara bronglaðar dátur — ikki einaferð ambætarin kann lesa rokningar tínar.
 Ledgerly Cloud · {0} | Ledgerly Cloud · {0} | Ledgerly Cloud · {0}
 Ledgerly backup {0} | Ledgerly-backup {0} | Ledgerly-trygdarrit {0}
-Ledgerly Pro by Pixel Norma | Ledgerly Pro fra Pixel Norma | Ledgerly Pro frá Pixel Norma
+© Ledgerly Pro by Pixel Norma | © Ledgerly Pro fra Pixel Norma | © Ledgerly Pro frá Pixel Norma
 Ledgerly is locked | Ledgerly er låst | Ledgerly er læst
 Ledgerly key | Ledgerly-nøgle | Ledgerly-lykil
-Ledgerly Pro {0} · by Pixel Norma | Ledgerly Pro {0} · fra Pixel Norma | Ledgerly Pro {0} · frá Pixel Norma
+© Ledgerly Pro {0} · by Pixel Norma | © Ledgerly Pro {0} · fra Pixel Norma | © Ledgerly Pro {0} · frá Pixel Norma
 Let's set up your company | Lad os sætte dit firma op | Lat okkum seta fyritøku tína upp
 Light | Lys | Ljóst
 Line discount | Linjerabat | Linjuavsláttur

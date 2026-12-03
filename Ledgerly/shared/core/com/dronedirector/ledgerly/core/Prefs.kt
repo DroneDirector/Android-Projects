@@ -103,6 +103,30 @@ class Prefs(private val kv: KeyValue) {
         hasPin = true
     }
 
+    // ---------- unlock pattern (dots 1–9 in drawing order, stored only as a salted hash) ----------
+    var hasPattern by mutableStateOf(kv.getString("patternHash", "").isNotBlank())
+        private set
+
+    fun setPattern(seq: String?) {
+        if (seq.isNullOrBlank()) { kv.putString("patternHash", ""); kv.putString("patternSalt", ""); hasPattern = false; return }
+        val salt = Crypto.random(16)
+        val h = Crypto.deriveKey("pattern:$seq".toCharArray(), salt, 60_000).encoded
+        kv.putString("patternSalt", java.util.Base64.getEncoder().encodeToString(salt))
+        kv.putString("patternHash", java.util.Base64.getEncoder().encodeToString(h))
+        kv.putInt("pinFails", 0)
+        hasPattern = true
+    }
+
+    /** Checks the pattern; wrong tries count together with wrong PINs. */
+    fun checkPattern(seq: String): Boolean {
+        val salt = runCatching { java.util.Base64.getDecoder().decode(kv.getString("patternSalt", "")) }.getOrNull() ?: return false
+        val want = runCatching { java.util.Base64.getDecoder().decode(kv.getString("patternHash", "")) }.getOrNull() ?: return false
+        val got = Crypto.deriveKey("pattern:$seq".toCharArray(), salt, 60_000).encoded
+        val ok = java.security.MessageDigest.isEqual(want, got)
+        kv.putInt("pinFails", if (ok) 0 else kv.getInt("pinFails", 0) + 1)
+        return ok
+    }
+
     /** Checks the PIN; counts wrong tries. */
     fun checkPin(pin: String): Boolean {
         val salt = runCatching { java.util.Base64.getDecoder().decode(kv.getString("pinSalt", "")) }.getOrNull() ?: return false

@@ -26,6 +26,6 @@ class LedgerlyApplication : Application() {
         prefs = Prefs(AndroidPlatform.keyValue(this, "ledgerly_prefs"))
         I18n.setLanguage(prefs.appLanguage)
         com.dronedirector.ledgerly.core.Formats.datePattern = prefs.datePattern
-        session.locked = prefs.appLock
+        // Locking on a fresh start is decided in MainActivity (it can tell a new start from a return).
     }
 }

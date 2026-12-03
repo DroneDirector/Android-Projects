@@ -837,7 +837,11 @@ fun SecurityScreen(ctx: Ctx) {
                 val canBio = remember { ctx.platform.canBiometric }
                 var pinDialog by remember { mutableStateOf(false) }
                 var removePin by remember { mutableStateOf(false) }
-                SwitchRow(tr("Lock Ledgerly Pro"), tr("An extra layer on top of your password: unlock with your password, app PIN, fingerprint or face, or the device's screen lock."), p.appLock) {
+                var patternDialog by remember { mutableStateOf(false) }
+                var removePattern by remember { mutableStateOf(false) }
+                Text(tr("When Ledgerly Pro has been fully closed, it always asks you to unlock when you open it again. Just minimizing it doesn't — unless you switch that on below."),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SwitchRow(tr("Also lock when minimized"), tr("Ask to unlock every time you come back to Ledgerly Pro from another app or the taskbar"), p.appLock) {
                     p.putAppLock(it)
                 }
                 HorizontalDivider(Modifier.padding(vertical = 6.dp))
@@ -851,22 +855,35 @@ fun SecurityScreen(ctx: Ctx) {
                     TextButton(onClick = { pinDialog = true }) { Text(if (p.hasPin) tr("Change") else tr("Set PIN")) }
                     if (p.hasPin) TextButton(onClick = { removePin = true }) { Text(tr("Remove")) }
                 }
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Unlock pattern"), style = MaterialTheme.typography.titleMedium)
+                        Text(if (p.hasPattern) tr("On — draw it to unlock") else tr("Connect dots in your own order — quick and works on every device"),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { patternDialog = true }) { Text(if (p.hasPattern) tr("Change") else tr("Set pattern")) }
+                    if (p.hasPattern) TextButton(onClick = { removePattern = true }) { Text(tr("Remove")) }
+                }
+                if (patternDialog) PatternSetupDialog({ patternDialog = false }) { seq -> p.setPattern(seq); patternDialog = false; ctx.platform.toast(tr("Unlock pattern saved ✓")) }
+                if (removePattern) ConfirmDeleteDialog(ctx, tr("Remove the unlock pattern?"),
+                    tr("The app lock keeps using the other unlock methods — your password always works."),
+                    { removePattern = false }) { p.setPattern(null) }
                 if (canBio) SwitchRow(tr("Fingerprint or face"), tr("Found on this device"), p.useBiometric) { p.putUseBiometric(it) }
                 else Text(tr("Fingerprint / face: not available on this device — it won't be used here."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
                 if (canLock) SwitchRow(tr("Device screen lock"), tr("The PIN, pattern or password you use to unlock the device"), p.useDeviceLock) { p.putUseDeviceLock(it) }
                 else if (!ctx.platform.isDesktop) Text(tr("Device screen lock: none is set up on this device."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 6.dp))
-                Text(tr("Your Ledgerly password always unlocks too. Typing a wrong PIN 5 times signs you out — then only your password opens the data."),
+                Text(tr("Your Ledgerly password always unlocks too. 5 wrong PINs or patterns in a row sign you out — then only your password opens the data."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (pinDialog) PinSetupDialog({ pinDialog = false }) { pin -> p.setPin(pin); p.putAppLock(true); pinDialog = false; ctx.platform.toast(tr("App PIN saved ✓")) }
+                if (pinDialog) PinSetupDialog({ pinDialog = false }) { pin -> p.setPin(pin); pinDialog = false; ctx.platform.toast(tr("App PIN saved ✓")) }
                 if (removePin) ConfirmDeleteDialog(ctx, tr("Remove the app PIN?"),
                     tr("The app lock keeps using the other unlock methods — your password always works."),
                     { removePin = false }) {
                     p.setPin(null)
                 }
                 if (p.appLock) {
-                    Text(tr("Lock when the app has been in the background for"), style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Lock after it has been minimized for"), style = MaterialTheme.typography.bodyMedium)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(0 to (if (ctx.platform.isDesktop) tr("When minimized") else tr("Immediately")), 1 to tr("1 min"), 5 to tr("5 min"), 15 to tr("15 min"), 60 to tr("1 hour")).forEach { (m, l) ->
                             FilterChip(selected = p.lockAfterMin == m, onClick = { p.putLockAfter(m) }, label = { Text(l) })

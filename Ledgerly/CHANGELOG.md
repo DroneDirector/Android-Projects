@@ -1,6 +1,10 @@
 # Ledgerly Pro changelog
 
 ## Unreleased
+- App lock: after Ledgerly Pro has been fully closed (swiped away, closed window or power button) it always asks you to unlock when you open it again. Minimizing doesn't, unless "Also lock when minimized" is switched on (Settings → Security & privacy)
+- Unlock pattern: draw a pattern of dots to unlock (Settings → Security & privacy → Unlock pattern), next to app PIN, password, fingerprint/face (where the device has it) and the device's screen lock. The lock screen lets you switch between them
+
+## Unreleased
 - Customer statements: on any customer, "Customer statement" makes a PDF of every invoice, credit note and payment with a running balance, the open invoices and an aging overview, which you can share, print or e-mail straight to the customer (in their language)
 - Bank import: choose a CSV or CAMT.053 file from your net bank, and Ledgerly Pro matches the payments in to invoices and payment links (by number, amount and name) and the payments out to supplier bills. Check the matches and record them all in one tap
 - Activity log: every created, changed, sent, paid or deleted invoice, customer, expense and setting is logged with who did it and when. Synced with shared companies, and found in the menu and under Settings

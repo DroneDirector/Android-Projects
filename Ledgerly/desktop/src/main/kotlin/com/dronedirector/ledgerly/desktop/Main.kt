@@ -42,7 +42,9 @@ fun main() {
     I18n.setLanguage(prefs.appLanguage)
     com.dronedirector.ledgerly.core.Formats.datePattern = prefs.datePattern
     val session = AppSession()
-    session.locked = prefs.appLock
+    // A fresh start (the app was fully closed) always asks you to unlock. Only minimizing skips it,
+    // unless "Also lock when minimized" is on.
+    session.locked = true
 
     application {
         val state = rememberWindowState(size = DpSize(1280.dp, 840.dp))

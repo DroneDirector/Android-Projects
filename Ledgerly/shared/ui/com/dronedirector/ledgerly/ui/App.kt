@@ -261,106 +261,129 @@ private fun LockScreen(platform: PlatformApi, signOut: () -> Unit) {
     val bio = prefs.useBiometric && platform.canBiometric
     val device = prefs.useDeviceLock && platform.canAppLock
     val pinOn = prefs.hasPin
+    val patternOn = prefs.hasPattern
+    // Pattern, PIN or password — whichever is set up comes first; the others are one tap away.
+    var mode by remember { mutableStateOf(if (patternOn) "pattern" else if (pinOn) "pin" else "password") }
     var pin by remember { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    fun unlocked() { prefs.resetPinFails(); session.locked = false }
+    fun unlocked() { prefs.resetPinFails(); session.stoppedAt = 0; session.locked = false }
     LaunchedEffect(Unit) {
         when {
             bio -> platform.promptBiometric { unlocked() }
-            !pinOn && device -> platform.promptUnlock { unlocked() }
+            !pinOn && !patternOn && device -> platform.promptUnlock { unlocked() }
         }
+    }
+    fun wrong(what: String) {
+        val left = 5 - prefs.pinFails
+        if (left <= 0) { prefs.resetPinFails(); platform.toast(tr("Too many wrong tries — sign in with your password.")); signOut() }
+        else err = trf(what, left)
     }
     fun tryPin(p: String) {
         checking = true
         scope.launch {
             val ok = withContext(Dispatchers.Default) { prefs.checkPin(p) }
             checking = false
-            if (ok) unlocked() else {
-                pin = ""
-                val left = 5 - prefs.pinFails
-                if (left <= 0) { prefs.resetPinFails(); platform.toast(tr("Too many wrong PINs — sign in with your password.")); signOut() }
-                else err = trf("Wrong PIN — {0} tries left", left)
-            }
+            if (ok) unlocked() else { pin = ""; wrong("Wrong PIN — {0} tries left") }
+        }
+    }
+    fun tryPattern(p: String) {
+        checking = true
+        scope.launch {
+            val ok = withContext(Dispatchers.Default) { prefs.checkPattern(p) }
+            checking = false
+            if (ok) unlocked() else wrong("Wrong pattern — {0} tries left")
         }
     }
     Box(Modifier.fillMaxSize().background(HeroGradient), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(24.dp)) {
-            Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(56.dp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
+            // No scrolling while drawing a pattern, so the finger only draws.
+            modifier = Modifier.padding(24.dp).then(if (mode == "pattern") Modifier else Modifier.verticalScroll(rememberScrollState()))) {
+            Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(48.dp))
             Text(tr("Ledgerly Pro is locked"), style = MaterialTheme.typography.headlineMedium, color = Color.White)
-            if (pinOn) {
-                Text(tr("Enter your app PIN"), color = Color.White.copy(alpha = 0.8f))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    repeat(maxOf(4, pin.length)) { i ->
-                        Box(Modifier.size(14.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(if (i < pin.length) Color.White else Color.White.copy(alpha = 0.25f)))
-                    }
+            when (mode) {
+                "pattern" -> {
+                    Text(tr("Draw your unlock pattern"), color = Color.White.copy(alpha = 0.8f))
+                    if (err.isNotBlank()) Text(err, color = Color(0xFFFECACA))
+                    PatternPad(size = 250.dp, error = err.isNotBlank()) { s -> if (!checking) { err = ""; tryPattern(s) } }
                 }
-                if (err.isNotBlank()) Text(err, color = Color(0xFFFECACA))
-                val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "bio", "0", "del")
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    keys.chunked(3).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                            row.forEach { k ->
-                                Box(
-                                    Modifier.size(66.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(if (k == "bio" && !bio) Color.Transparent else Color.White.copy(alpha = 0.12f))
-                                        .clickable(enabled = !checking && !(k == "bio" && !bio)) {
-                                            when (k) {
-                                                "del" -> pin = pin.dropLast(1)
-                                                "bio" -> platform.promptBiometric { unlocked() }
-                                                else -> if (pin.length < 8) { pin += k; err = ""; if (pin.length >= 4) scope.launch {
-                                                    // Try automatically once the PIN could be complete (4–8 digits).
-                                                    kotlinx.coroutines.delay(350)
-                                                    if (pin.length >= 4 && !checking && pin.length == prefsPinLength(prefs)) tryPin(pin)
-                                                } }
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    when (k) {
-                                        "del" -> Text("⌫", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                                        "bio" -> if (bio) Text("☝", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                                        else -> Text(k, color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                "pin" -> {
+                    Text(tr("Enter your app PIN"), color = Color.White.copy(alpha = 0.8f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        repeat(maxOf(4, pin.length)) { i ->
+                            Box(Modifier.size(14.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(if (i < pin.length) Color.White else Color.White.copy(alpha = 0.25f)))
+                        }
+                    }
+                    if (err.isNotBlank()) Text(err, color = Color(0xFFFECACA))
+                    val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "bio", "0", "del")
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        keys.chunked(3).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                                row.forEach { k ->
+                                    Box(
+                                        Modifier.size(66.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                                            .background(if (k == "bio" && !bio) Color.Transparent else Color.White.copy(alpha = 0.12f))
+                                            .clickable(enabled = !checking && !(k == "bio" && !bio)) {
+                                                when (k) {
+                                                    "del" -> pin = pin.dropLast(1)
+                                                    "bio" -> platform.promptBiometric { unlocked() }
+                                                    else -> if (pin.length < 8) { pin += k; err = ""; if (pin.length >= 4) scope.launch {
+                                                        // Try automatically once the PIN could be complete (4–8 digits).
+                                                        kotlinx.coroutines.delay(350)
+                                                        if (pin.length >= 4 && !checking && pin.length == prefsPinLength(prefs)) tryPin(pin)
+                                                    } }
+                                                }
+                                            },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        when (k) {
+                                            "del" -> Text("⌫", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                                            "bio" -> if (bio) Text("☝", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                                            else -> Text(k, color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                    Button(onClick = { tryPin(pin) }, enabled = pin.length >= 4 && !checking,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) { Text(tr("Unlock")) }
                 }
-                Button(onClick = { tryPin(pin) }, enabled = pin.length >= 4 && !checking,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) { Text(tr("Unlock")) }
-            } else {
-                if (bio) Button(onClick = { platform.promptBiometric { unlocked() } },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) { Text(tr("Use fingerprint or face")) }
+                else -> {
+                    var pw by remember { mutableStateOf("") }
+                    var pwErr by remember { mutableStateOf("") }
+                    androidx.compose.material3.OutlinedTextField(
+                        pw, { pw = it; pwErr = "" }, singleLine = true, label = { Text(tr("Your Ledgerly password"), color = Color.White.copy(alpha = 0.8f)) },
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color.White, unfocusedBorderColor = Color.White.copy(alpha = 0.5f), cursorColor = Color.White),
+                    )
+                    if (pwErr.isNotBlank()) Text(pwErr, color = Color(0xFFFECACA))
+                    Button(onClick = {
+                        checking = true
+                        scope.launch {
+                            val ok = withContext(Dispatchers.Default) { platform.vault.checkPassword(pw.toCharArray()) }
+                            checking = false
+                            if (ok) unlocked() else { pwErr = tr("Wrong password."); pw = "" }
+                        }
+                    }, enabled = pw.isNotEmpty() && !checking, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) {
+                        Text(tr("Unlock with password"))
+                    }
+                }
+            }
+            if (bio && mode != "pin") Button(onClick = { platform.promptBiometric { unlocked() } },
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.16f), contentColor = Color.White)) { Text("☝  " + tr("Use fingerprint or face")) }
+            // Switch between the other ways in.
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (patternOn && mode != "pattern") androidx.compose.material3.TextButton(onClick = { mode = "pattern"; err = "" }) { Text(tr("Pattern"), color = Color.White.copy(alpha = 0.85f)) }
+                if (pinOn && mode != "pin") androidx.compose.material3.TextButton(onClick = { mode = "pin"; err = "" }) { Text(tr("PIN"), color = Color.White.copy(alpha = 0.85f)) }
+                if (mode != "password") androidx.compose.material3.TextButton(onClick = { mode = "password"; err = "" }) { Text(tr("Password"), color = Color.White.copy(alpha = 0.85f)) }
             }
             if (device) androidx.compose.material3.TextButton(onClick = { platform.promptUnlock { unlocked() } }) {
                 Text(tr("Use the device's screen lock"), color = Color.White)
             }
-            // The account password always unlocks.
-            var showPw by remember { mutableStateOf(!pinOn && !bio && !device) }
-            var pw by remember { mutableStateOf("") }
-            var pwErr by remember { mutableStateOf("") }
-            if (showPw) {
-                androidx.compose.material3.OutlinedTextField(
-                    pw, { pw = it; pwErr = "" }, singleLine = true, label = { Text(tr("Your Ledgerly password"), color = Color.White.copy(alpha = 0.8f)) },
-                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color.White, unfocusedBorderColor = Color.White.copy(alpha = 0.5f), cursorColor = Color.White),
-                )
-                if (pwErr.isNotBlank()) Text(pwErr, color = Color(0xFFFECACA))
-                Button(onClick = {
-                    checking = true
-                    scope.launch {
-                        val ok = withContext(Dispatchers.Default) { platform.vault.checkPassword(pw.toCharArray()) }
-                        checking = false
-                        if (ok) unlocked() else { pwErr = tr("Wrong password."); pw = "" }
-                    }
-                }, enabled = pw.isNotEmpty() && !checking, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Navy)) {
-                    Text(tr("Unlock with password"))
-                }
-            } else androidx.compose.material3.TextButton(onClick = { showPw = true }) { Text(tr("Use your password"), color = Color.White.copy(alpha = 0.85f)) }
             androidx.compose.material3.TextButton(onClick = signOut) { Text(tr("Sign out"), color = Color.White.copy(alpha = 0.7f)) }
         }
     }

@@ -18,6 +18,10 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Started fresh (fully closed, swiped away, or after the power button): always ask to unlock.
+        // Coming back from minimized keeps the same screen (or is restored with saved state) — no lock,
+        // unless "Also lock when minimized" is on (handled in onStart).
+        if (savedInstanceState == null) app.session.locked = true
         enableEdgeToEdge()
         intent?.getStringExtra(Reminders.EXTRA_DOC)?.let { app.session.pendingDoc = it }
         intent?.getStringExtra(com.dronedirector.ledgerly.android.LedgerlyWidget.EXTRA_ROUTE)?.let { app.session.pendingRoute = it }
@@ -70,7 +74,8 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         // Going to another app (not just split-screen focus changes, which don't stop the activity).
-        if (!isChangingConfigurations) {
+        // (Not while the lock screen is up: the phone's own unlock screen must not lock us again.)
+        if (!isChangingConfigurations && !app.session.locked) {
             app.session.stoppedAt = SystemClock.elapsedRealtime()
             app.vault.touchSession()
         }

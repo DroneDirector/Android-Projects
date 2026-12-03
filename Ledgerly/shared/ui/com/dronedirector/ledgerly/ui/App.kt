@@ -35,6 +35,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
@@ -212,7 +216,8 @@ fun LedgerlyApp(platform: PlatformApi) {
         checked = true
     }
     val s = app.store
-    when {
+    // Keep everything above the on-screen keyboard, so fields and Save buttons can always be reached.
+    Box(Modifier.fillMaxSize().imePadding()) { when {
         !checked -> Box(Modifier.fillMaxSize().background(HeroGradient))
         s == null -> AuthScreen(platform) { app.store = it; app.locked = false }
         app.locked -> LockScreen(platform) {
@@ -241,6 +246,7 @@ fun LedgerlyApp(platform: PlatformApi) {
             }
             MainShell(ctx)
         }
+    }
     }
 }
 
@@ -499,7 +505,8 @@ private fun MainShell(ctx: Ctx) {
         } else {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f)) { content() }
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
+                val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                if (!keyboardUp) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
                     tabs.forEach { t ->
                         NavigationBarItem(
                             selected = selected(t), onClick = { nav.tab(t.route) },

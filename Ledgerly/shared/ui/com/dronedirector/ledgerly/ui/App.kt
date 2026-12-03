@@ -126,6 +126,7 @@ sealed interface Route {
     data object Activation : Route
     data object BankImport : Route
     data object ActivityLog : Route
+    data object Badges : Route
 
     companion object {
         fun encode(r: Route): String = when (r) {
@@ -136,7 +137,7 @@ sealed interface Route {
             Projects -> "projects"; EmailSettings -> "emailset"; CustomFields -> "customfields"
             UsageStats -> "usage"; Users -> "users"; Preferences -> "prefs"; Taxes -> "taxes"; PaymentSettings -> "payset"
             TimeTracking -> "time"; PaymentLinks -> "paylinks"; PaymentsReceived -> "payments"; AdvancedBilling -> "advbill"
-            RecurringList -> "recurring"; Activation -> "activation"; BankImport -> "bankimport"; ActivityLog -> "activity"
+            RecurringList -> "recurring"; Activation -> "activation"; BankImport -> "bankimport"; ActivityLog -> "activity"; Badges -> "badges"
             is TimeEdit -> "timeedit|${r.id ?: "-"}"
             is ProjectView -> "projview|${r.id}"
             is ProjectEdit -> "projedit|${r.id ?: "-"}"
@@ -161,7 +162,7 @@ sealed interface Route {
                 "projects" -> Projects; "emailset" -> EmailSettings; "customfields" -> CustomFields
                 "usage" -> UsageStats; "users" -> Users; "prefs" -> Preferences; "taxes" -> Taxes; "payset" -> PaymentSettings
                 "time" -> TimeTracking; "paylinks" -> PaymentLinks; "payments" -> PaymentsReceived; "advbill" -> AdvancedBilling
-                "recurring" -> RecurringList; "activation" -> Activation; "bankimport" -> BankImport; "activity" -> ActivityLog
+                "recurring" -> RecurringList; "activation" -> Activation; "bankimport" -> BankImport; "activity" -> ActivityLog; "badges" -> Badges
                 "timeedit" -> TimeEdit(opt(1))
                 "projview" -> ProjectView(p[1])
                 "projedit" -> ProjectEdit(opt(1))
@@ -610,5 +611,6 @@ private fun Screen(r: Route, ctx: Ctx) {
         Route.Activation -> ActivationScreen(ctx)
         Route.BankImport -> BankImportScreen(ctx)
         Route.ActivityLog -> ActivityLogScreen(ctx)
+        Route.Badges -> BadgesScreen(ctx)
     }
 }

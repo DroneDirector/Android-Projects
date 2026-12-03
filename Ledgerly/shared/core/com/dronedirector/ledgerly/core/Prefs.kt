@@ -83,6 +83,11 @@ class Prefs(private val kv: KeyValue) {
     /** Phone/tablet: hide the status and navigation bars (swipe from the edge to see them). */
     var fullScreen by mutableStateOf(kv.getBoolean("fullScreen", true))
         private set
+    /** Settings → Badges (silent; can be switched off completely). */
+    var showBadges by mutableStateOf(kv.getBoolean("showBadges", true))
+        private set
+    fun putShowBadges(v: Boolean) { showBadges = v; kv.putBoolean("showBadges", v) }
+
     fun putFullScreen(v: Boolean) { fullScreen = v; kv.putBoolean("fullScreen", v) }
 
     fun putDatePattern(v: String) { datePattern = v; kv.putString("datePattern", v); Formats.datePattern = v }

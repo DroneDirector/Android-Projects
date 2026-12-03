@@ -148,6 +148,7 @@ fun SettingsScreen(ctx: Ctx) {
             SectionCard(tr("Data")) {
                 NavRow(Icons.Filled.AccountBox, tr("Bank import"), tr("Import your bank statement and mark invoices paid automatically")) { ctx.nav.go(Route.BankImport) }
                 NavRow(Icons.Filled.Notifications, tr("Activity log"), tr("Who created, changed, sent or deleted what — and when")) { ctx.nav.go(Route.ActivityLog) }
+                if (ctx.prefs.showBadges) NavRow(Icons.Filled.Star, tr("Badges"), tr("Your milestones and good habits, level by level — silent, never pops up")) { ctx.nav.go(Route.Badges) }
                 NavRow(Icons.Filled.Share, tr("Backup, restore & export"), tr("Backup files to Google Drive, OneDrive, Dropbox…")) { ctx.nav.go(Route.Backup) }
             }
             SectionCard(tr("Account & security")) {
@@ -1237,6 +1238,9 @@ fun PreferencesScreen(ctx: Ctx) {
                 }
                 Text(tr("Receipt photos and pictures are resized to this before they're saved. Smaller saves cloud space; higher keeps fine print readable."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SectionCard(tr("Badges")) {
+                SwitchRow(tr("Show badges"), tr("A quiet page of milestones and good habits under Settings. Nothing ever pops up. Switch off to hide it completely."), p.showBadges) { p.putShowBadges(it) }
             }
             if (!ctx.platform.isDesktop) SectionCard(tr("Full screen")) {
                 SwitchRow(tr("Hide the Android bars"), tr("Swipe down from the top (or up from the bottom) to see them; tap the app and they hide again"), p.fullScreen) { p.putFullScreen(it) }

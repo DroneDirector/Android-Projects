@@ -1,6 +1,7 @@
 # Ledgerly Pro changelog
 
 ## Unreleased
+- Badges (Settings → Badges): a silent page of milestones and good habits. Nothing ever pops up. 39 badges in five groups (Milestones, Good habits, Customers & sales, Time & projects, Craft), each with up to 10 tiers from Bronze to Eternal. Every tier earns points, and the points give your level, from Newcomer to Tycoon. Shows the date each tier was earned and your progress to the next one. Switch them off completely in Settings → Preferences
 - App lock: after Ledgerly Pro has been fully closed (swiped away, closed window or power button) it always asks you to unlock when you open it again. Minimizing doesn't, unless "Also lock when minimized" is switched on (Settings → Security & privacy)
 - Unlock pattern: draw a pattern of dots to unlock (Settings → Security & privacy → Unlock pattern), next to app PIN, password, fingerprint/face (where the device has it) and the device's screen lock. The lock screen lets you switch between them
 

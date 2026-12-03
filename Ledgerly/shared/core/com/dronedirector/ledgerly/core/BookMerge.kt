@@ -8,7 +8,7 @@ import org.json.JSONObject
  * offline): everything from both is kept; where the same item was changed in both, [local] wins.
  */
 object BookMerge {
-    private val lists = listOf("customers", "docs", "expenses", "products", "recurring", "projects", "trips", "times", "links")
+    private val lists = listOf("customers", "docs", "expenses", "products", "recurring", "projects", "trips", "times", "links", "activity")
 
     fun merge(remote: String, local: String): String {
         val r = runCatching { JSONObject(remote) }.getOrDefault(JSONObject())

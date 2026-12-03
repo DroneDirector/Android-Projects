@@ -175,7 +175,7 @@ fun HomeScreen(ctx: Ctx) {
             // Quick actions
             Reveal(2) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickAction(tr("Expense"), Icons.Filled.ShoppingCart, listOf(Rose, Color(0xFFFB7185))) { ctx.nav.go(Route.ExpenseEdit(null, scan = true)) }
+                    QuickAction(tr("Expense"), Icons.Filled.ShoppingCart, listOf(Rose, Color(0xFFFB7185))) { ctx.nav.go(Route.ExpenseEdit(null)) }
                     QuickAction(tr("Invoice"), Icons.AutoMirrored.Filled.Send, listOf(Navy, Teal)) { ctx.nav.go(Route.DocEdit(null, DocType.INVOICE)) }
                     QuickAction(tr("Quote"), Icons.Filled.Edit, listOf(Color(0xFF0369A1), Sky)) { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE)) }
                     QuickAction(tr("Proposal"), Icons.Filled.ThumbUp, listOf(Violet, Color(0xFFC084FC))) { ctx.nav.go(Route.DocEdit(null, DocType.PROPOSAL)) }

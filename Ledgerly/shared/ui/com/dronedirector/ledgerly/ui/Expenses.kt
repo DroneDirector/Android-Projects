@@ -181,7 +181,7 @@ fun ExpenseListScreen(ctx: Ctx, tabs: @Composable () -> Unit) {
             }
         }
         Column(Modifier.align(Alignment.BottomEnd).padding(20.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FloatingActionButton(onClick = { ctx.nav.go(Route.ExpenseEdit(null, scan = true)) }, containerColor = Teal, contentColor = Color.White) {
+            FloatingActionButton(onClick = { ctx.nav.go(Route.ExpenseEdit(null)) }, containerColor = Teal, contentColor = Color.White) {
                 Icon(Icons.Filled.Star, tr("Scan receipt"))
             }
             ExtendedFloatingActionButton(

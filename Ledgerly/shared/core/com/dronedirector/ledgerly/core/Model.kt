@@ -87,6 +87,11 @@ data class Company(
     val autoFirstAfterDays: Int = 3,
     val autoEveryDays: Int = 14,
     val autoMaxCount: Int = 3,
+    /** A friendly "payment due soon" note a few days before the due date. */
+    val autoBeforeDue: Boolean = false,
+    val autoBeforeDays: Int = 3,
+    /** Reminders get firmer: "Reminder", "2nd reminder", "Final notice". */
+    val autoEscalate: Boolean = true,
     /** Reminder fee added to an overdue invoice (0 = none), optionally with each automatic reminder. */
     val reminderFee: Double = 0.0,
     val autoAddFee: Boolean = false,
@@ -427,7 +432,7 @@ data class SentMail(
     val id: String = newId(),
     val at: Long = System.currentTimeMillis(),
     val to: String = "",
-    /** "document" or "reminder". */
+    /** "document", "reminder" or "notice" (payment due soon). */
     val kind: String = "document",
     /** Tracking token (blank when tracking was off). */
     val token: String = "",
@@ -546,4 +551,21 @@ data class Plan(
     val price: Double = 0.0,
     val taxRate: Double = 25.0,
     val frequency: Frequency = Frequency.MONTHLY,
+)
+
+
+/** One line in the activity log: who did what, and when (kept per company, synced with it). */
+data class Activity(
+    val id: String = newId(),
+    val at: Long = System.currentTimeMillis(),
+    /** Name / e-mail of the person signed in. */
+    val who: String = "",
+    /** "Created", "Edited", "Deleted", "Payment recorded", "Sent by e-mail", "Reminder sent", "Status changed", "Settings changed", "Bank import". */
+    val action: String = "",
+    /** "Invoice", "Customer", "Expense", … */
+    val kind: String = "",
+    /** Readable description, e.g. "1023 · Jens Hansen · 1.250,00 kr". */
+    val label: String = "",
+    /** Id of the item (to open it), blank when deleted / none. */
+    val ref: String = "",
 )

@@ -1,6 +1,13 @@
 # Ledgerly Pro changelog
 
 ## Unreleased
+- Customer statements: on any customer, "Customer statement" makes a PDF of every invoice, credit note and payment with a running balance, the open invoices and an aging overview, which you can share, print or e-mail straight to the customer (in their language)
+- Bank import: choose a CSV or CAMT.053 file from your net bank, and Ledgerly Pro matches the payments in to invoices and payment links (by number, amount and name) and the payments out to supplier bills. Check the matches and record them all in one tap
+- Activity log: every created, changed, sent, paid or deleted invoice, customer, expense and setting is logged with who did it and when. Synced with shared companies, and found in the menu and under Settings
+- Automatic payment reminders (Settings → Automatic payment reminders, off by default): new optional friendly note a few days before the due date, and firmer wording each time ("Reminder", "2nd reminder", "Final notice")
+- Menu: Sales, Invoices, Pay links, Payments, Bank, Recurring, Billing, Expenses and Reports now stand together in both the side bar and the pull-out menu, and Settings is at the very bottom of the side bar
+- On tablets and PC the pull-out menu opens only from the ☰ in the side bar, not from the button next to your company name
+- Expense: the camera no longer opens by itself; it opens only when you tap "Take photo"
 - Print: a Print button under Reports and in the Export menu of every document opens your printer dialog
 - Home chart: tap a bar (or its label) to see received, spent and result for that period
 - Home chart: choose daily, weekly, monthly, every 2–5 months or yearly next to the chart title; the bars and totals change accordingly

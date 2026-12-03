@@ -21,6 +21,9 @@ import kotlinx.coroutines.launch
 /** Opens the side menu (null where there is none). */
 val LocalOpenMenu = compositionLocalOf<(() -> Unit)?> { null }
 
+/** Opens the side menu from the left side bar (wide screens), where the page headers show no ☰. */
+val LocalRailMenu = compositionLocalOf<(() -> Unit)?> { null }
+
 private data class MenuItem(val label: String, val icon: ImageVector, val route: Route)
 
 /** The side menu with every part of Ledgerly Pro (like the menu in most invoicing apps). */
@@ -29,22 +32,28 @@ fun MenuDrawer(ctx: Ctx, content: @Composable () -> Unit) {
     val state = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val role = ctx.store.role
-    val items = buildList {
+    // null = a divider. Money things stand together; Settings is always last.
+    val items: List<MenuItem?> = buildList {
         add(MenuItem(tr("Home"), Icons.Filled.Home, Route.Home))
-        add(MenuItem(tr("Customers"), Icons.Filled.Person, Route.Customers))
-        add(MenuItem(tr("Items"), Icons.Filled.ShoppingCart, Route.Products))
+        add(null)
         add(MenuItem(tr("Quotes"), Icons.Filled.Edit, Route.Sales(DocType.QUOTE)))
         add(MenuItem(tr("Invoices"), Icons.AutoMirrored.Filled.Send, Route.Sales(DocType.INVOICE)))
         add(MenuItem(tr("Sales receipts"), Icons.Filled.CheckCircle, Route.Sales(DocType.SALES_RECEIPT)))
+        add(MenuItem(tr("Credit notes"), Icons.AutoMirrored.Filled.List, Route.Sales(DocType.CREDIT_NOTE)))
         add(MenuItem(tr("Payment links"), Icons.Filled.Share, Route.PaymentLinks))
         add(MenuItem(tr("Payments received"), Icons.Filled.Done, Route.PaymentsReceived))
+        add(MenuItem(tr("Bank import"), Icons.Filled.AccountBox, Route.BankImport))
         add(MenuItem(tr("Recurring invoices"), Icons.Filled.Refresh, Route.RecurringList))
-        add(MenuItem(tr("Credit notes"), Icons.AutoMirrored.Filled.List, Route.Sales(DocType.CREDIT_NOTE)))
+        add(MenuItem(tr("Advanced billing"), Icons.Filled.Star, Route.AdvancedBilling))
         add(MenuItem(tr("Expenses"), Icons.Filled.ShoppingCart, Route.Expenses))
+        if (Roles.canSeeReports(role)) add(MenuItem(tr("Reports"), Icons.Filled.Info, Route.Reports))
+        add(null)
+        add(MenuItem(tr("Customers"), Icons.Filled.Person, Route.Customers))
+        add(MenuItem(tr("Items"), Icons.Filled.ShoppingCart, Route.Products))
         add(MenuItem(tr("Time tracking"), Icons.Filled.DateRange, Route.TimeTracking))
         add(MenuItem(tr("Projects"), Icons.Filled.Build, Route.Projects))
-        if (Roles.canSeeReports(role)) add(MenuItem(tr("Reports"), Icons.Filled.Info, Route.Reports))
-        add(MenuItem(tr("Advanced billing"), Icons.Filled.Star, Route.AdvancedBilling))
+        add(MenuItem(tr("Activity log"), Icons.Filled.Notifications, Route.ActivityLog))
+        add(null)
         add(MenuItem(tr("Settings"), Icons.Filled.Settings, Route.More))
     }
     fun open(r: Route) {
@@ -64,7 +73,9 @@ fun MenuDrawer(ctx: Ctx, content: @Composable () -> Unit) {
                         if (ctx.store.activeBookInfo?.shared == true) " · " + tr(Roles.label(role)) else "",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 10.dp))
-                    items.forEach { m ->
+                    items.forEach { m0 ->
+                        if (m0 == null) { HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 6.dp)); return@forEach }
+                        val m = m0
                         val cur = ctx.nav.current
                         val sel = cur == m.route || (cur is Route.Sales && m.route is Route.Sales && cur.type == m.route.type)
                         NavigationDrawerItem(
@@ -76,6 +87,7 @@ fun MenuDrawer(ctx: Ctx, content: @Composable () -> Unit) {
             }
         },
     ) {
-        CompositionLocalProvider(LocalOpenMenu provides { scope.launch { state.open() } }) { content() }
+        val openIt: () -> Unit = { scope.launch { state.open() } }
+        CompositionLocalProvider(LocalOpenMenu provides openIt, LocalRailMenu provides openIt) { content() }
     }
 }

@@ -692,6 +692,7 @@ class Vault(
             unseal = { Crypto.decrypt(k, it) },
         )
         runCatching { st.sealAttachments() }
+        st.actor = runCatching { account()?.let { a -> a.name.ifBlank { a.email } } }.getOrNull() ?: ""
         store = st
         return st
     }

@@ -129,6 +129,7 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
     val invoices = docs.filter { it.type == DocType.INVOICE && it.status != DocStatus.CANCELLED && it.status != DocStatus.DRAFT }
     val cur = st.company.currency
     var confirmDelete by remember { mutableStateOf(false) }
+    var statement by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         HeroHeader(c.name, c.contact, onBack = { ctx.nav.back() }, actions = {
@@ -154,6 +155,9 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
                     colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("New invoice")) }
                 OutlinedButton(onClick = { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE, c.id)) }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("New quote")) }
             }
+            OutlinedButton(onClick = { statement = true }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                Icon(Icons.Filled.Email, null); Spacer(Modifier.width(8.dp)); Text(tr("Customer statement"))
+            }
             SectionCard(tr("Details")) {
                 listOf(tr("Contact") to c.contact, "E-mail" to c.email, tr("Phone") to c.phone, tr("Address") to c.address,
                     trf("{0} / tax ID", st.company.taxIdLabel) to c.taxId, tr("Notes") to c.notes)
@@ -175,6 +179,7 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
             }
         }
     }
+    if (statement) StatementDialog(ctx, c) { statement = false }
     if (confirmDelete) ConfirmDeleteDialog(ctx, trf("Delete {0}?", c.name),
         if (docs.isEmpty()) tr("This can't be undone.")
         else trf("This customer has {0} documents. They stay in your records, but will show “No customer”. This can't be undone.", docs.size),

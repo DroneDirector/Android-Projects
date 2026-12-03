@@ -47,6 +47,8 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -137,12 +139,15 @@ fun SettingsScreen(ctx: Ctx) {
                 NavRow(Icons.Filled.Star, tr("Products & services"), trf("{0} saved — add to invoices with one tap", ctx.store.products.size)) { ctx.nav.go(Route.Products) }
                 NavRow(Icons.Filled.Build, tr("Projects"), trf("{0} active — group quotes, invoices, expenses and trips", ctx.store.projects.count { it.status == com.dronedirector.ledgerly.core.ProjectStatus.ACTIVE })) { ctx.nav.go(Route.Projects) }
                 NavRow(Icons.Filled.Email, tr("E-mail sending"), if (ctx.store.company.smtp.configured) trf("Sending from {0}", ctx.store.company.smtp.fromEmail) else tr("Send invoices and automatic reminders from the app")) { ctx.nav.go(Route.EmailSettings) }
+                NavRow(Icons.Filled.Notifications, tr("Automatic payment reminders"), if (ctx.store.company.autoReminders) tr("On") else tr("Off — switch on to have overdue invoices chased for you")) { ctx.nav.go(Route.EmailSettings) }
                 NavRow(Icons.Filled.Create, tr("Custom fields"), trf("{0} fields on customers and documents", ctx.store.company.customFields.size)) { ctx.nav.go(Route.CustomFields) }
             }
             SectionCard(tr("Bookkeeping")) {
                 NavRow(Icons.Filled.Info, tr("Reports"), trf("{0} return, profit & loss, unpaid invoices", ctx.store.company.taxName)) { ctx.nav.go(Route.Reports) }
             }
             SectionCard(tr("Data")) {
+                NavRow(Icons.Filled.AccountBox, tr("Bank import"), tr("Import your bank statement and mark invoices paid automatically")) { ctx.nav.go(Route.BankImport) }
+                NavRow(Icons.Filled.Notifications, tr("Activity log"), tr("Who created, changed, sent or deleted what — and when")) { ctx.nav.go(Route.ActivityLog) }
                 NavRow(Icons.Filled.Share, tr("Backup, restore & export"), tr("Backup files to Google Drive, OneDrive, Dropbox…")) { ctx.nav.go(Route.Backup) }
             }
             SectionCard(tr("Account & security")) {
@@ -1051,6 +1056,9 @@ fun EmailSettingsScreen(ctx: Ctx) {
                 if (!m.configured) Text(tr("Set up your mail account above first."), color = MaterialTheme.colorScheme.error)
                 Field(tr("First reminder, days after due date"), c.autoFirstAfterDays.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(autoFirstAfterDays = it.coerceIn(0, 120))) } }, keyboard = KeyboardType.Number)
                 Field(tr("Then every (days)"), c.autoEveryDays.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(autoEveryDays = it.coerceIn(1, 120))) } }, keyboard = KeyboardType.Number)
+                SwitchRow(tr("Friendly note before the due date"), tr("A polite “payment due soon” e-mail a few days before an invoice is due"), c.autoBeforeDue) { set(c.copy(autoBeforeDue = it)) }
+                if (c.autoBeforeDue) Field(tr("Days before due date"), c.autoBeforeDays.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(autoBeforeDays = it.coerceIn(1, 30))) } }, keyboard = KeyboardType.Number)
+                SwitchRow(tr("Firmer wording each time"), tr("“Reminder”, then “2nd reminder”, and the last one as “Final notice”"), c.autoEscalate) { set(c.copy(autoEscalate = it)) }
                 Field(tr("At most this many reminders"), c.autoMaxCount.toString(), { v -> v.toIntOrNull()?.let { set(c.copy(autoMaxCount = it.coerceIn(1, 10))) } }, keyboard = KeyboardType.Number)
                 SwitchRow(tr("Add reminder fee and late interest"), trf("Fee {0}, interest {1}% per month — set in Invoices & quotes → Late payment", fmtMoney(c.reminderFee, c.currency), com.dronedirector.ledgerly.core.fmtQty(c.lateInterestPct)),
                     c.autoAddFee) { set(c.copy(autoAddFee = it)) }

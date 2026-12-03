@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
@@ -49,6 +50,7 @@ import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.width
@@ -122,6 +124,8 @@ sealed interface Route {
     data object AdvancedBilling : Route
     data object RecurringList : Route
     data object Activation : Route
+    data object BankImport : Route
+    data object ActivityLog : Route
 
     companion object {
         fun encode(r: Route): String = when (r) {
@@ -132,7 +136,7 @@ sealed interface Route {
             Projects -> "projects"; EmailSettings -> "emailset"; CustomFields -> "customfields"
             UsageStats -> "usage"; Users -> "users"; Preferences -> "prefs"; Taxes -> "taxes"; PaymentSettings -> "payset"
             TimeTracking -> "time"; PaymentLinks -> "paylinks"; PaymentsReceived -> "payments"; AdvancedBilling -> "advbill"
-            RecurringList -> "recurring"; Activation -> "activation"
+            RecurringList -> "recurring"; Activation -> "activation"; BankImport -> "bankimport"; ActivityLog -> "activity"
             is TimeEdit -> "timeedit|${r.id ?: "-"}"
             is ProjectView -> "projview|${r.id}"
             is ProjectEdit -> "projedit|${r.id ?: "-"}"
@@ -157,7 +161,7 @@ sealed interface Route {
                 "projects" -> Projects; "emailset" -> EmailSettings; "customfields" -> CustomFields
                 "usage" -> UsageStats; "users" -> Users; "prefs" -> Preferences; "taxes" -> Taxes; "payset" -> PaymentSettings
                 "time" -> TimeTracking; "paylinks" -> PaymentLinks; "payments" -> PaymentsReceived; "advbill" -> AdvancedBilling
-                "recurring" -> RecurringList; "activation" -> Activation
+                "recurring" -> RecurringList; "activation" -> Activation; "bankimport" -> BankImport; "activity" -> ActivityLog
                 "timeedit" -> TimeEdit(opt(1))
                 "projview" -> ProjectView(p[1])
                 "projedit" -> ProjectEdit(opt(1))
@@ -462,45 +466,62 @@ private fun MainShell(ctx: Ctx) {
         if (wide) {
             Row(Modifier.fillMaxSize()) {
                 NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                    Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                        val openMenu = LocalOpenMenu.current
+                    Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        val openMenu = LocalRailMenu.current
                         if (openMenu != null) IconButton(onClick = openMenu) { Icon(Icons.Filled.Menu, tr("Menu")) }
                         Spacer(Modifier.height(8.dp))
-                        tabs.forEach { t ->
-                            NavigationRailItem(
-                                selected = selected(t) && nav.depth == 1, onClick = { nav.tab(t.route) },
-                                icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
-                            )
-                        }
-                        HorizontalDivider(Modifier.width(56.dp).padding(vertical = 8.dp))
-                        // Shortcuts to the most-used tools.
                         val role = st.role
-                        val extra = buildList {
-                            add(Tab(Route.Sales(com.dronedirector.ledgerly.core.DocType.INVOICE), tr("Invoices"), Icons.AutoMirrored.Filled.Send))
-                            add(Tab(Route.TimeTracking, tr("Time"), Icons.Filled.DateRange))
-                            add(Tab(Route.PaymentLinks, tr("Pay links"), Icons.Filled.Share))
-                            add(Tab(Route.PaymentsReceived, tr("Payments"), Icons.Filled.Done))
-                            add(Tab(Route.Projects, tr("Projects"), Icons.Filled.Build))
-                            add(Tab(Route.Products, tr("Items"), Icons.Filled.Star))
-                            add(Tab(Route.RecurringList, tr("Recurring"), Icons.Filled.Refresh))
-                            if (com.dronedirector.ledgerly.core.Roles.canSeeReports(role)) add(Tab(Route.Reports, tr("Reports"), Icons.Filled.Info))
-                            add(Tab(Route.AdvancedBilling, tr("Billing"), Icons.Filled.CheckCircle))
-                        }
-                        extra.forEach { t ->
-                            val sel = nav.current == t.route && t.route !is Route.Sales
+                        // Home, then everything about money together, then the rest — Settings at the very bottom.
+                        val groups = listOf(
+                            listOf(Tab(Route.Home, tr("Home"), Icons.Filled.Home)),
+                            buildList {
+                                add(Tab(Route.Sales(), tr("Sales"), Icons.AutoMirrored.Filled.List))
+                                add(Tab(Route.Sales(DocType.INVOICE), tr("Invoices"), Icons.AutoMirrored.Filled.Send))
+                                add(Tab(Route.PaymentLinks, tr("Pay links"), Icons.Filled.Share))
+                                add(Tab(Route.PaymentsReceived, tr("Payments"), Icons.Filled.Done))
+                                add(Tab(Route.BankImport, tr("Bank"), Icons.Filled.AccountBox))
+                                add(Tab(Route.RecurringList, tr("Recurring"), Icons.Filled.Refresh))
+                                add(Tab(Route.AdvancedBilling, tr("Billing"), Icons.Filled.CheckCircle))
+                                add(Tab(Route.Expenses, tr("Expenses"), Icons.Filled.ShoppingCart))
+                                if (com.dronedirector.ledgerly.core.Roles.canSeeReports(role)) add(Tab(Route.Reports, tr("Reports"), Icons.Filled.Info))
+                            },
+                            listOf(
+                                Tab(Route.Customers, tr("Customers"), Icons.Filled.Person),
+                                Tab(Route.Products, tr("Items"), Icons.Filled.Star),
+                                Tab(Route.TimeTracking, tr("Time"), Icons.Filled.DateRange),
+                                Tab(Route.Projects, tr("Projects"), Icons.Filled.Build),
+                            ),
+                        )
+                        val tabRoots = setOf(Route.Home::class, Route.Expenses::class, Route.Customers::class, Route.More::class)
+                        @Composable fun railItem(t: Tab) {
+                            val r = t.route
+                            val sel = when {
+                                r is Route.Sales -> nav.current is Route.Sales && (nav.current as Route.Sales).type == r.type && nav.depth == 1
+                                r::class in tabRoots -> nav.tabRoot::class == r::class && nav.depth == 1
+                                else -> nav.current == r
+                            }
                             NavigationRailItem(
                                 selected = sel,
                                 onClick = {
-                                    if (t.route is Route.Sales) nav.tab(t.route)
-                                    else if (nav.current != t.route) { nav.tab(Route.Home); nav.go(t.route) }
+                                    if (r is Route.Sales || r::class in tabRoots) nav.tab(r)
+                                    else if (nav.current != r) { nav.tab(Route.Home); nav.go(r) }
                                 },
                                 icon = { Icon(t.icon, t.label) }, label = { Text(t.label, maxLines = 1) },
                             )
                         }
-                        Spacer(Modifier.height(16.dp))
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                            groups.forEachIndexed { gi, g ->
+                                if (gi > 0) HorizontalDivider(Modifier.width(56.dp).padding(vertical = 6.dp))
+                                g.forEach { railItem(it) }
+                            }
+                        }
+                        HorizontalDivider(Modifier.width(56.dp).padding(vertical = 6.dp))
+                        railItem(Tab(Route.More, tr("Settings"), Icons.Filled.Settings))
+                        Spacer(Modifier.height(12.dp))
                     }
                 }
-                Box(Modifier.weight(1f)) { content() }
+                // On tablets/PC the menu opens from the side bar only, not from the page header.
+                Box(Modifier.weight(1f)) { CompositionLocalProvider(LocalOpenMenu provides null) { content() } }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
@@ -564,5 +585,7 @@ private fun Screen(r: Route, ctx: Ctx) {
         Route.AdvancedBilling -> AdvancedBillingScreen(ctx)
         Route.RecurringList -> RecurringListScreen(ctx)
         Route.Activation -> ActivationScreen(ctx)
+        Route.BankImport -> BankImportScreen(ctx)
+        Route.ActivityLog -> ActivityLogScreen(ctx)
     }
 }

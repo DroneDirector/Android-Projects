@@ -126,7 +126,7 @@ fun SentMailsCard(ctx: Ctx, d: Doc) {
                 Icon(if (m.openedAt > 0) Icons.Filled.CheckCircle else Icons.Filled.Email, null, tint = if (m.openedAt > 0) Green else MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("${if (m.kind == "reminder") tr("Reminder") else tr("Sent")}${if (m.auto) " (" + tr("automatic") + ")" else ""} · ${fmtTime(m.at)}", fontWeight = FontWeight.SemiBold)
+                    Text("${when (m.kind) { "reminder" -> tr("Reminder"); "notice" -> tr("Due-date note"); else -> tr("Sent") }}${if (m.auto) " (" + tr("automatic") + ")" else ""} · ${fmtTime(m.at)}", fontWeight = FontWeight.SemiBold)
                     Text(m.to, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 when {

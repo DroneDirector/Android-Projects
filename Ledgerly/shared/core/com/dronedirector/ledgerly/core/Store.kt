@@ -42,6 +42,29 @@ class Store(
         private set
     var links by mutableStateOf(listOf<PaymentLink>())
         private set
+    var activity by mutableStateOf(listOf<Activity>())
+        private set
+
+    /** Who is signed in — set by the app, written into the activity log. */
+    var actor: String = ""
+
+    // ---------- activity log ----------
+    fun log(action: String, kind: String, label: String, ref: String = "") {
+        val last = activity.lastOrNull()
+        val now = System.currentTimeMillis()
+        // Many small edits in a row on the same thing count as one.
+        if (last != null && last.action == action && last.ref == ref && last.who == actor && ref.isNotBlank() &&
+            action in setOf("Edited", "Settings changed") && now - last.at < 10 * 60_000L) {
+            activity = activity.dropLast(1) + last.copy(at = now, label = label)
+            return
+        }
+        activity = (activity + Activity(at = now, who = actor, action = action, kind = kind, label = label, ref = ref)).takeLast(5000)
+    }
+
+    /** Adds a line to the activity log and saves it straight away. */
+    fun record(action: String, kind: String, label: String, ref: String = "") { log(action, kind, label, ref); persist() }
+
+    private fun docLabel(d: Doc): String = listOf(d.number, customer(d.customerId)?.name ?: "", fmtMoney(d.total, d.currency)).filter { it.isNotBlank() }.joinToString(" · ")
 
     // ---------- several companies ----------
     /** All companies kept in this account; the active one's data lives in the fields above. */
@@ -114,17 +137,18 @@ class Store(
     }
 
     // ---------- company ----------
-    fun saveCompany(c: Company) { company = c; persist() }
+    fun saveCompany(c: Company) { if (c != company) log("Settings changed", "Company", c.name, "company"); company = c; persist() }
 
     // ---------- customers ----------
     fun customer(id: String): Customer? = customers.firstOrNull { it.id == id }
 
     fun saveCustomer(c: Customer) {
+        log(if (customers.any { it.id == c.id }) "Edited" else "Created", "Customer", c.name, c.id)
         customers = if (customers.any { it.id == c.id }) customers.map { if (it.id == c.id) c else it } else customers + c
         persist()
     }
 
-    fun deleteCustomer(id: String) { customers = customers.filterNot { it.id == id }; persist() }
+    fun deleteCustomer(id: String) { customer(id)?.let { log("Deleted", "Customer", it.name) }; customers = customers.filterNot { it.id == id }; persist() }
 
     // ---------- documents ----------
     fun doc(id: String): Doc? = docs.firstOrNull { it.id == id }
@@ -174,13 +198,27 @@ class Store(
             d0.copy(payments = listOf(Payment(id = p?.id ?: newId(), date = d0.issueDate, amount = d0.total, method = p?.method ?: "Card")),
                 status = if (d0.status == DocStatus.CANCELLED) DocStatus.CANCELLED else DocStatus.PAID, dueDate = d0.issueDate)
         } else d0
-        val exists = docs.any { it.id == d.id }
+        val old = docs.firstOrNull { it.id == d.id }
+        val exists = old != null
+        when {
+            old == null -> log("Created", d.type.title, docLabel(d), d.id)
+            d.sent.size > old.sent.size -> d.sent.last().let { m ->
+                log(when (m.kind) { "reminder" -> "Reminder sent"; "notice" -> "Due-date note sent"; else -> "Sent by e-mail" }, d.type.title, docLabel(d) + " → " + m.to, d.id) }
+            d.payments.size > old.payments.size -> d.payments.last().let { p ->
+                log("Payment recorded", d.type.title, "${d.number} · ${fmtMoney(p.amount, d.currency)} · ${p.method}", d.id) }
+            d.payments.size < old.payments.size -> log("Payment removed", d.type.title, docLabel(d), d.id)
+            d.status != old.status -> log("Status changed", d.type.title, "${d.number}: ${old.status.label} → ${d.status.label}", d.id)
+            d.sent.size == old.sent.size && d.sent.zip(old.sent).all { (a, b) -> a.openedAt == b.openedAt } -> log("Edited", d.type.title, docLabel(d), d.id)
+        }
         if (!exists && d.number == nextNumber(d.type)) bumpNumber(d.type)
         docs = if (exists) docs.map { if (it.id == d.id) d else it } else docs + d
         persist()
     }
 
-    fun deleteDoc(id: String) { docs = docs.filterNot { it.id == id }; persist() }
+    fun deleteDoc(id: String) {
+        doc(id)?.let { log("Deleted", it.type.title, docLabel(it)) }
+        docs = docs.filterNot { it.id == id }; persist()
+    }
 
     /** Deposit invoices already made for a quote or proposal (not cancelled). */
     fun depositsFor(src: Doc): List<Doc> =
@@ -231,11 +269,12 @@ class Store(
 
     // ---------- products ----------
     fun saveProduct(p: Product) {
+        log(if (products.any { it.id == p.id }) "Edited" else "Created", "Item", p.name, p.id)
         products = if (products.any { it.id == p.id }) products.map { if (it.id == p.id) p else it } else products + p
         persist()
     }
 
-    fun deleteProduct(id: String) { products = products.filterNot { it.id == id }; persist() }
+    fun deleteProduct(id: String) { products.firstOrNull { it.id == id }?.let { log("Deleted", "Item", it.name) }; products = products.filterNot { it.id == id }; persist() }
 
     // ---------- recurring ----------
     fun saveRecurring(r: Recurring) {
@@ -386,6 +425,17 @@ class Store(
         }
     }
 
+    /** Invoices that should get a friendly "payment due soon" note today. */
+    fun dueForNotice(now: Long = today()): List<Doc> {
+        val c = company
+        if (!c.autoReminders || !c.autoBeforeDue || !c.smtp.configured) return emptyList()
+        return docs.filter { d ->
+            d.type == DocType.INVOICE && d.status == DocStatus.SENT && d.balance > 0.005 &&
+                customer(d.customerId)?.email?.contains("@") == true &&
+                d.dueDate - now in 0..c.autoBeforeDays.toLong() && d.sent.none { it.kind == "notice" }
+        }
+    }
+
     fun addReminderFee(d: Doc): Doc {
         if (company.reminderFee <= 0) return d
         val nd = d.copy(items = d.items + LineItem(description = "Reminder fee", qty = 1.0, unitPrice = r2(company.reminderFee / d.exchangeRate), taxRate = 0.0))
@@ -473,10 +523,12 @@ class Store(
     // ---------- payment links ----------
     fun saveLink(l: PaymentLink) {
         val isNew = links.none { it.id == l.id }
+        val was = links.firstOrNull { it.id == l.id }
+        log(when { isNew -> "Created"; l.paid && was?.paid == false -> "Payment recorded"; else -> "Edited" }, "Payment link", "${l.number} · ${fmtMoney(l.amount, l.currency)}", l.id)
         links = if (!isNew) links.map { if (it.id == l.id) l else it } else links + l
         persist()
     }
-    fun deleteLink(id: String) { links = links.filterNot { it.id == id }; persist() }
+    fun deleteLink(id: String) { links.firstOrNull { it.id == id }?.let { log("Deleted", "Payment link", it.number) }; links = links.filterNot { it.id == id }; persist() }
     fun nextLinkNumber(): String = "PL-" + (1001 + links.size)
 
     // ---------- credit notes as credit ----------
@@ -512,11 +564,14 @@ class Store(
 
     // ---------- expenses ----------
     fun saveExpense(e: Expense) {
+        val was = expenses.firstOrNull { it.id == e.id }
+        log(when { was == null -> "Created"; e.paid && !was.paid -> "Payment recorded"; else -> "Edited" }, if (e.isBill) "Bill" else "Expense", expLabel(e), e.id)
         expenses = if (expenses.any { it.id == e.id }) expenses.map { if (it.id == e.id) e else it } else expenses + e
         persist()
     }
 
-    fun deleteExpense(id: String) { expenses = expenses.filterNot { it.id == id }; cleanReceipts(); persist() }
+    private fun expLabel(e: Expense) = listOf(e.vendor, e.category, fmtMoney(e.amount, company.currency)).filter { it.isNotBlank() }.joinToString(" · ")
+    fun deleteExpense(id: String) { expenses.firstOrNull { it.id == id }?.let { log("Deleted", if (it.isBill) "Bill" else "Expense", expLabel(it)) }; expenses = expenses.filterNot { it.id == id }; cleanReceipts(); persist() }
 
     // ---------- files ----------
     // Attachments are stored encrypted ("LGE1" + AES-256-GCM), so receipts and the logo can't be
@@ -612,6 +667,9 @@ class Store(
         put("trips", JSONArray(trips.map { tripJson(it) }))
         put("times", JSONArray(times.map { timeJson(it) }))
         put("links", JSONArray(links.map { linkJson(it) }))
+        put("activity", JSONArray(activity.map { a ->
+            JSONObject().put("id", a.id).put("at", a.at).put("who", a.who).put("action", a.action).put("kind", a.kind).put("label", a.label).put("ref", a.ref)
+        }))
     }.toString(2)
 
     private var applyingShared = false
@@ -718,6 +776,9 @@ class Store(
             trips = o.optJSONArray("trips").objects().map { parseTrip(it) }
             times = o.optJSONArray("times").objects().map { parseTime(it) }
             links = o.optJSONArray("links").objects().map { parseLink(it) }
+            activity = o.optJSONArray("activity").objects().map { a ->
+                Activity(a.optString("id", newId()), a.optLong("at"), a.optString("who"), a.optString("action"), a.optString("kind"), a.optString("label"), a.optString("ref"))
+            }.sortedBy { it.at }
         }
     }
 
@@ -758,6 +819,7 @@ class Store(
             .put("fromEmail", c.smtp.fromEmail).put("bccSelf", c.smtp.bccSelf))
         put("emailTracking", c.emailTracking); put("autoReminders", c.autoReminders)
         put("autoFirstAfterDays", c.autoFirstAfterDays); put("autoEveryDays", c.autoEveryDays); put("autoMaxCount", c.autoMaxCount)
+        put("autoBeforeDue", c.autoBeforeDue); put("autoBeforeDays", c.autoBeforeDays); put("autoEscalate", c.autoEscalate)
         put("reminderFee", c.reminderFee); put("autoAddFee", c.autoAddFee); put("lateInterestPct", c.lateInterestPct)
         put("bankBalance", c.bankBalance); put("bankBalanceDate", c.bankBalanceDate); put("peppolId", c.peppolId); put("countryCode", c.countryCode)
         put("srPrefix", c.srPrefix); put("nextSrNo", c.nextSrNo)
@@ -810,7 +872,8 @@ class Store(
             } ?: SmtpSettings(),
             emailTracking = o.optBoolean("emailTracking", true), autoReminders = o.optBoolean("autoReminders", false),
             autoFirstAfterDays = o.optInt("autoFirstAfterDays", 3), autoEveryDays = o.optInt("autoEveryDays", 14),
-            autoMaxCount = o.optInt("autoMaxCount", 3), reminderFee = o.optDouble("reminderFee", 0.0),
+            autoMaxCount = o.optInt("autoMaxCount", 3),
+            autoBeforeDue = o.optBoolean("autoBeforeDue", false), autoBeforeDays = o.optInt("autoBeforeDays", 3), autoEscalate = o.optBoolean("autoEscalate", true), reminderFee = o.optDouble("reminderFee", 0.0),
             autoAddFee = o.optBoolean("autoAddFee", false), lateInterestPct = o.optDouble("lateInterestPct", 0.0),
             bankBalance = o.optDouble("bankBalance", 0.0), bankBalanceDate = o.optLong("bankBalanceDate", 0L),
             peppolId = o.optString("peppolId"), countryCode = o.optString("countryCode", "FO"),

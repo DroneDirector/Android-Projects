@@ -70,6 +70,18 @@ import java.util.Locale
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(ctx: Ctx) {
+    var confirmExit by remember { mutableStateOf(false) }
+    if (confirmExit) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmExit = false },
+        icon = { Icon(PowerIcon, null) },
+        title = { Text(tr("Close Ledgerly Pro?")) },
+        text = { Text(tr("Are you sure you want to close the program?")) },
+        confirmButton = {
+            androidx.compose.material3.Button(onClick = { confirmExit = false; ctx.platform.exitApp() },
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Rose, contentColor = Color.White)) { Text(tr("Yes, close")) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmExit = false }) { Text(tr("Cancel")) } },
+    )
     val st = ctx.store
     val co = st.company
     val cur = co.currency
@@ -98,6 +110,7 @@ fun HomeScreen(ctx: Ctx) {
                 if (ctx.vault.account()?.cloud == true) {
                     IconButton(onClick = { ctx.vault.syncNow() }) { Icon(Icons.Filled.Refresh, tr("Sync now"), tint = Color.White) }
                 }
+                IconButton(onClick = { confirmExit = true }) { Icon(PowerIcon, tr("Close Ledgerly Pro"), tint = Color.White) }
             },
         ) {
             Spacer(Modifier.height(18.dp))

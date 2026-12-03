@@ -260,3 +260,7 @@ Framed page and ledger table for formal documents | Side i ramme og regnskabstab
 Full screen | Fuld skærm | Fullur skíggi
 Hide the Android bars | Skjul Android-bjælkerne | Fjal Android-teigarnar
 Swipe down from the top (or up from the bottom) to see them; tap the app and they hide again | Stryg ned fra toppen (eller op fra bunden) for at se dem; tryk i appen, så skjules de igen | Strúka niður frá ovast (ella upp frá niðast) fyri at síggja tær; trýst í appina, so fjalast tær aftur
+Close Ledgerly Pro | Luk Ledgerly Pro | Lat Ledgerly Pro aftur
+Close Ledgerly Pro? | Luk Ledgerly Pro? | Lat Ledgerly Pro aftur?
+Are you sure you want to close the program? | Er du sikker på, at du vil lukke programmet? | Ert tú vís/ur í, at tú vilt lata forritið aftur?
+Yes, close | Ja, luk | Ja, lat aftur

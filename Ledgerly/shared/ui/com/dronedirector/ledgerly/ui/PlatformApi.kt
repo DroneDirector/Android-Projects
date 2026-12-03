@@ -83,6 +83,9 @@ interface PlatformApi {
     // ---------- home-screen widget (phone only) ----------
     /** Saves the small summary the home-screen widget shows. */
     fun publishSummary(st: Store, hideAmounts: Boolean) {}
+
+    /** Closes Ledgerly Pro completely (not just to the background). */
+    fun exitApp() {}
 }
 
 interface RemindersApi {

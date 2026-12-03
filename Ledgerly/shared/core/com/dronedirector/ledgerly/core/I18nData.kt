@@ -986,6 +986,10 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — årsafslutning {1}"
     }
     private fun da7(m: HashMap<String, String>) {
+        m["Close Ledgerly Pro"] = "Luk Ledgerly Pro"
+        m["Close Ledgerly Pro?"] = "Luk Ledgerly Pro?"
+        m["Are you sure you want to close the program?"] = "Er du sikker på, at du vil lukke programmet?"
+        m["Yes, close"] = "Ja, luk"
         m["Full screen"] = "Fuld skærm"
         m["Hide the Android bars"] = "Skjul Android-bjælkerne"
         m["Swipe down from the top (or up from the bottom) to see them; tap the app and they hide again"] = "Stryg ned fra toppen (eller op fra bunden) for at se dem; tryk i appen, så skjules de igen"
@@ -2222,6 +2226,10 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — ársuppgerð {1}"
     }
     private fun fo7(m: HashMap<String, String>) {
+        m["Close Ledgerly Pro"] = "Lat Ledgerly Pro aftur"
+        m["Close Ledgerly Pro?"] = "Lat Ledgerly Pro aftur?"
+        m["Are you sure you want to close the program?"] = "Ert tú vís/ur í, at tú vilt lata forritið aftur?"
+        m["Yes, close"] = "Ja, lat aftur"
         m["Full screen"] = "Fullur skíggi"
         m["Hide the Android bars"] = "Fjal Android-teigarnar"
         m["Swipe down from the top (or up from the bottom) to see them; tap the app and they hide again"] = "Strúka niður frá ovast (ella upp frá niðast) fyri at síggja tær; trýst í appina, so fjalast tær aftur"

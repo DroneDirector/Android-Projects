@@ -237,7 +237,15 @@ class AndroidPlatform(
             setDataAndType(Platform.uriFor(ctx, f), "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         })
+        // Close the running app fully, so "Open" after the update starts the new version fresh.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ exitApp() }, 1500)
         return null
+    }
+
+    override fun exitApp() {
+        runCatching { vault.touchSession() }
+        activity.finishAndRemoveTask()
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 300)
     }
 
     companion object {

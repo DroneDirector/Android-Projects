@@ -1,6 +1,8 @@
 # Ledgerly Pro changelog
 
 ## Unreleased
+- Power button on the Home screen: asks "Are you sure?" and then closes Ledgerly Pro completely
+- After installing an update the old app is closed fully, so "Open" starts the new version
 - Full screen on phones and tablets: the Android bars are hidden; swipe from the top or bottom to see them, tap the app to hide them again (Settings → Preferences)
 - Text drawn on the background now follows the theme: white in dark mode, dark in light mode
 - 20 new professional designs (24 in total): Corporate, Elegant, Swiss, Bold, Studio, Ledger, Nordic, Heritage, Fresh, Consultant, Architect, Monochrome, Banner, Premium, Tech, Boutique, Slate, Folio, Horizon and Signature — all on white and ink-friendly

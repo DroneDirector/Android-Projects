@@ -175,6 +175,8 @@ class DesktopPlatform(
         Updates.download(r, File(workDir, r.fileName.ifBlank { "Ledgerly-update.msi" }), null, progress)
 
     /** Starts the Windows installer and closes Ledgerly so it can be replaced. */
+    override fun exitApp() { exitProcess(0) }
+
     override fun installUpdate(f: File): String? {
         return runCatching {
             ProcessBuilder("msiexec", "/i", f.absolutePath).start()

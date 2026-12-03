@@ -182,3 +182,8 @@ Quotes | Tilbud | Tilboð
 Invoices | Fakturaer | Rokningar
 Credit notes | Kreditnotaer | Kreditnotur
 Settings | Indstillinger | Stillingar
+Time | Tid | Tíð
+Pay links | Betalingslinks | Gjaldsleinki
+Payments | Betalinger | Gjøld
+Recurring | Gentagne | Endurtakandi
+Billing | Fakturering | Rokning

@@ -986,6 +986,8 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — årsafslutning {1}"
     }
     private fun da7(m: HashMap<String, String>) {
+        m["Pay links"] = "Betalingslinks"
+        m["Billing"] = "Fakturering"
         m["Accountant"] = "Revisor"
         m["Add MobilePay, PayPal or your IBAN in Settings → Online payment, and customers can pay with one tap."] = "Tilføj MobilePay, PayPal eller dit IBAN i Indstillinger → Onlinebetaling, så kan kunderne betale med ét tryk."
         m["Add tax rate"] = "Tilføj momssats"
@@ -2147,6 +2149,8 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — ársuppgerð {1}"
     }
     private fun fo7(m: HashMap<String, String>) {
+        m["Pay links"] = "Gjaldsleinki"
+        m["Billing"] = "Rokning"
         m["Accountant"] = "Grannskoðari"
         m["Add MobilePay, PayPal or your IBAN in Settings → Online payment, and customers can pay with one tap."] = "Legg MobilePay, PayPal ella títt IBAN afturat í Stillingar → Gjalding á netinum, so kunnu kundarnir gjalda við einum trýsti."
         m["Add tax rate"] = "Legg MVG-sats afturat"

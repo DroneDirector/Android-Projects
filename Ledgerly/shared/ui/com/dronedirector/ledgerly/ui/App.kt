@@ -35,6 +35,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -439,12 +455,42 @@ private fun MainShell(ctx: Ctx) {
         if (wide) {
             Row(Modifier.fillMaxSize()) {
                 NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
-                    Spacer(Modifier.height(24.dp))
-                    tabs.forEach { t ->
-                        NavigationRailItem(
-                            selected = selected(t), onClick = { nav.tab(t.route) },
-                            icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
-                        )
+                    Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                        val openMenu = LocalOpenMenu.current
+                        if (openMenu != null) IconButton(onClick = openMenu) { Icon(Icons.Filled.Menu, tr("Menu")) }
+                        Spacer(Modifier.height(8.dp))
+                        tabs.forEach { t ->
+                            NavigationRailItem(
+                                selected = selected(t) && nav.depth == 1, onClick = { nav.tab(t.route) },
+                                icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
+                            )
+                        }
+                        HorizontalDivider(Modifier.width(56.dp).padding(vertical = 8.dp))
+                        // Shortcuts to the most-used tools.
+                        val role = st.role
+                        val extra = buildList {
+                            add(Tab(Route.Sales(com.dronedirector.ledgerly.core.DocType.INVOICE), tr("Invoices"), Icons.AutoMirrored.Filled.Send))
+                            add(Tab(Route.TimeTracking, tr("Time"), Icons.Filled.DateRange))
+                            add(Tab(Route.PaymentLinks, tr("Pay links"), Icons.Filled.Share))
+                            add(Tab(Route.PaymentsReceived, tr("Payments"), Icons.Filled.Done))
+                            add(Tab(Route.Projects, tr("Projects"), Icons.Filled.Build))
+                            add(Tab(Route.Products, tr("Items"), Icons.Filled.Star))
+                            add(Tab(Route.RecurringList, tr("Recurring"), Icons.Filled.Refresh))
+                            if (com.dronedirector.ledgerly.core.Roles.canSeeReports(role)) add(Tab(Route.Reports, tr("Reports"), Icons.Filled.Info))
+                            add(Tab(Route.AdvancedBilling, tr("Billing"), Icons.Filled.CheckCircle))
+                        }
+                        extra.forEach { t ->
+                            val sel = nav.current == t.route && t.route !is Route.Sales
+                            NavigationRailItem(
+                                selected = sel,
+                                onClick = {
+                                    if (t.route is Route.Sales) nav.tab(t.route)
+                                    else if (nav.current != t.route) { nav.tab(Route.Home); nav.go(t.route) }
+                                },
+                                icon = { Icon(t.icon, t.label) }, label = { Text(t.label, maxLines = 1) },
+                            )
+                        }
+                        Spacer(Modifier.height(16.dp))
                     }
                 }
                 Box(Modifier.weight(1f)) { content() }

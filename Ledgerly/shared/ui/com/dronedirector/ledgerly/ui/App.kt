@@ -117,6 +117,7 @@ sealed interface Route {
     data object PaymentsReceived : Route
     data object AdvancedBilling : Route
     data object RecurringList : Route
+    data object Activation : Route
 
     companion object {
         fun encode(r: Route): String = when (r) {
@@ -127,7 +128,7 @@ sealed interface Route {
             Projects -> "projects"; EmailSettings -> "emailset"; CustomFields -> "customfields"
             UsageStats -> "usage"; Users -> "users"; Preferences -> "prefs"; Taxes -> "taxes"; PaymentSettings -> "payset"
             TimeTracking -> "time"; PaymentLinks -> "paylinks"; PaymentsReceived -> "payments"; AdvancedBilling -> "advbill"
-            RecurringList -> "recurring"
+            RecurringList -> "recurring"; Activation -> "activation"
             is TimeEdit -> "timeedit|${r.id ?: "-"}"
             is ProjectView -> "projview|${r.id}"
             is ProjectEdit -> "projedit|${r.id ?: "-"}"
@@ -152,7 +153,7 @@ sealed interface Route {
                 "projects" -> Projects; "emailset" -> EmailSettings; "customfields" -> CustomFields
                 "usage" -> UsageStats; "users" -> Users; "prefs" -> Preferences; "taxes" -> Taxes; "payset" -> PaymentSettings
                 "time" -> TimeTracking; "paylinks" -> PaymentLinks; "payments" -> PaymentsReceived; "advbill" -> AdvancedBilling
-                "recurring" -> RecurringList
+                "recurring" -> RecurringList; "activation" -> Activation
                 "timeedit" -> TimeEdit(opt(1))
                 "projview" -> ProjectView(p[1])
                 "projedit" -> ProjectEdit(opt(1))
@@ -555,5 +556,6 @@ private fun Screen(r: Route, ctx: Ctx) {
         Route.PaymentsReceived -> PaymentsReceivedScreen(ctx)
         Route.AdvancedBilling -> AdvancedBillingScreen(ctx)
         Route.RecurringList -> RecurringListScreen(ctx)
+        Route.Activation -> ActivationScreen(ctx)
     }
 }

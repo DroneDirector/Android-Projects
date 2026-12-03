@@ -9,6 +9,9 @@
 - Online payment on invoices: MobilePay and PayPal QR codes and links on the PDF and in e-mails, plus a bank-transfer QR for EUR invoices
 - Payments received: every payment in one list, per year
 - Advanced billing: subscription plans, progress invoices for big jobs, and customer credit from credit notes
+- Activation page in Settings (product key; placeholder until the licence server is ready)
+- Shortcuts in the left navigation bar on tablets and PC: Invoices, Time, Pay links, Payments, Projects, Items, Recurring, Reports, Billing
+- Easier-to-read buttons: white text on blue
 - Settings: Usage stats, Preferences (date format, opening screen, image upload resolution), Taxes (your own tax rates), PDF template options (logo, text size, paper size, footer, signature line, payment QR codes)
 
 ## Batch 5

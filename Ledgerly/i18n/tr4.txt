@@ -187,3 +187,32 @@ Pay links | Betalingslinks | Gjaldsleinki
 Payments | Betalinger | Gjøld
 Recurring | Gentagne | Endurtakandi
 Billing | Fakturering | Rokning
+Activation | Aktivering | Virkjan
+Ledgerly Pro is activated | Ledgerly Pro er aktiveret | Ledgerly Pro er virkjað
+Trial — enter your product key | Prøveversion — indtast din produktnøgle | Royndarútgáva — skriva vørulykilin
+Activated | Aktiveret | Virkjað
+Trial version | Prøveversion | Royndarútgáva
+Since {0} | Siden {0} | Síðan {0}
+{0} days left of the free trial | {0} dage tilbage af den gratis prøveperiode | {0} dagar eftir av ókeypis royndartíðini
+Licence | Licens | Loyvi
+Product | Produkt | Vøra
+Product key | Produktnøgle | Vørulykil
+Licensed to | Licenseret til | Loyvt til
+This device | Denne enhed | Henda eindin
+Deactivate on this device | Deaktivér på denne enhed | Ógilda á hesi eindini
+Deactivate before moving Ledgerly Pro to another device. | Deaktivér, før du flytter Ledgerly Pro til en anden enhed. | Ógilda, áðrenn tú flytur Ledgerly Pro til eina aðra eind.
+Activate Ledgerly Pro | Aktivér Ledgerly Pro | Virkja Ledgerly Pro
+Enter the product key from your purchase e-mail. | Indtast produktnøglen fra din købsmail. | Skriva vørulykilin úr keypsteldubrævinum.
+A product key has 20 letters and numbers. | En produktnøgle har 20 bogstaver og tal. | Ein vørulykil hevur 20 bókstavir og tøl.
+Ledgerly Pro is activated ✓ | Ledgerly Pro er aktiveret ✓ | Ledgerly Pro er virkjað ✓
+Activating… | Aktiverer… | Virkjar…
+Activate | Aktivér | Virkja
+What you get | Det får du | Hetta fært tú
+All features, on phone, tablet and PC | Alle funktioner på telefon, tablet og pc | Allar funktiónir á telefon, teldli og telduni
+Ledgerly Cloud sync and backups | Synkronisering og backup med Ledgerly Cloud | Samstilling og trygdarrit við Ledgerly Cloud
+Free updates | Gratis opdateringer | Ókeypis dagføringar
+Support by e-mail | Support via e-mail | Hjálp við telduposti
+Device ID: {0} | Enheds-ID: {0} | Eindar-ID: {0}
+Deactivate Ledgerly Pro on this device? | Deaktivér Ledgerly Pro på denne enhed? | Ógilda Ledgerly Pro á hesi eindini?
+Your data stays. You can activate again with your product key. | Dine data bliver. Du kan aktivere igen med din produktnøgle. | Dáturnar verða verandi. Tú kanst virkja aftur við vørulyklinum.
+Deactivate | Deaktivér | Ógilda

@@ -68,6 +68,18 @@ class Prefs(private val kv: KeyValue) {
     fun putTheme(v: String) { theme = v; kv.putString("theme", v) }
     fun putAppLock(v: Boolean) { appLock = v; kv.putBoolean("appLock", v) }
     fun putLockAfter(v: Int) { lockAfterMin = v; kv.putInt("lockAfterMin", v) }
+    // ---------- app activation (placeholder until the licence server exists) ----------
+    var licenseKey by mutableStateOf(kv.getString("licenseKey", ""))
+        private set
+    val activatedAt: Long get() = kv.getLong("activatedAt", 0L)
+    /** First start of the app on this device (for the trial period). */
+    val firstRun: Long get() = kv.getLong("firstRun", 0L).takeIf { it > 0 } ?: System.currentTimeMillis().also { kv.putLong("firstRun", it) }
+    val deviceId: String get() = kv.getString("deviceId", "").ifBlank { java.util.UUID.randomUUID().toString().take(13).uppercase().also { kv.putString("deviceId", it) } }
+    fun putLicense(key: String) {
+        licenseKey = key; kv.putString("licenseKey", key)
+        kv.putLong("activatedAt", if (key.isBlank()) 0L else System.currentTimeMillis())
+    }
+
     fun putDatePattern(v: String) { datePattern = v; kv.putString("datePattern", v); Formats.datePattern = v }
     fun putOpeningScreen(v: String) { openingScreen = v; kv.putString("openingScreen", v) }
     fun putImageMaxSide(v: Int) { imageMaxSide = v; kv.putInt("imageMaxSide", v) }

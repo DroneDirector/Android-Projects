@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import com.dronedirector.ledgerly.core.fmtDate
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
@@ -123,6 +125,7 @@ fun SettingsScreen(ctx: Ctx) {
             SectionCard(tr("Business")) {
                 NavRow(Icons.Filled.Home, tr("Company profile"), tr("Name, address, logo, bank details")) { ctx.nav.go(Route.Company) }
                 if (ctx.store.multiCompany) NavRow(Icons.Filled.Refresh, tr("Switch company"), trf("Working in {0}", ctx.store.company.name.ifBlank { tr("Unnamed company") })) { ctx.nav.go(Route.Companies) }
+                NavRow(Icons.Filled.Lock, tr("Activation"), if (ctx.prefs.licenseKey.isNotBlank()) tr("Ledgerly Pro is activated") else tr("Trial — enter your product key")) { ctx.nav.go(Route.Activation) }
                 NavRow(Icons.Filled.Info, tr("Usage stats"), tr("How much you've made, stored and synced")) { ctx.nav.go(Route.UsageStats) }
                 NavRow(Icons.Filled.Person, tr("Users"), if (ctx.store.activeBookInfo?.shared == true) tr("Shared with others") else tr("Invite your accountant or colleagues")) { ctx.nav.go(Route.Users) }
                 NavRow(Icons.Filled.Settings, tr("Preferences"), tr("Date format, opening screen, image upload resolution")) { ctx.nav.go(Route.Preferences) }
@@ -1251,4 +1254,87 @@ fun PaymentSettingsScreen(ctx: Ctx) {
             SwitchRow(tr("Show online payment (QR codes)"), tr("MobilePay, PayPal and bank QR on unpaid invoices"), c.pdfShowPayOptions) { set(c.copy(pdfShowPayOptions = it)) }
         }
     }
+}
+
+// ======================= activation (placeholder) =======================
+
+private fun formatKey(raw: String): String {
+    val c = raw.uppercase().filter { it.isLetterOrDigit() }.take(20)
+    return c.chunked(5).joinToString("-")
+}
+
+/** App activation. Any well-formed key is accepted for now; the licence server comes later. */
+@Composable
+fun ActivationScreen(ctx: Ctx) {
+    val p = ctx.prefs
+    val active = p.licenseKey.isNotBlank()
+    var key by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var confirmOff by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val trialDays = 30
+    val daysLeft = (trialDays - ((System.currentTimeMillis() - p.firstRun) / 86_400_000L)).coerceAtLeast(0)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        HeroHeader(tr("Activation"), "Ledgerly Pro", onBack = { ctx.nav.back() }) {
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (active) Icons.Filled.CheckCircle else Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(if (active) tr("Activated") else tr("Trial version"), style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(if (active) trf("Since {0}", fmtDate(java.time.Instant.ofEpochMilli(p.activatedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()))
+                        else trf("{0} days left of the free trial", daysLeft), color = Color.White.copy(alpha = 0.85f))
+                }
+            }
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (active) {
+                SectionCard(tr("Licence")) {
+                    SumLine(tr("Product"), "Ledgerly Pro")
+                    SumLine(tr("Product key"), p.licenseKey.take(5) + "-•••••-•••••-" + p.licenseKey.takeLast(5))
+                    SumLine(tr("Licensed to"), ctx.vault.account()?.name ?: "")
+                    SumLine(tr("This device"), p.deviceId)
+                    OutlinedButton(onClick = { confirmOff = true }, Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(14.dp)) {
+                        Text(tr("Deactivate on this device"))
+                    }
+                    Text(tr("Deactivate before moving Ledgerly Pro to another device."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                SectionCard(tr("Activate Ledgerly Pro")) {
+                    Text(tr("Enter the product key from your purchase e-mail."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Field(tr("Product key"), key, { key = formatKey(it); err = "" }, supporting = "XXXXX-XXXXX-XXXXX-XXXXX")
+                    if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
+                    Button(onClick = {
+                        if (key.replace("-", "").length != 20) { err = tr("A product key has 20 letters and numbers."); return@Button }
+                        busy = true
+                        scope.launch {
+                            kotlinx.coroutines.delay(900) // stands in for the licence server check
+                            p.putLicense(key); busy = false; key = ""
+                            ctx.platform.toast(tr("Ledgerly Pro is activated ✓"))
+                        }
+                    }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = Color.White)) {
+                        if (busy) { CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
+                        Text(if (busy) tr("Activating…") else tr("Activate"))
+                    }
+                }
+                SectionCard(tr("What you get")) {
+                    listOf(tr("All features, on phone, tablet and PC"), tr("Ledgerly Cloud sync and backups"), tr("Free updates"), tr("Support by e-mail")).forEach {
+                        Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Check, null, tint = Teal, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(it)
+                        }
+                    }
+                }
+            }
+            Text(trf("Device ID: {0}", p.deviceId), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    if (confirmOff) AlertDialog(
+        onDismissRequest = { confirmOff = false },
+        title = { Text(tr("Deactivate Ledgerly Pro on this device?")) },
+        text = { Text(tr("Your data stays. You can activate again with your product key.")) },
+        confirmButton = { TextButton(onClick = { p.putLicense(""); confirmOff = false }) { Text(tr("Deactivate"), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { confirmOff = false }) { Text(tr("Cancel")) } },
+    )
 }

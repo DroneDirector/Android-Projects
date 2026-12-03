@@ -177,6 +177,19 @@ class DesktopPlatform(
     /** Starts the Windows installer and closes Ledgerly so it can be replaced. */
     override fun exitApp() { exitProcess(0) }
 
+    override fun printPdf(f: File, jobName: String) {
+        Thread {
+            runCatching {
+                Loader.loadPDF(f).use { doc ->
+                    val job = java.awt.print.PrinterJob.getPrinterJob()
+                    job.jobName = jobName
+                    job.setPageable(org.apache.pdfbox.printing.PDFPageable(doc))
+                    if (job.printDialog()) job.print()
+                }
+            }.onFailure { toast(tr("Couldn't print: ") + (it.message ?: "")) }
+        }.start()
+    }
+
     override fun installUpdate(f: File): String? {
         return runCatching {
             ProcessBuilder("msiexec", "/i", f.absolutePath).start()

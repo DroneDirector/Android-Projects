@@ -1,6 +1,7 @@
 # Ledgerly Pro changelog
 
 ## Unreleased
+- Print: a Print button under Reports and in the Export menu of every document opens your printer dialog
 - Home chart: tap a bar (or its label) to see received, spent and result for that period
 - Home chart: choose daily, weekly, monthly, every 2–5 months or yearly next to the chart title; the bars and totals change accordingly
 - Home: the number cards line up with equal heights, and Received and Spent show how many payments and expenses

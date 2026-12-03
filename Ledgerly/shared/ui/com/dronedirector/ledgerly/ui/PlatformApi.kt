@@ -84,6 +84,9 @@ interface PlatformApi {
     /** Saves the small summary the home-screen widget shows. */
     fun publishSummary(st: Store, hideAmounts: Boolean) {}
 
+    /** Opens the system print dialog for a PDF (printer, copies, paper). */
+    fun printPdf(f: File, jobName: String) {}
+
     /** Closes Ledgerly Pro completely (not just to the background). */
     fun exitApp() {}
 }

@@ -986,6 +986,7 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — årsafslutning {1}"
     }
     private fun da7(m: HashMap<String, String>) {
+        m["Couldn't print: "] = "Kunne ikke udskrive: "
         m["Daily"] = "Dagligt"
         m["Weekly"] = "Ugentligt"
         m["Every 4 months"] = "Hver 4. måned"
@@ -2242,6 +2243,7 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — ársuppgerð {1}"
     }
     private fun fo7(m: HashMap<String, String>) {
+        m["Couldn't print: "] = "Kundi ikki prenta: "
         m["Daily"] = "Dagliga"
         m["Weekly"] = "Vikuliga"
         m["Every 4 months"] = "Fjórða hvønn mánað"

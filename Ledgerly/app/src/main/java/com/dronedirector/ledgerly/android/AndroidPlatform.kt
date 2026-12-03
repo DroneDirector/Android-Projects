@@ -242,6 +242,24 @@ class AndroidPlatform(
         return null
     }
 
+    override fun printPdf(f: File, jobName: String) {
+        val pm = activity.getSystemService(Context.PRINT_SERVICE) as android.print.PrintManager
+        pm.print(jobName, object : android.print.PrintDocumentAdapter() {
+            override fun onLayout(old: android.print.PrintAttributes?, new: android.print.PrintAttributes?, cancel: android.os.CancellationSignal?,
+                                  cb: LayoutResultCallback, extras: android.os.Bundle?) {
+                if (cancel?.isCanceled == true) { cb.onLayoutCancelled(); return }
+                cb.onLayoutFinished(android.print.PrintDocumentInfo.Builder(f.name)
+                    .setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), true)
+            }
+            override fun onWrite(pages: Array<out android.print.PageRange>?, dest: ParcelFileDescriptor, cancel: android.os.CancellationSignal?, cb: WriteResultCallback) {
+                runCatching {
+                    f.inputStream().use { input -> java.io.FileOutputStream(dest.fileDescriptor).use { input.copyTo(it) } }
+                    cb.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES))
+                }.onFailure { cb.onWriteFailed(it.message) }
+            }
+        }, android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).build())
+    }
+
     override fun exitApp() {
         runCatching { vault.touchSession() }
         activity.finishAndRemoveTask()

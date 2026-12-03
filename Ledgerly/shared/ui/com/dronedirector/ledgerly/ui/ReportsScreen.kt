@@ -203,6 +203,16 @@ fun ReportsScreen(ctx: Ctx) {
                     ctx.platform.share(f, "text/csv", subject = trf("{0} — report {1}", co.name, p.label))
                 }, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(14.dp)) { Text(tr("Spreadsheet (CSV)")) }
             }
+            if (tab != ReportTab.CASH && tab != ReportTab.YEAR) OutlinedButton(onClick = {
+                busy = true
+                scope.launch {
+                    val f = withContext(Dispatchers.IO) { ReportLayout.write(ctx.platform.pdf, ctx.platform.workDir, st, p) }
+                    busy = false
+                    ctx.platform.printPdf(f, trf("{0} — report {1}", co.name, p.label))
+                }
+            }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp)) {
+                Icon(PrintIcon, null); Spacer(Modifier.width(8.dp)); Text(tr("Print"))
+            }
             Text(tr("Send the report straight to your accountant, or save it to Drive, OneDrive or Dropbox."),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(24.dp))

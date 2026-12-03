@@ -207,6 +207,16 @@ fun ExportDialog(ctx: Ctx, d: Doc, dismiss: () -> Unit) {
                         TextButton(onClick = { make(k) { name, mime, bytes -> ctx.platform.share(ctx.platform.workFile(name, bytes), mime, subject = "${d.type.label} ${d.number}") } }, enabled = !busy) { Text(tr("Share")) }
                     }
                 }
+                OutlinedButton(onClick = {
+                    busy = true
+                    scope.launch {
+                        val f = withContext(Dispatchers.IO) { ctx.platform.invoicePdf(d, st) }
+                        busy = false
+                        ctx.platform.printPdf(f, "${d.type.label} ${d.number}")
+                    }
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(14.dp)) {
+                    Icon(PrintIcon, null); Spacer(Modifier.width(8.dp)); Text(tr("Print"))
+                }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = Teal)
             }
         },

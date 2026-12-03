@@ -48,6 +48,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -275,6 +276,10 @@ fun ProductsScreen(ctx: Ctx) {
     var q by rememberSaveable { mutableStateOf("") }
     var editing by remember { mutableStateOf<Product?>(null) }
     var deletingProduct by remember { mutableStateOf<Product?>(null) }
+    LaunchedEffect(Unit) {
+        // Opened from the "Item" shortcut on Home: start a new item straight away.
+        if (OpenNewItem.pending) { OpenNewItem.pending = false; editing = Product(taxRate = st.company.defaultTaxRate) }
+    }
     val list = st.products.filter { q.isBlank() || it.name.contains(q, true) || it.sku.contains(q, true) || it.details.contains(q, true) }
         .sortedBy { it.name.lowercase() }
     Box(Modifier.fillMaxSize()) {
@@ -389,3 +394,6 @@ fun ProductsScreen(ctx: Ctx) {
             { deletingProduct = null }) { st.deleteProduct(p.id); editing = null }
     }
 }
+
+/** Set by the Home "Item" shortcut so the Items screen opens with a new item. */
+object OpenNewItem { var pending = false }

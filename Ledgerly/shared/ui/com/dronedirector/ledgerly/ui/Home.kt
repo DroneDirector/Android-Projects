@@ -185,6 +185,7 @@ fun HomeScreen(ctx: Ctx) {
                     QuickAction(tr("Payment link"), Icons.Filled.Share, listOf(Color(0xFF0369A1), Sky)) { ctx.nav.go(Route.PaymentLinks) }
                     QuickAction(tr("Projects"), Icons.Filled.Build, listOf(Color(0xFF0F766E), Teal)) { ctx.nav.go(Route.Projects) }
                     QuickAction(tr("Trip"), Icons.Filled.LocationOn, listOf(Color(0xFF475569), Color(0xFF94A3B8))) { ctx.nav.go(Route.TripEdit(null)) }
+                    QuickAction(tr("Item"), Icons.Filled.Star, listOf(Color(0xFF4338CA), Color(0xFF818CF8))) { OpenNewItem.pending = true; ctx.nav.go(Route.Products) }
                 }
             }
 

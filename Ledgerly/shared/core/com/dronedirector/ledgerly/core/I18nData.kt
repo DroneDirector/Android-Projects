@@ -986,6 +986,7 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — årsafslutning {1}"
     }
     private fun da7(m: HashMap<String, String>) {
+        m["Item"] = "Vare"
         m["Close Ledgerly Pro"] = "Luk Ledgerly Pro"
         m["Close Ledgerly Pro?"] = "Luk Ledgerly Pro?"
         m["Are you sure you want to close the program?"] = "Er du sikker på, at du vil lukke programmet?"
@@ -2226,6 +2227,7 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — ársuppgerð {1}"
     }
     private fun fo7(m: HashMap<String, String>) {
+        m["Item"] = "Vøra"
         m["Close Ledgerly Pro"] = "Lat Ledgerly Pro aftur"
         m["Close Ledgerly Pro?"] = "Lat Ledgerly Pro aftur?"
         m["Are you sure you want to close the program?"] = "Ert tú vís/ur í, at tú vilt lata forritið aftur?"

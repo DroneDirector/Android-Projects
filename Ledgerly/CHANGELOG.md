@@ -1,6 +1,7 @@
 # Ledgerly Pro changelog
 
 ## Unreleased
+- "Item" shortcut on the Home screen: add a product or service to your price list in one tap
 - Power button on the Home screen: asks "Are you sure?" and then closes Ledgerly Pro completely
 - After installing an update the old app is closed fully, so "Open" starts the new version
 - Full screen on phones and tablets: the Android bars are hidden; swipe from the top or bottom to see them, tap the app to hide them again (Settings → Preferences)

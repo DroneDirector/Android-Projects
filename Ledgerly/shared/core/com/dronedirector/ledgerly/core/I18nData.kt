@@ -986,6 +986,10 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — årsafslutning {1}"
     }
     private fun da7(m: HashMap<String, String>) {
+        m["{0} payments"] = "{0} betalinger"
+        m["{0} invoices"] = "{0} fakturaer"
+        m["{0} waiting"] = "{0} venter"
+        m["{0} expenses"] = "{0} udgifter"
         m["Item"] = "Vare"
         m["Close Ledgerly Pro"] = "Luk Ledgerly Pro"
         m["Close Ledgerly Pro?"] = "Luk Ledgerly Pro?"
@@ -2227,6 +2231,10 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — ársuppgerð {1}"
     }
     private fun fo7(m: HashMap<String, String>) {
+        m["{0} payments"] = "{0} gjøld"
+        m["{0} invoices"] = "{0} rokningar"
+        m["{0} waiting"] = "{0} bíða"
+        m["{0} expenses"] = "{0} útreiðslur"
         m["Item"] = "Vøra"
         m["Close Ledgerly Pro"] = "Lat Ledgerly Pro aftur"
         m["Close Ledgerly Pro?"] = "Lat Ledgerly Pro aftur?"

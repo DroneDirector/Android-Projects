@@ -235,15 +235,20 @@ fun HomeScreen(ctx: Ctx) {
             // Key numbers — wraps into 2 or 4 columns depending on screen width.
             Reveal(3) {
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 4) {
-                    val m = Modifier.weight(1f).widthIn(min = 150.dp)
-                    StatCard(trf("Received {0}", year), receivedYear, cur, Icons.Filled.CheckCircle, Green, m, hidden = ctx.prefs.hideAmounts)
-                    StatCard(tr("Overdue"), overdue.sumOf { it.balance }, cur, Icons.Filled.Warning, Rose, m, sub = "${overdue.size} invoices", hidden = ctx.prefs.hideAmounts) {
+                    // Same height for every card in a row, so they line up neatly.
+                    val m = Modifier.weight(1f).widthIn(min = 150.dp).fillMaxRowHeight()
+                    val payCount = payments.count { LocalDate.ofEpochDay(it.date).year == year }
+                    val expCount = st.expenses.count { LocalDate.ofEpochDay(it.date).year == year }
+                    StatCard(trf("Received {0}", year), receivedYear, cur, Icons.Filled.CheckCircle, Green, m, sub = trf("{0} payments", payCount), hidden = ctx.prefs.hideAmounts) {
+                        ctx.nav.go(Route.PaymentsReceived)
+                    }
+                    StatCard(tr("Overdue"), overdue.sumOf { it.balance }, cur, Icons.Filled.Warning, Rose, m, sub = trf("{0} invoices", overdue.size), hidden = ctx.prefs.hideAmounts) {
                         ctx.nav.tab(Route.Sales(DocType.INVOICE))
                     }
-                    StatCard(tr("Open quotes"), openQuotes.sumOf { it.total }, cur, Icons.Filled.Edit, Sky, m, sub = "${openQuotes.size} waiting", hidden = ctx.prefs.hideAmounts) {
+                    StatCard(tr("Open quotes"), openQuotes.sumOf { it.total }, cur, Icons.Filled.Edit, Sky, m, sub = trf("{0} waiting", openQuotes.size), hidden = ctx.prefs.hideAmounts) {
                         ctx.nav.tab(Route.Sales(DocType.QUOTE))
                     }
-                    StatCard(trf("Spent {0}", year), spentYear, cur, Icons.Filled.ShoppingCart, Rose, m, hidden = ctx.prefs.hideAmounts) {
+                    StatCard(trf("Spent {0}", year), spentYear, cur, Icons.Filled.ShoppingCart, Rose, m, sub = trf("{0} expenses", expCount), hidden = ctx.prefs.hideAmounts) {
                         ctx.nav.tab(Route.Expenses)
                     }
                     StatCard(trf("Result {0}", year), receivedYear - spentYear, cur, Icons.Filled.Star, Violet, m, sub = tr("received − spent"), hidden = ctx.prefs.hideAmounts)

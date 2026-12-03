@@ -264,3 +264,23 @@ Close Ledgerly Pro | Luk Ledgerly Pro | Lat Ledgerly Pro aftur
 Close Ledgerly Pro? | Luk Ledgerly Pro? | Lat Ledgerly Pro aftur?
 Are you sure you want to close the program? | Er du sikker på, at du vil lukke programmet? | Ert tú vís/ur í, at tú vilt lata forritið aftur?
 Yes, close | Ja, luk | Ja, lat aftur
+{0} payments | {0} betalinger | {0} gjøld
+{0} invoices | {0} fakturaer | {0} rokningar
+{0} waiting | {0} venter | {0} bíða
+{0} expenses | {0} udgifter | {0} útreiðslur
+Daily | Dagligt | Dagliga
+Weekly | Ugentligt | Vikuliga
+Monthly | Månedligt | Mánaðarliga
+Every 2 months | Hver 2. måned | Annan hvønn mánað
+Every 3 months | Hver 3. måned | Triðja hvønn mánað
+Every 4 months | Hver 4. måned | Fjórða hvønn mánað
+Every 5 months | Hver 5. måned | Fimta hvønn mánað
+Yearly | Årligt | Árliga
+Last 7 days | Seneste 7 dage | Seinastu 7 dagarnar
+Last 8 weeks | Seneste 8 uger | Seinastu 8 vikurnar
+Last 6 months | Seneste 6 måneder | Seinastu 6 mánaðirnar
+Last 12 months | Seneste 12 måneder | Seinastu 12 mánaðirnar
+Last 18 months | Seneste 18 måneder | Seinastu 18 mánaðirnar
+Last 2 years | Seneste 2 år | Seinastu 2 árini
+Last 30 months | Seneste 30 måneder | Seinastu 30 mánaðirnar
+Last 6 years | Seneste 6 år | Seinastu 6 árini

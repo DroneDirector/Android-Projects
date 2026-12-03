@@ -1,6 +1,7 @@
 # Ledgerly Pro changelog
 
 ## Unreleased
+- Home chart: choose daily, weekly, monthly, every 2–5 months or yearly next to the chart title; the bars and totals change accordingly
 - Home: the number cards line up with equal heights, and Received and Spent show how many payments and expenses
 - "Item" shortcut on the Home screen: add a product or service to your price list in one tap
 - Power button on the Home screen: asks "Are you sure?" and then closes Ledgerly Pro completely

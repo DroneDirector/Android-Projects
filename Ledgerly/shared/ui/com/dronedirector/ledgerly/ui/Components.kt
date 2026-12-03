@@ -282,7 +282,7 @@ fun BarChart(labels: List<String>, a: List<Double>, b: List<Double>, colorA: Col
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            labels.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = labelColor, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            labels.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = labelColor, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2) }
         }
     }
 }

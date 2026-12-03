@@ -256,15 +256,24 @@ fun HomeScreen(ctx: Ctx) {
             }
 
             Reveal(4) {
-                SectionCard(tr("Last 6 months")) {
+                var period by remember { mutableStateOf(ChartPeriod.of(ctx.prefs.text("chartPeriod"))) }
+                val buckets = chartBuckets(period)
+                fun inB(day: Long, b: ChartBucket) = LocalDate.ofEpochDay(day).let { !it.isBefore(b.start) && it.isBefore(b.end) }
+                val recv = buckets.map { b -> payments.filter { inB(it.date, b) }.sumOf { it.amount } }
+                val spent = buckets.map { b -> st.expenses.filter { inB(it.date, b) }.sumOf { it.amount } }
+                SectionCard(tr(period.title), trailing = {
+                    ChartPeriodPicker(period) { period = it; ctx.prefs.putText("chartPeriod", it.key) }
+                }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Legend(Teal, tr("Received")); Legend(Rose, tr("Spent"))
                     }
                     Spacer(Modifier.height(12.dp))
-                    BarChart(
-                        months.map { it.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) },
-                        receivedPerMonth, spentPerMonth, Teal, Rose,
-                    )
+                    androidx.compose.runtime.key(period) {
+                        BarChart(buckets.map { it.label }, recv, spent, Teal, Rose)
+                    }
+                    if (!ctx.prefs.hideAmounts) Text(
+                        "${tr("Received")} ${com.dronedirector.ledgerly.core.fmtMoney(recv.sum(), cur)} · ${tr("Spent")} ${com.dronedirector.ledgerly.core.fmtMoney(spent.sum(), cur)}",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 }
             }
 

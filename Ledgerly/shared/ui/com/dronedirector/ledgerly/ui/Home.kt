@@ -269,7 +269,10 @@ fun HomeScreen(ctx: Ctx) {
                     }
                     Spacer(Modifier.height(12.dp))
                     androidx.compose.runtime.key(period) {
-                        BarChart(buckets.map { it.label }, recv, spent, Teal, Rose)
+                        BarChart(buckets.map { it.label }, recv, spent, Teal, Rose, details = { i ->
+                            fun m(v: Double) = if (ctx.prefs.hideAmounts) "•••" else com.dronedirector.ledgerly.core.fmtMoney(v, cur)
+                            listOf(tr("Received") to m(recv[i]), tr("Spent") to m(spent[i]), tr("Result") to m(recv[i] - spent[i]))
+                        })
                     }
                     if (!ctx.prefs.hideAmounts) Text(
                         "${tr("Received")} ${com.dronedirector.ledgerly.core.fmtMoney(recv.sum(), cur)} · ${tr("Spent")} ${com.dronedirector.ledgerly.core.fmtMoney(spent.sum(), cur)}",

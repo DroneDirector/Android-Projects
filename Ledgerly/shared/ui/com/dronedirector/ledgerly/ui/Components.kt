@@ -1,5 +1,7 @@
 package com.dronedirector.ledgerly.ui
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import com.dronedirector.ledgerly.core.trf
 import com.dronedirector.ledgerly.core.tr
 import androidx.compose.animation.AnimatedVisibility
@@ -261,18 +263,48 @@ fun DateField(label: String, epochDay: Long?, onChange: (Long?) -> Unit, modifie
 
 /** Animated bar chart (income vs expenses per month). */
 @Composable
-fun BarChart(labels: List<String>, a: List<Double>, b: List<Double>, colorA: Color, colorB: Color, modifier: Modifier = Modifier) {
+fun BarChart(
+    labels: List<String>, a: List<Double>, b: List<Double>, colorA: Color, colorB: Color, modifier: Modifier = Modifier,
+    /** When set, tapping a bar shows its numbers: (label, a, b) → text lines. */
+    details: ((Int) -> List<Pair<String, String>>)? = null,
+) {
+    var picked by remember(labels) { mutableStateOf(-1) }
     val grow by animateFloatAsState(1f, tween(900, easing = FastOutSlowInEasing), label = "grow")
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { started = true }
     val p by animateFloatAsState(if (started) 1f else 0f, tween(1000, easing = FastOutSlowInEasing), label = "bars")
     val max = (a + b).maxOrNull()?.takeIf { it > 0 } ?: 1.0
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val highlight = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
     Column(modifier) {
-        Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+        // Tapped bar: its numbers in a small panel above the chart.
+        if (details != null && picked in labels.indices) {
+            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable { picked = -1 }) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Text(labels[picked], style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    details(picked).forEach { (k, v) ->
+                        Row(Modifier.fillMaxWidth()) {
+                            Text(k, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = labelColor)
+                            Text(v, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(150.dp).then(
+            if (details != null) Modifier.pointerInput(labels) {
+                detectTapGestures { pos ->
+                    val n = labels.size.coerceAtLeast(1)
+                    val i = (pos.x / (size.width.toFloat() / n)).toInt().coerceIn(0, n - 1)
+                    picked = if (picked == i) -1 else i
+                }
+            } else Modifier,
+        )) {
             val n = labels.size.coerceAtLeast(1)
             val slot = size.width / n
             val bw = (slot * 0.28f).coerceAtMost(26f)
+            if (picked in 0 until n) drawRoundRect(highlight, Offset(slot * picked + 2f, 0f), Size(slot - 4f, size.height), CornerRadius(12f, 12f))
             for (i in 0 until n) {
                 val x = slot * i + slot / 2
                 val ha = (a.getOrElse(i) { 0.0 } / max).toFloat() * size.height * p * grow
@@ -282,7 +314,12 @@ fun BarChart(labels: List<String>, a: List<Double>, b: List<Double>, colorA: Col
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            labels.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = labelColor, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2) }
+            labels.forEachIndexed { i, l ->
+                Text(l, Modifier.weight(1f).then(if (details != null) Modifier.clickable { picked = if (picked == i) -1 else i } else Modifier),
+                    style = MaterialTheme.typography.labelSmall, color = if (i == picked) MaterialTheme.colorScheme.onSurface else labelColor,
+                    fontWeight = if (i == picked) FontWeight.Bold else null,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
+            }
         }
     }
 }

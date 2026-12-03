@@ -70,8 +70,9 @@ private val AppShapes = Shapes(
 @Composable
 fun LedgerlyTheme(mode: String = "system", content: @Composable () -> Unit) {
     val dark = when (mode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
-    MaterialTheme(
-        colorScheme = if (dark) DarkColors else LightColors,
-        typography = AppTypography, shapes = AppShapes, content = content,
-    )
+    val colors = if (dark) DarkColors else LightColors
+    MaterialTheme(colorScheme = colors, typography = AppTypography, shapes = AppShapes) {
+        // Text drawn straight on the background follows the theme: white in dark mode, dark in light mode.
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colors.onBackground, content = content)
+    }
 }

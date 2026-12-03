@@ -282,7 +282,7 @@ fun TripEditScreen(ctx: Ctx, r: Route.TripEdit) {
             }
             if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
             Button(onClick = { save() }, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save trip")) }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Save trip")) }
             if (existing != null) TextButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp))
                 Text(tr("Delete trip"), color = MaterialTheme.colorScheme.error)

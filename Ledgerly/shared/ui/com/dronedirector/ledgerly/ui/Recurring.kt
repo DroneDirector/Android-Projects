@@ -241,7 +241,7 @@ fun RecurringEditScreen(ctx: Ctx, id: String?) {
                     }
                 }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(tr("Create one now")) }
                 Button(onClick = { save() }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save")) }
+                    colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Save")) }
             }
             if (existing != null) TextButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp))

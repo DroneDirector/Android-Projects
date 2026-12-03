@@ -332,7 +332,7 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
                 if (e.receiptPaths.isNotEmpty()) Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = { openCamera() }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(if (takePhoto != null) tr("Take photo") else tr("Add receipt image")) }
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(if (takePhoto != null) tr("Take photo") else tr("Add receipt image")) }
                     if (takePhoto != null) OutlinedButton(onClick = { pickPhoto() },
                         Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("From gallery")) }
                 }
@@ -423,7 +423,7 @@ fun ExpenseEditScreen(ctx: Ctx, r: Route.ExpenseEdit) {
 
             if (err.isNotBlank()) Text(tr(err), color = MaterialTheme.colorScheme.error)
             Button(onClick = { save() }, Modifier.fillMaxWidth().height(52.dp).navigationBarsPadding(), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save expense")) }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Save expense")) }
             if (existing != null) TextButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp))
                 Text(tr("Delete expense"), color = MaterialTheme.colorScheme.error)

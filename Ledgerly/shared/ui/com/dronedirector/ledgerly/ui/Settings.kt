@@ -221,7 +221,7 @@ private fun CompanyEditor(ctx: Ctx, title: String, body: @Composable (Company, (
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             body(c) { c = it }
             Button(onClick = { save() }, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save")) }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Save")) }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -251,7 +251,7 @@ fun CompanyScreen(ctx: Ctx) {
                 Spacer(Modifier.width(14.dp))
                 Column {
                     Button(onClick = { pick() },
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy), shape = RoundedCornerShape(12.dp)) { Text(if (logo == null) tr("Upload logo") else tr("Change")) }
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White), shape = RoundedCornerShape(12.dp)) { Text(if (logo == null) tr("Upload logo") else tr("Change")) }
                     if (logo != null) TextButton(onClick = { ctx.store.removeLogo(); logoVersion++ }) { Text(tr("Remove")) }
                 }
             }
@@ -520,7 +520,7 @@ fun BackupScreen(ctx: Ctx) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 Button(onClick = { askPw = "save" }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save backup to… (Drive, OneDrive, Dropbox, phone)")) }
+                    colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Save backup to… (Drive, OneDrive, Dropbox, phone)")) }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { askPw = "share" }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text(tr("Send backup with another app")) }
                 SwitchRow(tr("Remind me every 30 days"), "", ctx.prefs.backupReminder) { ctx.prefs.putBackupReminder(it) }
@@ -643,7 +643,7 @@ fun AccountScreen(ctx: Ctx) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { vault.syncNow() }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Sync now")) }
+                        Button(onClick = { vault.syncNow() }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Sync now")) }
                         OutlinedButton(onClick = { vault.disconnectCloud(); acct = vault.account() }, shape = RoundedCornerShape(12.dp)) { Text(tr("Turn off")) }
                     }
                     if (vault.syncStatus.contains("sign-in")) TextButton(onClick = { dialog = "connect" }) { Text(tr("Sign in to the cloud again")) }
@@ -666,7 +666,7 @@ fun AccountScreen(ctx: Ctx) {
                         }
                     }
                 } else {
-                    Button(onClick = { dialog = "connect" }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Turn on Ledgerly Cloud")) }
+                    Button(onClick = { dialog = "connect" }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Turn on Ledgerly Cloud")) }
                 }
             }
             SectionCard(tr("Password")) {
@@ -912,7 +912,7 @@ fun UpdatesScreen(ctx: Ctx) {
                             if (f == null) msg = tr("Download failed. Check your connection and try again.") else ctx.platform.installUpdate(f)?.let { msg = tr(it) }
                         }
                     }, enabled = progress == null, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Download & install")) }
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Download & install")) }
                     Text(tr("Your data stays safe — updates install over the current version."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

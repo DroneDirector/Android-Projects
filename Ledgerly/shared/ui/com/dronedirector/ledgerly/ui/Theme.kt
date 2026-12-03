@@ -40,8 +40,9 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF8CC8FF), onPrimary = NavyDeep,
-    secondary = Teal, onSecondary = Color.Black,
+    // Buttons in dark mode: white text on a clear blue (easy to read).
+    primary = Color(0xFF2F6FD6), onPrimary = Color.White,
+    secondary = Teal, onSecondary = Color.White,
     tertiary = Sky,
     background = Color(0xFF0A1220), onBackground = Color(0xFFE6EDF5),
     surface = Color(0xFF111C2E), onSurface = Color(0xFFE6EDF5),

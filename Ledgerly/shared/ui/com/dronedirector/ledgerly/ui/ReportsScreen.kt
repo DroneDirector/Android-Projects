@@ -195,7 +195,7 @@ fun ReportsScreen(ctx: Ctx) {
                         busy = false
                         ctx.platform.share(f, "application/pdf", subject = trf("{0} — report {1}", co.name, p.label))
                     }
-                }, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) {
+                }, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) {
                     Icon(Icons.Filled.Share, null); Spacer(Modifier.width(8.dp)); Text(tr("PDF report"))
                 }
                 OutlinedButton(onClick = {
@@ -247,7 +247,7 @@ private fun CashFlowTab(ctx: Ctx) {
             NumField(tr("Money in the bank now"), co.bankBalance, { bal = it }, Modifier.weight(1f), suffix = cur)
             Spacer(Modifier.width(8.dp))
             Button(onClick = { st.saveCompany(co.copy(bankBalance = bal, bankBalanceDate = today())) },
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Update")) }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Update")) }
         }
         if (co.bankBalanceDate > 0) Text(trf("Last updated {0}", com.dronedirector.ledgerly.core.fmtDate(co.bankBalanceDate)),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -327,7 +327,7 @@ private fun YearEndTab(ctx: Ctx) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { build { n, b -> ctx.platform.share(ctx.platform.workFile(n, b), "application/zip", subject = trf("{0} — year-end {1}", st.company.name, year)) } },
                 enabled = progress < 0f, modifier = Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Icon(Icons.Filled.Share, null); Spacer(Modifier.width(8.dp)); Text(tr("Share")) }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Icon(Icons.Filled.Share, null); Spacer(Modifier.width(8.dp)); Text(tr("Share")) }
             OutlinedButton(onClick = { build { n, b -> save(n, b) } }, enabled = progress < 0f,
                 modifier = Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(14.dp)) { Text(tr("Save")) }
         }

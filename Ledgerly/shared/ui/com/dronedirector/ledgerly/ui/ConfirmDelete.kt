@@ -62,7 +62,7 @@ fun ConfirmDeleteDialog(ctx: Ctx, title: String, text: String, dismiss: () -> Un
             }
         },
         confirmButton = {
-            Button(onClick = { go() }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+            Button(onClick = { go() }, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = androidx.compose.ui.graphics.Color.White)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (busy) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
                     Text(tr("Delete"))

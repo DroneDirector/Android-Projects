@@ -151,7 +151,7 @@ fun CustomerViewScreen(ctx: Ctx, id: String) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { ctx.nav.go(Route.DocEdit(null, DocType.INVOICE, c.id)) }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("New invoice")) }
+                    colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("New invoice")) }
                 OutlinedButton(onClick = { ctx.nav.go(Route.DocEdit(null, DocType.QUOTE, c.id)) }, Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("New quote")) }
             }
             SectionCard(tr("Details")) {
@@ -237,7 +237,7 @@ fun CustomerEditScreen(ctx: Ctx, id: String?) {
             }
             if (err.isNotBlank()) Text(tr(err), color = MaterialTheme.colorScheme.error)
             Button(onClick = { save() }, Modifier.fillMaxWidth().height(52.dp).navigationBarsPadding(), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save customer")) }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Save customer")) }
             Spacer(Modifier.height(20.dp))
         }
     }

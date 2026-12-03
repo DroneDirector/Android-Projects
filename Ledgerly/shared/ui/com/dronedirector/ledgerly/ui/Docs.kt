@@ -324,12 +324,12 @@ fun DocViewScreen(ctx: Ctx, id: String) {
             // Actions
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { send() }, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Navy)) {
+                    colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) {
                     Icon(Icons.AutoMirrored.Filled.Send, null); Spacer(Modifier.width(8.dp)); Text(tr("Send"))
                 }
                 if (d.type == DocType.INVOICE && d.status != DocStatus.CANCELLED && d.balance > 0.005) {
                     Button(onClick = { payDialog = true }, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Teal)) {
+                        colors = ButtonDefaults.buttonColors(containerColor = Teal, contentColor = androidx.compose.ui.graphics.Color.White)) {
                         Icon(Icons.Filled.Check, null); Spacer(Modifier.width(8.dp)); Text(tr("Payment"))
                     }
                 }
@@ -675,7 +675,7 @@ fun DocEditScreen(ctx: Ctx, r: Route.DocEdit) {
                 Row(Modifier.fillMaxWidth().navigationBarsPadding(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = { save(false) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(16.dp)) { Text(tr("Save")) }
                     Button(onClick = { save(true) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save & preview")) }
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Save & preview")) }
                 }
                 Spacer(Modifier.height(20.dp))
             }

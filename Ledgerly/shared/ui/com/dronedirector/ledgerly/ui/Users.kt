@@ -73,7 +73,7 @@ fun UsersScreen(ctx: Ctx) {
                     Text(tr("Working together needs Ledgerly Cloud"), style = MaterialTheme.typography.titleMedium)
                     Text(tr("Each person signs in with their own Ledgerly Pro account. The company's data is shared end-to-end encrypted — only the people you invite can open it."),
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { ctx.nav.go(Route.Account) }, colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Turn on Ledgerly Cloud")) }
+                    Button(onClick = { ctx.nav.go(Route.Account) }, colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Turn on Ledgerly Cloud")) }
                 }
                 return@Column
             }
@@ -116,7 +116,7 @@ fun UsersScreen(ctx: Ctx) {
                     }
                 }
                 if (Roles.canManageUsers(myRole)) Button(onClick = { inviting = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
-                    shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy)) {
+                    shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) {
                     Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text(tr("Invite someone"))
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = Teal)

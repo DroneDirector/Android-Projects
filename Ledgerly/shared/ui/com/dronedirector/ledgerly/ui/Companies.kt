@@ -131,7 +131,7 @@ fun CompaniesScreen(ctx: Ctx) {
                     Button(
                         onClick = { adding = true }, enabled = list.size < Store.MAX_COMPANIES,
                         modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy),
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White),
                     ) {
                         Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp))
                         Text(if (list.size < Store.MAX_COMPANIES) tr("Add company") else trf("Maximum {0} companies", Store.MAX_COMPANIES))

@@ -188,7 +188,7 @@ fun HomeScreen(ctx: Ctx) {
                             val sec = ((nowMs - t.startedAt) / 1000).coerceAtLeast(0) + t.minutes * 60L
                             Text("%d:%02d:%02d".format(sec / 3600, (sec / 60) % 60, sec % 60), style = MaterialTheme.typography.titleLarge)
                         }
-                        androidx.compose.material3.Button(onClick = { st.stopTimer(t.id) }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Rose)) { Text(tr("Stop")) }
+                        androidx.compose.material3.Button(onClick = { st.stopTimer(t.id) }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Rose, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Stop")) }
                     }
                 }
             }

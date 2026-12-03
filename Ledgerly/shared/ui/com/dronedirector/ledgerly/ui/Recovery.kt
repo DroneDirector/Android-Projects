@@ -88,7 +88,7 @@ fun QuestionsEditor(busy: Boolean, saveLabel: String, onSave: (List<Pair<String,
                 if (err.isBlank()) onSave(questions.indices.map { questions[it] to answers[it] })
             },
             enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Navy),
+            colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White),
         ) {
             if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(saveLabel)
         }
@@ -220,7 +220,7 @@ fun ForgotPassword(vault: Vault, onReady: (Store) -> Unit, back: () -> Unit) {
                 }
             },
             enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp).padding(top = 6.dp), shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Navy),
+            colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White),
         ) { Text(if (qs == null) tr("Continue") else if (needCode) tr("Verify") else tr("Set new password")) }
         TextButton(onClick = back, Modifier.fillMaxWidth()) { Text(tr("Back")) }
     }
@@ -321,7 +321,7 @@ fun TwoStepScreen(ctx: Ctx) {
                 SectionCard {
                     Text(tr("Turn on Ledgerly Cloud first (Settings → Account & cloud)."))
                     Button(onClick = { ctx.nav.go(Route.Account) }, Modifier.padding(top = 8.dp), shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Account & cloud")) }
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Account & cloud")) }
                 }
             } else when {
                 enabled == null -> if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Teal)
@@ -334,7 +334,7 @@ fun TwoStepScreen(ctx: Ctx) {
                             busy = false
                         }
                     }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Turn on two-step verification")) }
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Turn on two-step verification")) }
                 }
                 setup != null -> SectionCard(tr("Add Ledgerly to your authenticator app")) {
                     val s = setup!!
@@ -342,7 +342,7 @@ fun TwoStepScreen(ctx: Ctx) {
                     Button(onClick = {
                         if (!ctx.platform.openUri(s.uri)) err = tr("No authenticator app found. Install one (e.g. Google Authenticator) or type the key in by hand.")
                     }, Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Teal)) { Text(tr("Open authenticator app")) }
+                        colors = ButtonDefaults.buttonColors(containerColor = Teal, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Open authenticator app")) }
                     Text(tr("Key:"), style = MaterialTheme.typography.labelLarge)
                     Text(s.secret.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                     TextButton(onClick = {
@@ -359,7 +359,7 @@ fun TwoStepScreen(ctx: Ctx) {
                             if (e == null) { enabled = true; setup = null; code = ""; msg = tr("Two-step verification is on ✓") } else err = e
                         }
                     }, enabled = !busy && code.length == 6, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Confirm")) }
+                        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Confirm")) }
                 }
                 enabled == true -> SectionCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {

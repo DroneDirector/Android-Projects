@@ -211,7 +211,7 @@ fun TimeEditScreen(ctx: Ctx, id: String?) {
                 if (t.billedOn.isNotBlank()) st.doc(t.billedOn)?.let { d -> TextButton(onClick = { ctx.nav.go(Route.DocView(d.id)) }) { Text(trf("Billed on {0}", d.number)) } }
             }
             Button(onClick = { save() }, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save")) }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Save")) }
             if (existing != null) TextButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp))
                 Text(tr("Delete"), color = MaterialTheme.colorScheme.error)

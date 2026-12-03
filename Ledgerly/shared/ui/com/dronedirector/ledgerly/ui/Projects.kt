@@ -145,7 +145,7 @@ fun ProjectViewScreen(ctx: Ctx, id: String) {
             }
             Box {
                 Button(onClick = { addMenu = true }, Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text(tr("Add to project")) }
+                    colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text(tr("Add to project")) }
                 DropdownMenu(addMenu, { addMenu = false }) {
                     listOf(DocType.QUOTE, DocType.INVOICE, DocType.PROPOSAL).forEach { t ->
                         DropdownMenuItem(text = { Text(trf("New {0}", t.label.lowercase())) }, onClick = {
@@ -224,7 +224,7 @@ fun ProjectEditScreen(ctx: Ctx, id: String?) {
             }
             if (err.isNotBlank()) Text(err, color = MaterialTheme.colorScheme.error)
             Button(onClick = { save() }, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Navy)) { Text(tr("Save project")) }
+                colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = androidx.compose.ui.graphics.Color.White)) { Text(tr("Save project")) }
             if (existing != null) TextButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(6.dp))
                 Text(tr("Delete project"), color = MaterialTheme.colorScheme.error)

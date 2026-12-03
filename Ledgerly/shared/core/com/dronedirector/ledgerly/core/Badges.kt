@@ -144,7 +144,7 @@ object Badges {
                     val settled = if (d.balance <= 0.005) d.payments.maxOfOrNull { it.date } ?: d.dueDate else today
                     if (settled > d.dueDate) (d.dueDate + 1) to settled else null
                 }.sortedBy { it.first }
-                var clearFrom = start
+                var clearFrom: Long = start
                 fun stretch(to: Long) {
                     val len = to - clearFrom
                     if (len > best) best = len

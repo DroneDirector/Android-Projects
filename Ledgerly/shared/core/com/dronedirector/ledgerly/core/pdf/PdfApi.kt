@@ -7,7 +7,7 @@ import java.io.OutputStream
  * Android draws it with android.graphics.pdf; the PC version with Apache PDFBox — so invoices
  * and reports look the same on both.
  */
-enum class Align { LEFT, RIGHT }
+enum class Align { LEFT, RIGHT, CENTER }
 
 class Pnt(
     var size: Float = 10f,

@@ -43,12 +43,13 @@ object InvoiceLayout {
         val doc: Doc, val co: Company, val cu: Customer?, val logo: PdfImage?, val totalPages: Int,
     ) {
         val tpl = runCatching { TemplateId.valueOf(doc.template.ifBlank { co.template }) }.getOrDefault(TemplateId.CLASSIC)
-        val accent = if (tpl == TemplateId.MINIMAL) rgb(34, 34, 34) else co.accent.toInt()
+        val style = Styles.of(tpl)
+        val accent = if (style.mono) rgb(34, 34, 34) else co.accent.toInt()
         val ink = rgb(28, 30, 34)
         val muted = rgb(110, 116, 125)
         val rule = rgb(214, 219, 225)
-        val serif = tpl == TemplateId.EXECUTIVE
-        val left = if (tpl == TemplateId.EXECUTIVE) M + 10f else M
+        val serif = style.serif
+        val left = if (Deco.SIDE_RULE in style.deco) M + 10f else M
         val right = W - M
         val cur = doc.currency
         val lang = DocLabels.docLang(co, cu)
@@ -80,6 +81,18 @@ object InvoiceLayout {
             return out
         }
 
+        /** The headline amount for this kind of document (used in framed boxes). */
+        fun amountLabel(): String = L(when (doc.type) {
+            DocType.INVOICE -> "Amount due"; DocType.CREDIT_NOTE -> "Credit amount"
+            DocType.PURCHASE_ORDER -> "Order total"; DocType.SALES_RECEIPT -> "Amount paid"
+            else -> "Total"
+        })
+        fun amountValue(): Double = if (doc.type == DocType.INVOICE) doc.balance else doc.total
+        fun totalLabel(): String = L(when (doc.type) {
+            DocType.CREDIT_NOTE -> "Total credit"; DocType.PURCHASE_ORDER -> "Order total"
+            DocType.SALES_RECEIPT -> "Total paid"; else -> "Total"
+        })
+
         fun title(): String = L(when (doc.type) {
             DocType.INVOICE -> "INVOICE"; DocType.QUOTE -> "QUOTE"
             DocType.PROPOSAL -> "PROPOSAL"; DocType.CREDIT_NOTE -> "CREDIT NOTE"
@@ -103,8 +116,13 @@ object InvoiceLayout {
             pageNo++
             c = pdf.startPage(W, H)
             open = true
-            if (tpl == TemplateId.MODERN) c.drawRect(0f, 0f, W, 5f, Pnt(color = accent))
-            if (tpl == TemplateId.EXECUTIVE) line(M - 4f, M, M - 4f, H - M, accent, 1.6f)
+            val d = style.deco
+            if (Deco.TOP_BAR in d && style.head != Head.BANNER) c.drawRect(0f, 0f, W, 5f, Pnt(color = accent))
+            if (Deco.SIDE_RULE in d) line(M - 4f, M, M - 4f, H - M, accent, 1.6f)
+            if (Deco.DOUBLE_TOP in d) { line(M, 20f, W - M, 20f, accent, 0.7f); line(M, 23.5f, W - M, 23.5f, accent, 0.7f) }
+            if (Deco.CORNER in d) c.drawRect(0f, 0f, W * 0.24f, 6f, Pnt(color = accent))
+            if (Deco.BOTTOM_BAR in d) c.drawRect(0f, H - 5f, W, H, Pnt(color = accent))
+            if (Deco.FRAME in d) c.drawRect(16f, 16f, W - 16f, H - 16f, Pnt(color = accent, stroke = true, strokeWidth = 0.8f))
             y = if (first) header() else continuationHeader()
         }
 
@@ -127,8 +145,8 @@ object InvoiceLayout {
         /** Returns the y where content continues. */
         fun header(): Float {
             val top = M
-            return when (tpl) {
-                TemplateId.CLASSIC -> {
+            return when (style.head) {
+                Head.CLASSIC -> {
                     val lh = drawLogo(left, top, 160f, 62f)
                     var ty = top + if (lh > 0) lh + 14f else 4f
                     if (lh == 0f) { c.drawText(co.name.ifBlank { "Your company" }, left, top + 20f, paint(18f, ink, true)); ty = top + 34f }
@@ -138,7 +156,7 @@ object InvoiceLayout {
                     line(left, y0, right, y0, accent, 1f)
                     return y0 + 22f
                 }
-                TemplateId.MODERN -> {
+                Head.MODERN -> {
                     val lh = drawLogo(left, top, 150f, 56f)
                     if (lh == 0f) c.drawText(co.name.ifBlank { "Your company" }, left, top + 22f, paint(18f, accent, true))
                     val tp = paint(11f, accent, true, Align.RIGHT).apply { letterSpacing = 0.35f }
@@ -146,14 +164,14 @@ object InvoiceLayout {
                     c.drawText(doc.number, right, top + 36f, paint(20f, ink, true, Align.RIGHT))
                     return top + maxOf(lh, 48f) + 26f
                 }
-                TemplateId.MINIMAL -> {
+                Head.MINIMAL -> {
                     c.drawText(title().lowercase().replaceFirstChar { it.uppercase() }, left, top + 30f, paint(30f, ink))
                     c.drawText(doc.number, left, top + 48f, paint(10.5f, muted))
                     val lh = drawLogo(right, top, 130f, 54f, alignRight = true)
                     if (lh == 0f) c.drawText(co.name, right, top + 20f, paint(13f, ink, true, Align.RIGHT))
                     return top + maxOf(lh, 54f) + 30f
                 }
-                TemplateId.EXECUTIVE -> {
+                Head.EXECUTIVE -> {
                     val lh = drawLogo(left, top, 150f, 60f)
                     if (lh == 0f) c.drawText(co.name.ifBlank { "Your company" }, left, top + 22f, paint(20f, ink, true))
                     c.drawText(title(), right, top + 22f, paint(22f, accent, true, Align.RIGHT).apply { letterSpacing = 0.12f })
@@ -162,10 +180,56 @@ object InvoiceLayout {
                     val bw = 170f
                     val r = Rect(right - bw, boxTop, right, boxTop + 40f)
                     c.drawRect(r.left, r.top, r.right, r.bottom, Pnt(color = accent, stroke = true, strokeWidth = 1f))
-                    val lbl = L(if (doc.type == DocType.INVOICE) "Amount due" else "Total")
-                    c.drawText(lbl, r.left + 10f, r.top + 14f, paint(8.5f, muted))
-                    c.drawText(fmtMoney(if (doc.type == DocType.INVOICE) doc.balance else doc.total, cur), r.right - 10f, r.top + 32f, paint(14f, ink, true, Align.RIGHT))
+                    c.drawText(amountLabel(), r.left + 10f, r.top + 14f, paint(8.5f, muted))
+                    c.drawText(fmtMoney(amountValue(), cur), r.right - 10f, r.top + 32f, paint(14f, ink, true, Align.RIGHT))
                     return maxOf(top + lh, boxTop + 40f) + 24f
+                }
+                Head.CENTERED -> {
+                    val cx = W / 2f
+                    var yy = top + if (Deco.DOUBLE_TOP in style.deco) 4f else 0f
+                    val b = logo
+                    if (b != null) {
+                        val s = minOf(140f / b.width, 54f / b.height)
+                        val w = b.width * s; val h = b.height * s
+                        c.drawImage(b, Rect(cx - w / 2f, yy, cx + w / 2f, yy + h)); yy += h + 16f
+                    } else { c.drawText(co.name.ifBlank { "Your company" }, cx, yy + 20f, paint(18f, ink, true, Align.CENTER)); yy += 34f }
+                    c.drawText(title(), cx, yy + 14f, paint(15f, accent, true, Align.CENTER).apply { letterSpacing = 0.35f })
+                    c.drawText(doc.number, cx, yy + 30f, paint(10f, muted, align = Align.CENTER))
+                    yy += 42f
+                    line(left, yy, right, yy, accent, 0.7f); line(left, yy + 3f, right, yy + 3f, accent, 0.7f)
+                    return yy + 26f
+                }
+                Head.BANNER -> {
+                    val bandH = 112f
+                    c.drawRect(0f, 0f, W, bandH, Pnt(color = tint(accent, 0.07f)))
+                    c.drawRect(0f, bandH - 2f, W, bandH, Pnt(color = accent))
+                    val lh = drawLogo(left, 30f, 170f, 58f)
+                    if (lh == 0f) c.drawText(co.name.ifBlank { "Your company" }, left, 62f, paint(19f, ink, true))
+                    c.drawText(title(), right, 58f, paint(24f, accent, true, Align.RIGHT).apply { letterSpacing = 0.08f })
+                    c.drawText(doc.number, right, 78f, paint(10.5f, muted, align = Align.RIGHT))
+                    return bandH + 30f
+                }
+                Head.STACKED -> {
+                    val lh = drawLogo(right, top, 140f, 56f, alignRight = true)
+                    c.drawText(co.name.ifBlank { "Your company" }.uppercase(), left, top + 10f, paint(8f, accent, true).apply { letterSpacing = 0.25f })
+                    c.drawText(title(), left, top + 44f, paint(28f, ink, true))
+                    c.drawText(doc.number, left, top + 62f, paint(10.5f, muted))
+                    val y0 = maxOf(top + 76f, top + lh + 12f)
+                    line(left, y0, right, y0, ink, 0.9f)
+                    return y0 + 24f
+                }
+                Head.SPLIT -> {
+                    val mid = left + (right - left) * 0.5f
+                    c.drawText(title(), left, top + 34f, paint(32f, accent, true))
+                    c.drawText(doc.number, left, top + 54f, paint(11f, muted))
+                    line(mid, top, mid, top + 66f, rule, 0.8f)
+                    val lh = drawLogo(right, top, 150f, 34f, alignRight = true)
+                    if (lh == 0f) c.drawText(co.name.ifBlank { "Your company" }, right, top + 16f, paint(13f, ink, true, Align.RIGHT))
+                    c.drawText(amountLabel(), right, top + 50f, paint(8.5f, muted, align = Align.RIGHT))
+                    c.drawText(fmtMoney(amountValue(), cur), right, top + 66f, paint(15f, ink, true, Align.RIGHT))
+                    val y0 = top + 80f
+                    line(left, y0, right, y0, accent, 1.2f)
+                    return y0 + 24f
                 }
             }
         }
@@ -234,7 +298,7 @@ object InvoiceLayout {
                 DocType.SALES_RECEIPT -> doc.payments.firstOrNull()?.let { meta += L("Paid with") to L(it.method) }
             }
             doc.deliveryDate?.let { meta += L("Delivery date") to fmtDate(it) }
-            if (doc.reference.isNotBlank()) meta += L("Reference") to doc.reference
+            if (doc.reference.isNotBlank()) meta += L(if (doc.type == DocType.CREDIT_NOTE) "Original invoice" else "Reference") to doc.reference
             co.customFields.filter { it.appliesTo == "document" && it.onPdf }.forEach { f ->
                 doc.custom[f.id]?.takeIf { it.isNotBlank() }?.let { meta += f.label to it }
             }
@@ -261,12 +325,18 @@ object InvoiceLayout {
         val xTax get() = right - 90f
 
         fun tableHeader() {
-            val hp = paint(8f, if (tpl == TemplateId.MINIMAL) muted else accent, true)
+            val hp = paint(8f, if (style.table == TableHead.UNDERLINE && style.mono) muted else accent, true)
             val hpR = paint(8f, hp.color, true, Align.RIGHT)
-            when (tpl) {
-                TemplateId.MODERN -> c.drawRect(left, y - 12f, right, y + 7f, Pnt(color = tint(accent, 0.08f)))
-                TemplateId.CLASSIC, TemplateId.EXECUTIVE -> { line(left, y - 12f, right, y - 12f, accent, 0.9f); line(left, y + 7f, right, y + 7f, accent, 0.9f) }
-                TemplateId.MINIMAL -> line(left, y + 7f, right, y + 7f, ink, 0.6f)
+            when (style.table) {
+                TableHead.TINT -> c.drawRect(left, y - 12f, right, y + 7f, Pnt(color = tint(accent, 0.08f)))
+                TableHead.RULES -> { line(left, y - 12f, right, y - 12f, accent, 0.9f); line(left, y + 7f, right, y + 7f, accent, 0.9f) }
+                TableHead.UNDERLINE -> line(left, y + 7f, right, y + 7f, ink, 0.6f)
+                TableHead.ACCENT_BAR -> c.drawRect(left, y + 5f, right, y + 7.5f, Pnt(color = accent))
+                TableHead.BOXED -> {
+                    c.drawRect(left, y - 12f, right, y + 7f, Pnt(color = tint(accent, 0.05f)))
+                    c.drawRect(left, y - 12f, right, y + 7f, Pnt(color = accent, stroke = true, strokeWidth = 0.8f))
+                    if (style.rows == Rows.GRID) gridLines(y - 12f, y + 7f, accent)
+                }
             }
             c.drawText(L("DESCRIPTION"), left + 4f, y, hp)
             c.drawText(L("QTY"), xQty, y, hpR)
@@ -280,6 +350,11 @@ object InvoiceLayout {
             if (y + h > bottomLimit) { newPage(); if (repeatHeader) tableHeader() }
         }
 
+        /** Column dividers for the ledger-style grid. */
+        fun gridLines(top: Float, bottom: Float, color: Int = rule) {
+            listOf(xQty - 52f, xQty + 8f, xPrice + 8f, xTax + 8f).forEach { x -> line(x, top, x, bottom, color, 0.6f) }
+        }
+
         fun table() {
             ensure(60f)
             tableHeader()
@@ -287,13 +362,16 @@ object InvoiceLayout {
             val sp = paint(8.5f, muted)
             val np = paint(9.5f, ink, align = Align.RIGHT)
             val descW = xQty - left - 50f
-            doc.items.forEach { item ->
+            if (style.rows == Rows.GRID) y += 2f
+            doc.items.forEachIndexed { index, item ->
                 val dl = wrap(item.description.ifBlank { "—" }, dp, descW)
                 val sl = if (item.details.isBlank()) emptyList() else wrap(item.details, sp, descW)
                 val disc = if (item.discountPct > 0) listOf("${L("Discount")} ${fmtNum(item.discountPct)}%") else emptyList()
                 val h = dl.size * 13f + (sl.size + disc.size) * 11.5f + 12f
                 ensure(h, repeatHeader = true)
                 val top = y
+                if (style.rows == Rows.ZEBRA && index % 2 == 1)
+                    c.drawRect(left, top - 12f, right, top - 12f + h - 1f, Pnt(color = tint(if (style.mono) ink else accent, 0.045f)))
                 dl.forEach { l -> c.drawText(l, left + 4f, y, dp); y += 13f }
                 (sl + disc).forEach { l -> c.drawText(l, left + 4f, y, sp); y += 11.5f }
                 c.drawText(fmtQty(item.qty) + if (item.unit.isNotBlank()) " ${item.unit}" else "", xQty, top, np)
@@ -301,7 +379,15 @@ object InvoiceLayout {
                 c.drawText(if (item.taxRate == 0.0) "0%" else "${fmtQty(item.taxRate)}%", xTax, top, np)
                 c.drawText(fmtNum(item.net), right - 4f, top, paint(9.5f, ink, true, Align.RIGHT))
                 y += 2f
-                line(left, y, right, y)
+                when (style.rows) {
+                    Rows.LINES -> line(left, y, right, y)
+                    Rows.GRID -> {
+                        line(left, y, right, y)
+                        line(left, top - 12f, left, y); line(right, top - 12f, right, y)
+                        gridLines(top - 12f, y)
+                    }
+                    Rows.ZEBRA, Rows.NONE -> {}
+                }
                 y += 14f
             }
             y += 4f
@@ -326,27 +412,40 @@ object InvoiceLayout {
             }
             y += 4f
             // Grand total
-            val totalLabel = L(if (doc.type == DocType.CREDIT_NOTE) "Total credit" else "Total")
-            when (tpl) {
-                TemplateId.CLASSIC -> {
+            val totalLabel = totalLabel()
+            when (style.total) {
+                TotalStyle.BOXED -> {
                     val r = Rect(lx - 8f, y - 6f, right, y + 22f)
                     c.drawRect(r.left, r.top, r.right, r.bottom, Pnt(color = accent, stroke = true, strokeWidth = 1.1f))
                     c.drawText(totalLabel, lx, y + 13f, paint(11f, accent, true))
                     c.drawText(fmtMoney(doc.total, cur), right - 6f, y + 13f, paint(12.5f, ink, true, Align.RIGHT))
                     y += 36f
                 }
-                TemplateId.MODERN -> {
+                TotalStyle.MODERN -> {
                     line(lx, y - 4f, right, y - 4f, accent, 1.2f)
                     c.drawText(totalLabel, lx, y + 14f, paint(11f, ink, true))
                     c.drawText(fmtMoney(doc.total, cur), right - 4f, y + 16f, paint(16f, accent, true, Align.RIGHT))
                     y += 34f
                 }
-                TemplateId.MINIMAL, TemplateId.EXECUTIVE -> {
+                TotalStyle.DOUBLE -> {
                     line(lx, y - 4f, right, y - 4f, ink, 0.8f)
                     c.drawText(totalLabel, lx, y + 13f, paint(11f, ink, true))
                     c.drawText(fmtMoney(doc.total, cur), right - 4f, y + 14f, paint(13.5f, ink, true, Align.RIGHT))
                     line(lx, y + 22f, right, y + 22f, ink, 0.8f)
-                    y += 36f
+                    line(lx, y + 25f, right, y + 25f, ink, 0.8f)
+                    y += 38f
+                }
+                TotalStyle.TINT -> {
+                    c.drawRect(lx - 8f, y - 7f, right, y + 24f, Pnt(color = tint(accent, 0.09f)))
+                    c.drawText(totalLabel, lx, y + 13f, paint(11f, accent, true))
+                    c.drawText(fmtMoney(doc.total, cur), right - 6f, y + 14f, paint(14f, ink, true, Align.RIGHT))
+                    y += 38f
+                }
+                TotalStyle.SIDEBAR -> {
+                    c.drawRect(lx - 10f, y - 6f, lx - 7f, y + 24f, Pnt(color = accent))
+                    c.drawText(totalLabel.uppercase(), lx, y + 4f, paint(8f, muted, true).apply { letterSpacing = 0.15f })
+                    c.drawText(fmtMoney(doc.total, cur), right - 4f, y + 20f, paint(17f, accent, true, Align.RIGHT))
+                    y += 38f
                 }
             }
             if (doc.type == DocType.INVOICE && doc.paid > 0.005) {

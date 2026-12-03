@@ -104,7 +104,7 @@ object PdfBoxPdf : PdfFactory {
             cs.setFont(f, p.size)
             color(p.color, false)
             cs.setCharacterSpacing(p.letterSpacing * p.size)
-            cs.newLineAtOffset(if (p.align == Align.RIGHT) x - w else x, y(y))
+            cs.newLineAtOffset(when (p.align) { Align.RIGHT -> x - w; Align.CENTER -> x - w / 2f; else -> x }, y(y))
             cs.showText(t)
             cs.endText()
             cs.setCharacterSpacing(0f)

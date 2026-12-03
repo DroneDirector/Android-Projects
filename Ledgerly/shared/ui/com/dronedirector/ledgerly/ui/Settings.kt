@@ -376,15 +376,26 @@ fun InvoiceSettingsScreen(ctx: Ctx) {
 
 // ======================= templates =======================
 
-private fun sampleDoc(c: Company, t: TemplateId) = Doc(
-    number = c.invoicePrefix + c.nextInvoiceNo, customerId = "sample", template = t.name, currency = c.currency,
-    issueDate = today(), dueDate = today() + c.paymentTermsDays, status = DocStatus.SENT,
+private fun sampleDoc(c: Company, t: TemplateId, type: com.dronedirector.ledgerly.core.DocType = com.dronedirector.ledgerly.core.DocType.INVOICE) = Doc(
+    type = type,
+    number = when (type) {
+        com.dronedirector.ledgerly.core.DocType.QUOTE -> c.quotePrefix + c.nextQuoteNo
+        com.dronedirector.ledgerly.core.DocType.CREDIT_NOTE -> c.creditPrefix + c.nextCreditNo
+        com.dronedirector.ledgerly.core.DocType.SALES_RECEIPT -> c.srPrefix + c.nextSrNo
+        com.dronedirector.ledgerly.core.DocType.PURCHASE_ORDER -> c.poPrefix + c.nextPoNo
+        else -> c.invoicePrefix + c.nextInvoiceNo
+    },
+    reference = if (type == com.dronedirector.ledgerly.core.DocType.CREDIT_NOTE) c.invoicePrefix + (c.nextInvoiceNo - 1) else "",
+    customerId = "sample", template = t.name, currency = c.currency,
+    issueDate = today(), dueDate = today() + c.paymentTermsDays,
+    status = if (type == com.dronedirector.ledgerly.core.DocType.SALES_RECEIPT) DocStatus.PAID else DocStatus.SENT,
     items = listOf(
         LineItem(description = tr("Aerial photography — full day"), details = tr("Drone shoot incl. editing"), qty = 1.0, unit = "day", unitPrice = 6500.0, taxRate = c.defaultTaxRate),
         LineItem(description = tr("3D scan & model"), qty = 2.0, unit = "pcs", unitPrice = 2400.0, taxRate = c.defaultTaxRate),
         LineItem(description = tr("Travel"), qty = 120.0, unit = "km", unitPrice = 3.5, taxRate = 0.0),
     ),
-    notes = c.defaultNotes, payments = listOf(Payment(amount = 0.0)),
+    notes = c.defaultNotes,
+    payments = if (type == com.dronedirector.ledgerly.core.DocType.SALES_RECEIPT) listOf(Payment(amount = 1e9, method = "Card")) else listOf(Payment(amount = 0.0)),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -392,11 +403,15 @@ private fun sampleDoc(c: Company, t: TemplateId) = Doc(
 fun TemplatesScreen(ctx: Ctx) {
     val st = ctx.store
     val previews = remember { mutableStateOf<Map<TemplateId, ImageBitmap>>(emptyMap()) }
+    var previewType by remember { mutableStateOf(com.dronedirector.ledgerly.core.DocType.INVOICE) }
     val sampleCustomer = Customer(id = "sample", name = tr("Sample Customer Ltd."), contact = tr("Anna Hansen"), address = tr("Harbour Street 1\n100 Tórshavn"), email = "anna@example.com")
-    LaunchedEffect(st.company) {
-        TemplateId.entries.forEach { t ->
+    LaunchedEffect(st.company, previewType) {
+        previews.value = emptyMap()
+        // The chosen design first, then the rest.
+        (listOfNotNull(TemplateId.entries.firstOrNull { it.name == st.company.template }) + TemplateId.entries).distinct().forEach { t ->
             val bmp = withContext(Dispatchers.IO) {
-                val d = sampleDoc(st.company, t).copy(number = "preview-${t.name}")
+                val d0 = sampleDoc(st.company, t, previewType)
+                val d = d0.copy(payments = if (previewType == com.dronedirector.ledgerly.core.DocType.SALES_RECEIPT) listOf(Payment(amount = d0.total, method = "Card")) else d0.payments)
                 val f = com.dronedirector.ledgerly.core.pdf.InvoiceLayout.write(ctx.platform.pdf,
                     java.io.File(ctx.platform.workDir, "preview-${t.name}.pdf"), d, st.company, sampleCustomer, st.logoBytes())
                 ctx.platform.pdfPage(f, 0, 700)
@@ -439,6 +454,13 @@ fun TemplatesScreen(ctx: Ctx) {
                             Text(a.name, style = MaterialTheme.typography.labelSmall)
                         }
                     }
+                }
+            }
+            Text(trf("{0} designs — preview as:", TemplateId.entries.size), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(com.dronedirector.ledgerly.core.DocType.INVOICE, com.dronedirector.ledgerly.core.DocType.QUOTE, com.dronedirector.ledgerly.core.DocType.CREDIT_NOTE,
+                    com.dronedirector.ledgerly.core.DocType.SALES_RECEIPT, com.dronedirector.ledgerly.core.DocType.PURCHASE_ORDER).forEach { t ->
+                    FilterChip(previewType == t, { previewType = t }, label = { Text(tr(t.label)) })
                 }
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 4) {

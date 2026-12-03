@@ -29,7 +29,7 @@ object AndroidPdf : PdfFactory {
         letterSpacing = p.letterSpacing
         val face = if (p.serif) Typeface.SERIF else Typeface.SANS_SERIF
         typeface = Typeface.create(face, if (p.bold) Typeface.BOLD else Typeface.NORMAL)
-        textAlign = if (p.align == Align.RIGHT) Paint.Align.RIGHT else Paint.Align.LEFT
+        textAlign = when (p.align) { Align.RIGHT -> Paint.Align.RIGHT; Align.CENTER -> Paint.Align.CENTER; else -> Paint.Align.LEFT }
         style = if (p.stroke) Paint.Style.STROKE else Paint.Style.FILL
         strokeWidth = p.strokeWidth
     }

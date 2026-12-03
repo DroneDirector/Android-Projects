@@ -1,6 +1,9 @@
 # Ledgerly Pro changelog
 
 ## Unreleased
+- 20 new professional designs (24 in total): Corporate, Elegant, Swiss, Bold, Studio, Ledger, Nordic, Heritage, Fresh, Consultant, Architect, Monochrome, Banner, Premium, Tech, Boutique, Slate, Folio, Horizon and Signature — all on white and ink-friendly
+- Every design works for invoices, quotes, proposals, credit notes, sales receipts and purchase orders, with the right headline amount for each (amount due, credit amount, order total, amount paid); credit notes show the original invoice
+- Preview the designs as invoice, quote, credit note, receipt or purchase order in Settings → Templates
 - Side menu with every part of the app: Customers, Items, Quotes, Invoices, Sales receipts, Payment links, Payments received, Recurring invoices, Credit notes, Expenses, Time tracking, Projects, Reports, Advanced billing and Settings
 - Users: invite your accountant or colleagues by e-mail with a role (Admin, Accountant, Staff, View only) — the company stays end-to-end encrypted and appears in their own company list
 - Time tracking: start/stop timer, log hours, hourly rates, and bill unbilled time to customers with one tap

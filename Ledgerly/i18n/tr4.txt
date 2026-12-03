@@ -216,3 +216,44 @@ Device ID: {0} | Enheds-ID: {0} | Eindar-ID: {0}
 Deactivate Ledgerly Pro on this device? | Deaktivér Ledgerly Pro på denne enhed? | Ógilda Ledgerly Pro á hesi eindini?
 Your data stays. You can activate again with your product key. | Dine data bliver. Du kan aktivere igen med din produktnøgle. | Dáturnar verða verandi. Tú kanst virkja aftur við vørulyklinum.
 Deactivate | Deaktivér | Ógilda
+{0} designs — preview as: | {0} designs — vis som: | {0} sniðgevingar — vís sum:
+Corporate | Erhverv | Vinna
+Light header band with your logo, ruled table, boxed total | Lyst topbånd med dit logo, linjeret tabel, total i ramme | Ljóst høvdband við tínum logo, linjeraður talva, íalt í ramma
+Elegant | Elegant | Elegant
+Centred serif heading between fine double rules | Centreret serif-overskrift mellem fine dobbeltlinjer | Miðsett serif-yvirskrift millum fínar dupultlinjur
+Swiss | Schweizisk | Svissiskt
+Grid-based with a big title and a strong accent rule | Gitterbaseret med stor titel og en kraftig accentlinje | Gittarbygt við stórum heiti og sterkari áherðslulinju
+Bold | Markant | Sterkt
+Large heading, banded rows and a tinted total | Stor overskrift, stribede rækker og en tonet total | Stór yvirskrift, randaðar røðir og eitt litað íalt
+Studio | Studio | Studio
+Accent corner, soft row bands and clean type | Accenthjørne, bløde rækkebånd og ren typografi | Áherðsluhorn, bleytar raðbond og rein skrift
+Ledger | Regnskab | Roknskapur
+Full grid like an accountant's ledger | Fuldt gitter som en revisors regnskabsbog | Fult gittar sum ein roknskaparbók
+Nordic | Nordisk | Norðurlendskt
+Calm and airy with a centred logo and a soft total | Roligt og luftigt med centreret logo og blød total | Kvirt og luftigt við miðsettum logo og bleytum íalt
+Heritage | Tradition | Arvur
+Traditional serif with a side rule and boxed total | Traditionel serif med sidelinje og total i ramme | Siðbundið serif við síðulinju og íalt í ramma
+Fresh | Frisk | Friskt
+Light tints throughout — friendly and clear | Lette toner hele vejen — venligt og klart | Ljósir litir alla staðni — blídligt og greitt
+Consultant | Konsulent | Ráðgevi
+Title first, your logo on the right, crisp lines | Titlen først, dit logo til højre, skarpe linjer | Heitið fyrst, logo títt til høgru, skarpar linjur
+Architect | Arkitekt | Arkitektur
+Thin page frame and a precise boxed table | Tynd sideramme og en præcis tabel i ramme | Tunn síðuramma og ein neyv talva í ramma
+Monochrome | Sort/hvid | Svart/hvítt
+Black only — the most ink-friendly design | Kun sort — det mest blæksparende design | Bara svart — tað mest blekksparandi sniðið
+Banner | Banner | Banner
+Header band with a matching footer line | Topbånd med en matchende bundlinje | Høvdband við samsvarandi fótalinju
+Premium | Premium | Premium
+Serif, framed amount due and fine double rules | Serif, beløb i ramme og fine dobbeltlinjer | Serif, upphædd í ramma og fínar dupultlinjur
+Tech | Tech | Tøkni
+Crisp look with an accent corner and banded rows | Skarpt udtryk med accenthjørne og stribede rækker | Skarpur útsjónd við áherðsluhorni og randaðum røðum
+Boutique | Boutique | Boutique
+Centred serif with soft tinted accents | Centreret serif med bløde, tonede accenter | Miðsett serif við bleytum, litaðum áherðslum
+Slate | Skifer | Skífur
+Neutral greys, title first, footer line | Neutrale gråtoner, titlen først, bundlinje | Neutralir gráir litir, heitið fyrst, fótalinja
+Folio | Folio | Folio
+Editorial serif with a big title column | Redaktionel serif med en stor titelkolonne | Ritstjórnarligt serif við stórari heitissúlu
+Horizon | Horisont | Sjóndeildarringur
+Wide header band and a calm tinted total | Bredt topbånd og en rolig tonet total | Breitt høvdband og eitt kvirt litað íalt
+Signature | Signatur | Undirskrift
+Framed page and ledger table for formal documents | Side i ramme og regnskabstabel til formelle dokumenter | Síða í ramma og roknskapartalva til formlig skjøl

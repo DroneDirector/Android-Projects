@@ -1213,6 +1213,9 @@ fun PreferencesScreen(ctx: Ctx) {
                 Text(tr("Receipt photos and pictures are resized to this before they're saved. Smaller saves cloud space; higher keeps fine print readable."),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (!ctx.platform.isDesktop) SectionCard(tr("Full screen")) {
+                SwitchRow(tr("Hide the Android bars"), tr("Swipe down from the top (or up from the bottom) to see them; tap the app and they hide again"), p.fullScreen) { p.putFullScreen(it) }
+            }
             SectionCard(tr("Overview screens")) {
                 SwitchRow(tr("Hide amounts on overview screens"), tr("Shows ••• instead of totals — handy in public"), p.hideAmounts) { p.putHideAmounts(it) }
             }

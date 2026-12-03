@@ -986,6 +986,9 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — årsafslutning {1}"
     }
     private fun da7(m: HashMap<String, String>) {
+        m["Full screen"] = "Fuld skærm"
+        m["Hide the Android bars"] = "Skjul Android-bjælkerne"
+        m["Swipe down from the top (or up from the bottom) to see them; tap the app and they hide again"] = "Stryg ned fra toppen (eller op fra bunden) for at se dem; tryk i appen, så skjules de igen"
         m["{0} designs — preview as:"] = "{0} designs — vis som:"
         m["Corporate"] = "Erhverv"
         m["Light header band with your logo, ruled table, boxed total"] = "Lyst topbånd med dit logo, linjeret tabel, total i ramme"
@@ -2219,6 +2222,9 @@ internal object I18nData {
         m["{0} — year-end {1}"] = "{0} — ársuppgerð {1}"
     }
     private fun fo7(m: HashMap<String, String>) {
+        m["Full screen"] = "Fullur skíggi"
+        m["Hide the Android bars"] = "Fjal Android-teigarnar"
+        m["Swipe down from the top (or up from the bottom) to see them; tap the app and they hide again"] = "Strúka niður frá ovast (ella upp frá niðast) fyri at síggja tær; trýst í appina, so fjalast tær aftur"
         m["{0} designs — preview as:"] = "{0} sniðgevingar — vís sum:"
         m["Corporate"] = "Vinna"
         m["Light header band with your logo, ruled table, boxed total"] = "Ljóst høvdband við tínum logo, linjeraður talva, íalt í ramma"

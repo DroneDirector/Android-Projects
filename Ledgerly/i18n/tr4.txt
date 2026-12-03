@@ -257,3 +257,6 @@ Horizon | Horisont | Sjóndeildarringur
 Wide header band and a calm tinted total | Bredt topbånd og en rolig tonet total | Breitt høvdband og eitt kvirt litað íalt
 Signature | Signatur | Undirskrift
 Framed page and ledger table for formal documents | Side i ramme og regnskabstabel til formelle dokumenter | Síða í ramma og roknskapartalva til formlig skjøl
+Full screen | Fuld skærm | Fullur skíggi
+Hide the Android bars | Skjul Android-bjælkerne | Fjal Android-teigarnar
+Swipe down from the top (or up from the bottom) to see them; tap the app and they hide again | Stryg ned fra toppen (eller op fra bunden) for at se dem; tryk i appen, så skjules de igen | Strúka niður frá ovast (ella upp frá niðast) fyri at síggja tær; trýst í appina, so fjalast tær aftur

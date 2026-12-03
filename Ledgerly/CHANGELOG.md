@@ -1,6 +1,8 @@
 # Ledgerly Pro changelog
 
 ## Unreleased
+- Full screen on phones and tablets: the Android bars are hidden; swipe from the top or bottom to see them, tap the app to hide them again (Settings → Preferences)
+- Text drawn on the background now follows the theme: white in dark mode, dark in light mode
 - 20 new professional designs (24 in total): Corporate, Elegant, Swiss, Bold, Studio, Ledger, Nordic, Heritage, Fresh, Consultant, Architect, Monochrome, Banner, Premium, Tech, Boutique, Slate, Folio, Horizon and Signature — all on white and ink-friendly
 - Every design works for invoices, quotes, proposals, credit notes, sales receipts and purchase orders, with the right headline amount for each (amount due, credit amount, order total, amount paid); credit notes show the original invoice
 - Preview the designs as invoice, quote, credit note, receipt or purchase order in Settings → Templates

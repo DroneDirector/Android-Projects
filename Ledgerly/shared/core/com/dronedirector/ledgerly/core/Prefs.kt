@@ -80,6 +80,11 @@ class Prefs(private val kv: KeyValue) {
         kv.putLong("activatedAt", if (key.isBlank()) 0L else System.currentTimeMillis())
     }
 
+    /** Phone/tablet: hide the status and navigation bars (swipe from the edge to see them). */
+    var fullScreen by mutableStateOf(kv.getBoolean("fullScreen", true))
+        private set
+    fun putFullScreen(v: Boolean) { fullScreen = v; kv.putBoolean("fullScreen", v) }
+
     fun putDatePattern(v: String) { datePattern = v; kv.putString("datePattern", v); Formats.datePattern = v }
     fun putOpeningScreen(v: String) { openingScreen = v; kv.putString("openingScreen", v) }
     fun putImageMaxSide(v: Int) { imageMaxSide = v; kv.putInt("imageMaxSide", v) }

@@ -23,7 +23,12 @@ class MainActivity : FragmentActivity() {
         intent?.getStringExtra(com.dronedirector.ledgerly.android.LedgerlyWidget.EXTRA_ROUTE)?.let { app.session.pendingRoute = it }
         val prefs = app.prefs
         val platform = AndroidPlatform(this, app.vault, prefs, app.session)
+        if (android.os.Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        applyFullScreen()
         setContent {
+            LaunchedEffect(prefs.fullScreen) { applyFullScreen() }
             LaunchedEffect(prefs.blockScreenshots) {
                 if (prefs.blockScreenshots) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -32,6 +37,28 @@ class MainActivity : FragmentActivity() {
                 LedgerlyApp(platform)
             }
         }
+    }
+
+    /** Full screen: the Android bars stay hidden; a swipe from the top or bottom shows them for a moment. */
+    private fun applyFullScreen() {
+        val c = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        if (app.prefs.fullScreen && !isInMultiWindowMode) {
+            c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        } else c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Back to full screen after the notification shade, a dialog or another app.
+        if (hasFocus) applyFullScreen()
+    }
+
+    override fun onResume() { super.onResume(); applyFullScreen() }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        applyFullScreen()
     }
 
     override fun onNewIntent(intent: Intent) {
